@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OFO",
+    "FHF",
+    "OFO"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:crying_obsidian"
+    },
+    "F": {
+      "item": "spore:mutated_fiber"
+    },
+    "H": {
+      "item": "spore:mutated_heart"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:resonance_module",
+    "count": 1
+  }
+}

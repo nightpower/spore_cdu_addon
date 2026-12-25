@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NBN",
+    "BFB",
+    "NBN"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:netherrack"
+    },
+    "B": {
+      "item": "spore:biomass"
+    },
+    "F": {
+      "item": "spore:mutated_fiber"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:nether_catalyst",
+    "count": 1
+  }
+}

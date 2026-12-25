@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "spore:amalgamated_heart",
+    "spore:hyperbolized_liver",
+    "spore:ligaments",
+    "spore:acidic_gland",
+    "spore:fins",
+    "spore:vigil_eye",
+    "spore:matriarch_neocortex_fragment"
+  ]
+}

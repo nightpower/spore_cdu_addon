@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "#spore:body_parts",
+    "spore:biomass",
+    "spore:tumor",
+    "spore:sicken_tumor",
+    "spore:calcified_tumor",
+    "spore:bile_tumor",
+    "spore:frozen_tumor",
+    "spore:fang",
+    "spore:claw",
+    "spore:spike",
+    "spore:shield_fragment",
+    "spore:cerebrum"
+  ]
+}

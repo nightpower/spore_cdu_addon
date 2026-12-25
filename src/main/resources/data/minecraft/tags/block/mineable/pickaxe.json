@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "sporeaddon:modular_cdu",
-    "sporeaddon:spore_radar"
+    "sporeaddon:spore_radar",
+    "sporeaddon:dna_extractor"
   ]
 }

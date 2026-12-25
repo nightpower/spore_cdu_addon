@@ -63,6 +63,16 @@ public class SporeAddon {
                 AddonBlockEntities.MODULAR_CDU_BE.get(),
                 (be, side) -> be.getItemHandler()
         );
+        event.registerBlockEntity(
+                Capabilities.EnergyStorage.BLOCK,
+                AddonBlockEntities.DNA_EXTRACTOR_BE.get(),
+                (be, side) -> be.getEnergyStorage()
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                AddonBlockEntities.DNA_EXTRACTOR_BE.get(),
+                (be, side) -> be.getAutomationHandler()
+        );
         event.registerItem(
                 Capabilities.EnergyStorage.ITEM,
                 (stack, ctx) -> new net.neoforged.neoforge.energy.IEnergyStorage() {
