@@ -40,12 +40,14 @@ final class MutationHud {
                 wait = state.remaining(MutationAbilities.PHEROMONES_ACTIVE, now);
             }
             float shade = on ? 1 : 0.35F;
-            graphics.setColor(shade, shade, shade, on ? 0.95F : 0.7F);
-            graphics.blit(MutationTreeScreen.icon(mutation.id), x, y, 0, 0, 16, 16, 16, 16);
-            graphics.setColor(1, 1, 1, 1);
+            MutationIcons.draw(graphics, mutation.id, x, y, shade);
             if (wait > 0) {
                 String seconds = String.valueOf((wait + 19) / 20);
+                graphics.pose().pushPose();
+                // Above the item
+                graphics.pose().translate(0, 0, 200);
                 graphics.drawString(minecraft.font, seconds, x + 17 - minecraft.font.width(seconds), y + 8, 0xFFFFFFFF);
+                graphics.pose().popPose();
             }
             x -= STEP;
         }

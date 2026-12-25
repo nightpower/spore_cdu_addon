@@ -1,5 +1,7 @@
 {
     "gui.sporeaddon.mutation_tree": "Mutation Tree",
+    "gui.sporeaddon.mutation.core": "Living core. All branches grow from here",
+    "gui.sporeaddon.mutation.recentre": "Show the whole tree (C)",
     "gui.sporeaddon.mutation.level": "%s %s/%s",
     "gui.sporeaddon.mutation.unlock": "Unlock",
     "gui.sporeaddon.mutation.upgrade": "Upgrade",

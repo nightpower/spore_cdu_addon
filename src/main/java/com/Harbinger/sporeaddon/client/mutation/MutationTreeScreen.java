@@ -12,6 +12,8 @@ import com.Harbinger.sporeaddon.mutation.Mutations;
 import com.Harbinger.sporeaddon.symbiosis.DnaBranch;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
+import com.mojang.math.Axis;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -26,52 +28,40 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
-/** The neural net of mutations. It only shows the synced data and sends clicks, the server decides. */
+/**
+ * The living graph of mutations: drag a node or the view, zoom with the wheel, click to select.
+ * It only shows the synced data and sends clicks, the server decides.
+ */
 public final class MutationTreeScreen extends Screen {
     private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "textures/gui/mutation_tree.png");
     private static final int WIDTH = 320;
     private static final int HEIGHT = 226;
-    private static final int NODE = 22;
-    private static final int CORE_X = 178;
-    private static final int CORE_Y = 90;
+    /** The background sheet has room around the panel for the mushrooms that grow out of its sides. */
+    private static final int BORDER_X = 16;
+    private static final int BORDER_Y = 8;
+    private static final int GRAPH_X = 55;
+    private static final int GRAPH_Y = 20;
+    private static final int GRAPH_WIDTH = 254;
+    private static final int GRAPH_HEIGHT = 135;
     private static final int BUTTON_X = 226;
     private static final int BUTTON_WIDTH = 80;
     private static final int BUTTON_HEIGHT = 15;
     private static final int TEXT_WIDTH = 206;
     private static final int DESCRIPTION_LINES = 3;
+    private static final ResourceLocation NODE = ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "textures/gui/mutation_node.png");
+    private static final int NODE_SIZE = 32;
 
-    private record Node(int x, int y) {}
-
-    /** Centres of the nodes inside the panel. */
-    private static final Map<Mutation, Node> NODES = new EnumMap<>(Mutation.class);
-
-    static {
-        put(Mutation.CLAWS, 138, 66);
-        put(Mutation.CLEAVER_ARM, 138, 32);
-        put(Mutation.ACID_GLANDS, 102, 66);
-        put(Mutation.VAMPIRIC_TENDRILS, 102, 32);
-        put(Mutation.CLIMBING, 218, 60);
-        put(Mutation.SINEWS, 218, 30);
-        put(Mutation.SPORE_DASH, 254, 30);
-        put(Mutation.WINGS, 290, 30);
-        put(Mutation.FACET_VISION, 214, 90);
-        put(Mutation.ECHOLOCATION, 241, 90);
-        put(Mutation.VIBRATION_SENSE, 268, 90);
-        put(Mutation.PHEROMONES, 295, 90);
-        put(Mutation.CHITIN, 138, 112);
-        put(Mutation.SPINES, 102, 112);
-        put(Mutation.REGENERATION, 72, 112);
-        put(Mutation.SPORE_SHIELD, 72, 142);
-        put(Mutation.TENTACLE, 218, 120);
-        put(Mutation.ABSORPTION_CONTROL, 262, 120);
-    }
+    /** Kept while the game runs, so the tree is found the way it was left. */
+    private static final MutationGraph GRAPH = createGraph();
+    private static final GraphView VIEW = new GraphView();
+    private static boolean placed;
 
     private static Mutation selected = Mutation.CLAWS;
 
@@ -80,23 +70,56 @@ public final class MutationTreeScreen extends Screen {
     private Button unlock;
     private Button unlockTen;
     private Button extra;
+    private long lastFrame;
+    /** Where on the node the mouse has taken hold of it. */
+    private float gripX, gripY;
+    private int pressedNode = -1;
+    private boolean panning;
     private final List<Button> choices = new ArrayList<>();
 
     public MutationTreeScreen() { super(Component.translatable("gui.sporeaddon.mutation_tree")); }
 
-    private static void put(Mutation mutation, int x, int y) { NODES.put(mutation, new Node(x, y)); }
+    private static int index(Mutation mutation) { return mutation.ordinal() + 1; }
 
-    static ResourceLocation icon(String name) {
-        return ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "textures/gui/mutation/" + name + ".png");
+    /** Null for the core and for no node at all. */
+    @Nullable
+    private static Mutation mutation(int node) { return node <= 0 ? null : Mutation.values()[node - 1]; }
+
+    /** Every branch starts in a direction of its own, the springs do the rest. */
+    private static MutationGraph createGraph() {
+        int size = Mutation.values().length + 1;
+        int[] parents = new int[size];
+        float[] x = new float[size], y = new float[size];
+        parents[0] = -1;
+        for (Mutation mutation : Mutation.values()) {
+            int node = index(mutation);
+            parents[node] = mutation.parent == null ? 0 : index(mutation.parent);
+            int depth = 1;
+            for (Mutation up = mutation.parent; up != null; up = up.parent) depth++;
+            float angle = switch (mutation.branch) {
+                case PREDATOR -> 205;
+                case CARAPACE -> 150;
+                case MOBILITY -> -25;
+                case PERCEPTION -> 28;
+                case ABSORPTION -> -90;
+            };
+            // The cleaver forks off the claws
+            if (mutation == Mutation.CLEAVER_ARM) angle += 35;
+            x[node] = Mth.cos(angle * Mth.DEG_TO_RAD) * 38 * depth;
+            y[node] = Mth.sin(angle * Mth.DEG_TO_RAD) * 30 * depth;
+        }
+        MutationGraph graph = new MutationGraph(parents, x, y);
+        graph.settle(20);
+        return graph;
     }
 
     static int colour(DnaBranch branch) {
         return switch (branch) {
-            case PREDATOR -> 0xFFE0403C;
-            case CARAPACE -> 0xFF7F9CC8;
-            case MOBILITY -> 0xFF38D4CC;
-            case PERCEPTION -> 0xFFC8DC3C;
-            case ABSORPTION -> 0xFFB452E0;
+            case PREDATOR -> 0xFFF0503C;
+            case CARAPACE -> 0xFFE6D3B0;
+            case MOBILITY -> 0xFF5CC8B4;
+            case PERCEPTION -> 0xFFF2B33C;
+            case ABSORPTION -> 0xFFD468C0;
         };
     }
 
@@ -114,23 +137,35 @@ public final class MutationTreeScreen extends Screen {
         top = (height - HEIGHT) / 2;
         int x = left + BUTTON_X;
         int y = top + 163;
-        unlock = addRenderableWidget(Button.builder(CommonComponents.EMPTY, button -> ask(Tree.UNLOCK, selected.id, 1))
-                .bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT).build());
-        unlockTen = addRenderableWidget(Button.builder(Component.literal("+10"), button -> ask(Tree.UNLOCK, selected.id, 10))
-                .bounds(x + BUTTON_WIDTH - 28, y, 28, BUTTON_HEIGHT).build());
-        extra = addRenderableWidget(Button.builder(CommonComponents.EMPTY, button -> {
+        unlock = addRenderableWidget(new FleshButton(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.EMPTY,
+                button -> ask(Tree.UNLOCK, selected.id, 1)));
+        unlockTen = addRenderableWidget(new FleshButton(x + BUTTON_WIDTH - 28, y, 28, BUTTON_HEIGHT, Component.literal("+10"),
+                button -> ask(Tree.UNLOCK, selected.id, 10)));
+        extra = addRenderableWidget(new FleshButton(x, y + BUTTON_HEIGHT + 2, BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.EMPTY, button -> {
             if (selected == Mutation.CLEAVER_ARM) ask(Tree.FEED_CLEAVER, "", 1);
             else ask(Tree.TOGGLE, selected.id, 1);
-        }).bounds(x, y + BUTTON_HEIGHT + 2, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+        }));
 
         choices.clear();
         for (DnaBranch branch : DnaBranch.values()) {
             if (branch == DnaBranch.ABSORPTION) continue;
-            choices.add(addRenderableWidget(Button.builder(Component.literal("■").withColor(colour(branch)),
-                            button -> ask(Tree.CHOOSE, branch.getSerializedName(), 1))
-                    .bounds(x + choices.size() * 20, y + BUTTON_HEIGHT + 2, 19, BUTTON_HEIGHT)
-                    .tooltip(Tooltip.create(Component.translatable("gui.sporeaddon.mutation.choose", branchName(branch)))).build()));
+            Button choice = new FleshButton(x + choices.size() * 20, y + BUTTON_HEIGHT + 2, 19, BUTTON_HEIGHT,
+                    Component.literal("■").withColor(colour(branch)), button -> ask(Tree.CHOOSE, branch.getSerializedName(), 1));
+            choice.setTooltip(Tooltip.create(Component.translatable("gui.sporeaddon.mutation.choose", branchName(branch))));
+            choices.add(addRenderableWidget(choice));
         }
+
+        Button recentre = addRenderableWidget(new FleshButton(left + GRAPH_X + GRAPH_WIDTH - 15, top + GRAPH_Y + 3, 12, 12, Component.literal("⌂"),
+                button -> VIEW.fit(GRAPH)));
+        recentre.setTooltip(Tooltip.create(Component.translatable("gui.sporeaddon.mutation.recentre")));
+
+        VIEW.area(left + GRAPH_X, top + GRAPH_Y, GRAPH_WIDTH, GRAPH_HEIGHT);
+        if (!placed) VIEW.fit(GRAPH);
+        placed = true;
+        GRAPH.release();
+        pressedNode = -1;
+        panning = false;
+        lastFrame = Util.getMillis();
         refreshButtons();
     }
 
@@ -172,7 +207,7 @@ public final class MutationTreeScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderTransparentBackground(graphics);
-        graphics.blit(BACKGROUND, left, top, 0, 0, WIDTH, HEIGHT, 512, 256);
+        graphics.blit(BACKGROUND, left - BORDER_X, top - BORDER_Y, 0, 0, WIDTH + 2 * BORDER_X, HEIGHT + 2 * BORDER_Y, 512, 256);
     }
 
     @Override
@@ -181,7 +216,7 @@ public final class MutationTreeScreen extends Screen {
         if (minecraft == null || minecraft.player == null) return;
         Player player = minecraft.player;
         SymbiosisData data = Symbiosis.get(player);
-        graphics.drawCenteredString(font, title, left + WIDTH / 2, top + 4, 0xFFEADCF2);
+        graphics.drawCenteredString(font, title, left + WIDTH / 2, top + 4, 0xFFFFE6CF);
 
         int y = top + 27;
         for (DnaBranch branch : DnaBranch.values()) {
@@ -192,29 +227,43 @@ public final class MutationTreeScreen extends Screen {
             graphics.pose().translate(left + 19, y, 0);
             float scale = Math.min(0.75F, 30F / font.width(name));
             graphics.pose().scale(scale, scale, 1);
-            graphics.drawString(font, name, 0, 1, 0xFFB8A8C4);
+            graphics.drawString(font, name, 0, 1, 0xFFD9B3A2);
             graphics.pose().popPose();
             graphics.drawString(font, shorten(data.dna(branch)), left + 19, y + 10, 0xFFFFFFFF);
             y += 25;
         }
 
-        for (Mutation mutation : Mutation.values()) {
-            Node to = NODES.get(mutation);
-            Node from = mutation.parent == null ? new Node(CORE_X, CORE_Y) : NODES.get(mutation.parent);
-            boolean open = data.mutationLevel(mutation.id) > 0;
-            line(graphics, from, to, open ? colour(mutation.branch) : dark(colour(mutation.branch)));
-        }
-        graphics.blit(icon("core"), left + CORE_X - 12, top + CORE_Y - 12, 24, 24, 0, 0, 16, 16, 16, 16);
-        Mutation hovered = nodeAt(mouseX, mouseY);
-        for (Mutation mutation : Mutation.values()) node(graphics, mutation, data, Mutations.state(player), mutation == hovered);
+        long now = Util.getMillis();
+        GRAPH.advance((now - lastFrame) / 1000F, MutationClientConfig.GRAPH_IDLE_MOTION.get());
+        lastFrame = now;
+        // While something is dragged, the mouse holds on to it
+        int hovered = pressedNode >= 0 ? pressedNode : panning ? -1 : VIEW.nodeAt(GRAPH, mouseX, mouseY);
+        graph(graphics, data, Mutations.state(player), hovered);
         details(graphics, player, data);
-        if (hovered != null) graphics.renderComponentTooltip(font, tooltip(player, hovered), mouseX, mouseY);
+        if (hovered == 0) graphics.renderTooltip(font, Component.translatable("gui.sporeaddon.mutation.core"), mouseX, mouseY);
+        else if (hovered > 0 && GRAPH.held() < 0) graphics.renderComponentTooltip(font, tooltip(player, data, mutation(hovered)), mouseX, mouseY);
     }
 
-    /** The name, and for the cleaver also the enchantments it has absorbed. */
-    private static List<Component> tooltip(Player player, Mutation mutation) {
+    private void graph(GuiGraphics graphics, SymbiosisData data, MutationState state, int hovered) {
+        graphics.enableScissor(left + GRAPH_X, top + GRAPH_Y, left + GRAPH_X + GRAPH_WIDTH, top + GRAPH_Y + GRAPH_HEIGHT);
+        for (Mutation mutation : Mutation.values()) {
+            int node = index(mutation);
+            boolean lit = hovered < 0 || hovered == node || hovered == GRAPH.parent(node);
+            link(graphics, mutation, data.mutationLevel(mutation.id) > 0, lit);
+        }
+        for (int node = 0; node < GRAPH.size; node++) {
+            if (node != hovered) node(graphics, node, data, state, false, hovered < 0 || GRAPH.linked(node, hovered));
+        }
+        // Last, so that it lies on top of its neighbours
+        if (hovered >= 0) node(graphics, hovered, data, state, true, true);
+        graphics.disableScissor();
+    }
+
+    /** The name and what the next level takes, for the cleaver also the enchantments it has absorbed. */
+    private static List<Component> tooltip(Player player, SymbiosisData data, Mutation mutation) {
         List<Component> lines = new ArrayList<>();
-        lines.add(mutation.title());
+        lines.add(mutation.title().copy().withColor(colour(mutation.branch)));
+        lines.add(status(player, data, mutation));
         if (mutation == Mutation.CLEAVER_ARM) {
             Cleaver.weapon(player).getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet()
                     .forEach(entry -> lines.add(Enchantment.getFullname(entry.getKey(), entry.getIntValue())));
@@ -226,49 +275,85 @@ public final class MutationTreeScreen extends Screen {
         return amount < 10_000 ? String.valueOf(amount) : amount / 1000 + "k";
     }
 
-    private static int dark(int colour) {
-        return 0xFF000000 | (colour & 0xFEFEFE) >> 1;
+    private static int fade(int colour, float share) {
+        return 0xFF000000 | (int) ((colour >> 16 & 255) * share) << 16 | (int) ((colour >> 8 & 255) * share) << 8 | (int) ((colour & 255) * share);
     }
 
-    private void line(GuiGraphics graphics, Node from, Node to, int colour) {
-        int steps = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
-        for (int i = 0; i <= steps; i++) {
-            int x = left + from.x + Math.round((float) (to.x - from.x) * i / steps);
-            int y = top + from.y + Math.round((float) (to.y - from.y) * i / steps);
-            graphics.fill(x - 1, y - 1, x + 1, y + 1, colour);
+    /** A vessel between two nodes. Blood runs through it once the mutation has grown. */
+    private void link(GuiGraphics graphics, Mutation mutation, boolean open, boolean lit) {
+        int node = index(mutation), parent = GRAPH.parent(node);
+        float x = VIEW.toScreenX(GRAPH.x(parent)), y = VIEW.toScreenY(GRAPH.y(parent));
+        float dx = VIEW.toScreenX(GRAPH.x(node)) - x, dy = VIEW.toScreenY(GRAPH.y(node)) - y;
+        float length = Mth.sqrt(dx * dx + dy * dy) / VIEW.zoom();
+        int colour = fade(colour(mutation.branch), (open ? 0.85F : 0.32F) * (lit ? 1 : 0.35F));
+        var pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        pose.mulPose(Axis.ZP.rotation((float) Mth.atan2(dy, dx)));
+        pose.scale(VIEW.zoom(), VIEW.zoom(), 1);
+        pose.translate(0, -0.5F, 0);
+        int end = Math.round(length);
+        graphics.fill(0, -1, end, 2, 0xFF140B0B);
+        graphics.fill(0, open ? -1 : 0, end, open ? 2 : 1, colour);
+        if (open && lit) {
+            float share = (Util.getMillis() % 2400) / 2400F;
+            pose.translate(share * length, 0, 0);
+            graphics.fill(-2, -1, 2, 2, 0xFFFFE6CF);
         }
+        pose.popPose();
     }
 
-    private void node(GuiGraphics graphics, Mutation mutation, SymbiosisData data, MutationState state, boolean hovered) {
-        Node node = NODES.get(mutation);
-        int x = left + node.x - NODE / 2;
-        int y = top + node.y - NODE / 2;
-        int level = data.mutationLevel(mutation.id);
-        Mutations.Result result = Mutations.check(data, mutation);
-        boolean dim = level == 0 || state.disabled().contains(mutation.id);
-        int colour = colour(mutation.branch);
+    private void node(GuiGraphics graphics, int node, SymbiosisData data, MutationState state, boolean hovered, boolean lit) {
+        Mutation mutation = mutation(node);
+        int level = mutation == null ? 1 : data.mutationLevel(mutation.id);
+        Mutations.Result result = mutation == null ? Mutations.Result.MAX_LEVEL : Mutations.check(data, mutation);
+        boolean open = level > 0 && (mutation == null || !state.disabled().contains(mutation.id));
+        boolean buyable = result == Mutations.Result.OK;
+        float bright = (open ? 1 : result == Mutations.Result.PARENT_LOCKED ? 0.3F : 0.6F) * (lit ? 1 : 0.35F);
+        int colour = fade(mutation == null ? 0xFFEDA298 : colour(mutation.branch), bright);
 
-        graphics.fill(x - 1, y - 1, x + NODE + 1, y + NODE + 1, mutation == selected ? 0xFFFFFFFF : 0xFF08050C);
-        graphics.fill(x, y, x + NODE, y + NODE, dim ? dark(colour) : colour);
-        graphics.fill(x + 2, y + 2, x + NODE - 2, y + NODE - 2, hovered ? 0xFF2C2238 : 0xFF17111F);
-        float shade = dim ? 0.4F : 1;
-        graphics.setColor(shade, shade, shade, 1);
-        graphics.blit(icon(mutation.id), x + 3, y + 3, 0, 0, 16, 16, 16, 16);
+        var pose = graphics.pose();
+        pose.pushPose();
+        // Items are drawn high above the page, so what lies on top has to be higher still
+        pose.translate(VIEW.toScreenX(GRAPH.x(node)), VIEW.toScreenY(GRAPH.y(node)), hovered ? 170 : 0);
+        float scale = VIEW.zoom() * (node == 0 ? 1.15F : 1) * (hovered ? 1.08F : 1);
+        pose.scale(scale, scale, 1);
+        if (mutation != null && mutation == selected) disc(graphics, buyable ? 16 : 14.5F, 0xFFFFF1E4);
+        if (buyable && lit) {
+            // A breathing glow: this one can be bought now
+            float breath = 0.5F + 0.5F * Mth.sin((Util.getMillis() % 1600) / 1600F * Mth.TWO_PI);
+            if (mutation != selected) disc(graphics, 14.5F + 2 * breath, 0x66A8E070);
+            disc(graphics, 14, 0xFFA8E070);
+        }
+
+        pose.pushPose();
+        // The cell is 32 pixels wide and the node 26 units
+        pose.scale(26 / 32F, 26 / 32F, 1);
+        float inside = open ? 1.35F * (lit ? 1 : 0.5F) : 0.75F;
+        graphics.setColor(inside, inside, inside, 1);
+        graphics.blit(NODE, -16, -16, 32, 0, NODE_SIZE, NODE_SIZE, 64, 32);
+        graphics.setColor((colour >> 16 & 255) / 255F, (colour >> 8 & 255) / 255F, (colour & 255) / 255F, 1);
+        graphics.blit(NODE, -16, -16, 0, 0, NODE_SIZE, NODE_SIZE, 64, 32);
         graphics.setColor(1, 1, 1, 1);
-        if (result == Mutations.Result.OK) {
-            // A dot that breathes: this one can be bought now
-            int alpha = 150 + Math.round(100 * Mth.sin((System.currentTimeMillis() % 1200) / 1200F * Mth.TWO_PI));
-            graphics.fill(x + NODE - 4, y - 1, x + NODE + 1, y + 4, alpha << 24 | 0x7CFF6B);
-        }
-        if (mutation.maxLevel > 1 && level > 0) {
+        pose.popPose();
+        MutationIcons.draw(graphics, mutation == null ? MutationIcons.CORE : mutation.id, -8, -8, bright);
+
+        if (mutation != null && mutation.maxLevel > 1 && level > 0) {
             String text = level + "/" + mutation.maxLevel;
-            graphics.pose().pushPose();
-            graphics.pose().translate(left + node.x, y + NODE - 2, 0);
-            graphics.pose().scale(0.75F, 0.75F, 1);
+            pose.translate(0, 9, 200);
+            pose.scale(0.6F, 0.6F, 1);
             int half = font.width(text) / 2;
-            graphics.fill(-half - 2, -1, half + 2, 9, 0xFF08050C);
-            graphics.drawString(font, text, -half, 0, level >= mutation.maxLevel ? 0xFFFFD75E : 0xFFFFFFFF, false);
-            graphics.pose().popPose();
+            graphics.fill(-half - 2, -1, half + 2, 9, 0xFF140B0B);
+            graphics.drawString(font, text, -half, 0, fade(level >= mutation.maxLevel ? 0xFFFFD75E : 0xFFFFF1E4, lit ? 1 : 0.4F), false);
+        }
+        pose.popPose();
+    }
+
+    private static void disc(GuiGraphics graphics, float radius, int colour) {
+        int rows = Mth.ceil(radius);
+        for (int row = -rows; row < rows; row++) {
+            int half = Math.round(Mth.sqrt(Math.max(0, radius * radius - (row + 0.5F) * (row + 0.5F))));
+            if (half > 0) graphics.fill(-half, row, half, row + 1, colour);
         }
     }
 
@@ -282,24 +367,24 @@ public final class MutationTreeScreen extends Screen {
 
         List<FormattedCharSequence> lines = font.split(describe(level), TEXT_WIDTH);
         for (int i = 0; i < Math.min(DESCRIPTION_LINES, lines.size()); i++) {
-            graphics.drawString(font, lines.get(i), x, y + 10 + i * 9, 0xFFC9BCD2);
+            graphics.drawString(font, lines.get(i), x, y + 10 + i * 9, 0xFFE8CFC0);
         }
-        graphics.drawString(font, status(player, data, level), x, y + 39, 0xFFFFFFFF);
+        graphics.drawString(font, status(player, data, selected), x, y + 39, 0xFFFFFFFF);
     }
 
-    private Component status(Player player, SymbiosisData data, int level) {
-        Mutations.Result result = Mutations.check(data, selected);
+    private static Component status(Player player, SymbiosisData data, Mutation mutation) {
+        Mutations.Result result = Mutations.check(data, mutation);
         if (result == Mutations.Result.MAX_LEVEL) {
-            if (selected == Mutation.ABSORPTION_CONTROL) {
+            if (mutation == Mutation.ABSORPTION_CONTROL) {
                 return Component.translatable("gui.sporeaddon.mutation.choices", Mutations.state(player).choices()).withColor(0xFFD75E);
             }
             return Component.translatable("gui.sporeaddon.mutation.max").withColor(0xFFD75E);
         }
-        if (result == Mutations.Result.PARENT_LOCKED && selected.parent != null) {
-            return Component.translatable("gui.sporeaddon.mutation.needs", selected.parent.title(), selected.parentLevel()).withColor(0xFF7A6B);
+        if (result == Mutations.Result.PARENT_LOCKED && mutation.parent != null) {
+            return Component.translatable("gui.sporeaddon.mutation.needs", mutation.parent.title(), mutation.parentLevel()).withColor(0xFF8A6E);
         }
-        return Component.translatable("gui.sporeaddon.mutation.cost", selected.cost(level + 1), branchName(selected.branch))
-                .withColor(result == Mutations.Result.OK ? 0x9CFF8A : 0xFF7A6B);
+        return Component.translatable("gui.sporeaddon.mutation.cost", mutation.cost(data.mutationLevel(mutation.id) + 1), branchName(mutation.branch))
+                .withColor(result == Mutations.Result.OK ? 0xA8E070 : 0xFF8A6E);
     }
 
     /** The description with the server's numbers. Mutations with levels show the current value and the next one. */
@@ -343,19 +428,54 @@ public final class MutationTreeScreen extends Screen {
 
     private static String seconds(int ticks) { return number(ticks / 20.0); }
 
-    private Mutation nodeAt(double mouseX, double mouseY) {
-        for (var entry : NODES.entrySet()) {
-            if (Math.abs(mouseX - left - entry.getValue().x) <= NODE / 2.0 && Math.abs(mouseY - top - entry.getValue().y) <= NODE / 2.0) return entry.getKey();
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        if (pressedNode >= 0 || panning || !VIEW.contains(mouseX, mouseY)) return false;
+        pressedNode = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? VIEW.nodeAt(GRAPH, mouseX, mouseY) : -1;
+        panning = pressedNode < 0;
+        VIEW.press(mouseX, mouseY);
+        if (pressedNode >= 0) {
+            gripX = GRAPH.x(pressedNode) - VIEW.toGraphX(mouseX);
+            gripY = GRAPH.y(pressedNode) - VIEW.toGraphY(mouseY);
         }
-        return null;
+        return true;
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        Mutation clicked = nodeAt(mouseX, mouseY);
-        if (clicked == null) return super.mouseClicked(mouseX, mouseY, button);
-        selected = clicked;
-        refreshButtons();
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (pressedNode < 0 && !panning) return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        if (!VIEW.move(mouseX, mouseY)) return true;
+        if (panning) {
+            VIEW.pan(dragX, dragY, GRAPH);
+        } else {
+            // Only as far as the window goes, or the node would be lost behind its edge
+            double x = Mth.clamp(mouseX, left + GRAPH_X, left + GRAPH_X + GRAPH_WIDTH);
+            double y = Mth.clamp(mouseY, top + GRAPH_Y, top + GRAPH_Y + GRAPH_HEIGHT);
+            GRAPH.hold(pressedNode, VIEW.toGraphX(x) + gripX, VIEW.toGraphY(y) + gripY);
+        }
+        return true;
+    }
+
+    /** Only a press and release in one place selects. A drag just lets go. */
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (pressedNode < 0 && !panning) return super.mouseReleased(mouseX, mouseY, button);
+        Mutation clicked = mutation(pressedNode);
+        if (VIEW.release(mouseX, mouseY) && clicked != null) {
+            selected = clicked;
+            refreshButtons();
+        }
+        GRAPH.release();
+        pressedNode = -1;
+        panning = false;
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (!VIEW.contains(mouseX, mouseY)) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        VIEW.zoomAt(mouseX, mouseY, scrollY);
         return true;
     }
 
@@ -363,6 +483,10 @@ public final class MutationTreeScreen extends Screen {
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         if (MutationClient.TREE.matches(key, scanCode)) {
             onClose();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_C) {
+            VIEW.fit(GRAPH);
             return true;
         }
         return super.keyPressed(key, scanCode, modifiers);

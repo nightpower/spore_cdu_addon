@@ -35,6 +35,7 @@ import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
@@ -164,6 +165,15 @@ public final class MutationClient {
 
         @SubscribeEvent
         public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) { TentacleCamera.angles(event); }
+
+        /** Tooltips over the tree take its colours. */
+        @SubscribeEvent
+        public static void onTooltipColour(RenderTooltipEvent.Color event) {
+            if (!(Minecraft.getInstance().screen instanceof MutationTreeScreen)) return;
+            event.setBackground(0xF41D1010);
+            event.setBorderStart(0xFFEDA298);
+            event.setBorderEnd(0xFF8F413B);
+        }
 
         @SubscribeEvent
         public static void onRenderLevel(RenderLevelStageEvent event) {
