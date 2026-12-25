@@ -31,5 +31,6 @@ public class AddonCreativeTabs {
                         output.accept(AddonItems.FREEZING_MACHINE_GUN_ROUND.get());
                         output.accept(AddonItems.SPORE_SYRINGE.get());
                         output.accept(AddonItems.DISINFECTOR.get());
+                        output.accept(AddonItems.MUTAGEN_CATALYST.get());
                     }).build());
 }
