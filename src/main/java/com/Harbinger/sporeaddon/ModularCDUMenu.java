@@ -1,5 +1,7 @@
 package com.Harbinger.sporeaddon;
 
+import com.Harbinger.sporeaddon.util.IntDataSlots;
+import net.minecraft.world.Container;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -15,7 +17,7 @@ public class ModularCDUMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public ModularCDUMenu(int id, Inventory inv, FriendlyByteBuf extraData) {
-        this(id, inv, (ModularCDUBlockEntity) inv.player.level().getBlockEntity(extraData.readBlockPos()), new SimpleContainerData(4));
+        this(id, inv, (ModularCDUBlockEntity) inv.player.level().getBlockEntity(extraData.readBlockPos()), new SimpleContainerData(8));
     }
 
     public ModularCDUMenu(int id, Inventory inv, ModularCDUBlockEntity entity, ContainerData data) {
@@ -37,19 +39,19 @@ public class ModularCDUMenu extends AbstractContainerMenu {
     }
 
     public int getEnergy() {
-        return this.data.get(0);
+        return IntDataSlots.read(this.data, 0);
     }
 
     public int getFluidAmount() {
-        return this.data.get(1);
+        return IntDataSlots.read(this.data, 1);
     }
 
     public int getEnergyCost() {
-        return this.data.get(2);
+        return IntDataSlots.read(this.data, 2);
     }
 
     public int getWaterCost() {
-        return this.data.get(3);
+        return IntDataSlots.read(this.data, 3);
     }
 
     @Override
@@ -77,7 +79,7 @@ public class ModularCDUMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        return Container.stillValidBlockEntity(blockEntity, player);
     }
 
     private void addPlayerInventory(Inventory playerInventory) {

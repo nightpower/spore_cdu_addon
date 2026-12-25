@@ -14,6 +14,7 @@ public class AddonEntities {
                     .sized(3.0f, 3.0f)
                     .clientTrackingRange(4)
                     .updateInterval(20)
+                    .noSave()
                     .build("cdu_decoy"));
 
 }

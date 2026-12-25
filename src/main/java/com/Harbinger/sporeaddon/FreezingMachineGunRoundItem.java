@@ -23,4 +23,10 @@ public class FreezingMachineGunRoundItem extends MachineGunRoundItem {
     public EntityType<?> getEntityType(ItemStack stack) {
         return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("createbigcannons:machine_gun_bullet"));
     }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.sporeaddon.freezing_machine_gun_round.desc").withStyle(net.minecraft.ChatFormatting.AQUA));
+    }
 }

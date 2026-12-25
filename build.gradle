@@ -33,6 +33,17 @@ repositories {
             includeGroup("software.bernie.geckolib")
         }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        filter {
+            includeGroup("maven.modrinth")
+        }
+    }
 }
 
 
@@ -149,13 +160,20 @@ dependencies {
     // Example project dependency using a sister or child project:
     // implementation project(":myproject")
 
-    // Spore Mod Dependency
-    implementation 'com.examplespore:spore:1.0.0'
+    // Fungal Infection: Spore (version ids are the ones shown on Modrinth)
+    implementation "maven.modrinth:fungal-infectionspore:${spore_version_id}"
 
     // GeckoLib
     implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.8.4"
 
     implementation files("lib/createbigcannons-5.11.3-mc.1.21.1.jar")
+
+    // Needed only to launch the game from Gradle: Create Big Cannons does not load without them
+    localRuntime "maven.modrinth:create:${create_version_id}"
+    localRuntime "maven.modrinth:rpl:${rpl_version_id}"
+    // Optional integration, here to test against the real thing. Create: Radars 5 crashes without Sable
+    localRuntime "maven.modrinth:sable:${sable_version_id}"
+    localRuntime "maven.modrinth:create-radars:${create_radars_version_id}"
 
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
@@ -200,6 +218,12 @@ publishing {
             url "file://${project.projectDir}/repo"
         }
     }
+}
+
+// Game tests are only for development, do not ship them
+tasks.named('jar') {
+    exclude 'com/Harbinger/sporeaddon/gametest/**'
+    exclude 'data/sporeaddon/structure/gametest_*.nbt'
 }
 
 tasks.withType(JavaCompile).configureEach {

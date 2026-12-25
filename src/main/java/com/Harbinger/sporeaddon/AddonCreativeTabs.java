@@ -29,5 +29,7 @@ public class AddonCreativeTabs {
                         output.accept(AddonItems.IMMUNITY_MODIFIER.get());
                         output.accept(AddonItems.SPORE_RADAR.get());
                         output.accept(AddonItems.FREEZING_MACHINE_GUN_ROUND.get());
+                        output.accept(AddonItems.SPORE_SYRINGE.get());
+                        output.accept(AddonItems.DISINFECTOR.get());
                     }).build());
 }

@@ -15,6 +15,13 @@ public class AddonClientSetup {
     }
 
     @SubscribeEvent
+    public static void registerHud(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "overload"),
+                com.Harbinger.sporeaddon.client.hud.OverloadHud::render);
+    }
+
+    @SubscribeEvent
     public static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(AddonBlockEntities.MODULAR_CDU_BE.get(), context -> new com.Harbinger.sporeaddon.client.renderer.ModularCDURenderer());
         event.registerBlockEntityRenderer(AddonBlockEntities.SPORE_RADAR_BE.get(), com.Harbinger.sporeaddon.client.renderer.SporeRadarRenderer::new);

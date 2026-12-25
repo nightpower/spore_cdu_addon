@@ -1,12 +1,14 @@
 package com.Harbinger.sporeaddon;
 
-import java.lang.reflect.Method;
+import com.Harbinger.sporeaddon.compat.CreateRadarCompat;
+import com.Harbinger.sporeaddon.util.SporeMobs;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
-import com.Harbinger.Spore.Sentities.BaseEntities.UtilityEntity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -35,9 +37,14 @@ public class SporeRadarBlockEntity extends BlockEntity implements GeoBlockEntity
     public static final int ENERGY_PER_BLOCK_RANGE = 100;
     public static final int MAX_ENERGY = 100000;
 
-    private final EnergyStorage energyStorage = new EnergyStorage(MAX_ENERGY);
+    /** Accepts energy from any side; only the radar itself can spend it. */
+    private final RadarEnergy energyStorage = new RadarEnergy();
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
+    private static final int LINK_CHECK_INTERVAL = 40;
+
+    @Nullable
+    private BlockPos radarPos;
     private float lastRadarAngle = -1;
     private float accumulatedAngle = 0;
 
@@ -79,102 +86,80 @@ public class SporeRadarBlockEntity extends BlockEntity implements GeoBlockEntity
     public static void tick(Level level, BlockPos pos, BlockState state, SporeRadarBlockEntity entity) {
         if (level.isClientSide()) return;
 
-        BlockEntity adjacentRadar = entity.findAdjacentRadar(level, pos);
-        if (adjacentRadar != null) {
-            entity.processRadarRotation(level, pos, adjacentRadar);
+        BlockEntity radar = entity.findRadar((ServerLevel) level, pos);
+        if (radar != null) {
+            entity.processRadarRotation(level, pos, radar);
         } else {
             entity.lastRadarAngle = -1;
             entity.accumulatedAngle = 0;
+            entity.detectedMobs = 0;
+            entity.radarRange = 0;
         }
     }
 
-    private BlockEntity findAdjacentRadar(Level level, BlockPos pos) {
-        // First check a 3-block radius for direct connection (legacy behavior)
-        for (BlockPos offset : BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(3, 3, 3))) {
-            BlockEntity be = level.getBlockEntity(offset);
-            if (be != null && be.getClass().getName().equals("com.happysg.radar.block.radar.bearing.RadarBearingBlockEntity")) {
-                return be;
-            }
-        }
-        
-        // Then check adjacent blocks for Data Link
-        for (Direction dir : Direction.values()) {
-            BlockEntity be = level.getBlockEntity(pos.relative(dir));
-            if (be != null && be.getClass().getName().contains("DataLinkBlockEntity")) {
-                try {
-                    Method getTargetPositionMethod = be.getClass().getMethod("getTargetPosition");
-                    BlockPos targetPos = (BlockPos) getTargetPositionMethod.invoke(be);
-                    if (targetPos != null) {
-                        BlockEntity targetBe = level.getBlockEntity(targetPos);
-                        if (targetBe != null && (targetBe.getClass().getName().contains("RadarBearingBlockEntity") || targetBe.getClass().getName().contains("NetworkFiltererBlockEntity"))) {
-                            return targetBe;
-                        }
-                    }
-                } catch (Exception e) {
-                    // Ignore reflection errors
-                }
-            }
-        }
-        return null;
+    public static int energyPerRotation(float range) {
+        return Math.min(MAX_ENERGY, BASE_ENERGY_PER_ROTATION + (int) (range * ENERGY_PER_BLOCK_RANGE));
     }
 
-    private void processRadarRotation(Level level, BlockPos pos, BlockEntity radarEntity) {
-        try {
-            Method getGlobalAngleMethod = radarEntity.getClass().getMethod("getGlobalAngle");
-            float currentAngle = (float) getGlobalAngleMethod.invoke(radarEntity);
+    /** The search looks at hundreds of blocks, so its result is kept and only refreshed now and then. */
+    @Nullable
+    private BlockEntity findRadar(ServerLevel level, BlockPos pos) {
+        if (Math.floorMod(level.getGameTime() + pos.hashCode(), LINK_CHECK_INTERVAL) == 0) {
+            radarPos = CreateRadarCompat.findRadar(level, pos);
+        }
+        if (radarPos == null || !level.isLoaded(radarPos)) return null;
+        BlockEntity radar = level.getBlockEntity(radarPos);
+        return CreateRadarCompat.isRadar(radar) ? radar : null;
+    }
 
-            if (lastRadarAngle == -1) {
-                lastRadarAngle = currentAngle;
-                return;
-            }
-
-            float diff = currentAngle - lastRadarAngle;
-            // Handle angle wrap-around (0 to 360)
-            if (diff < -180) {
-                diff += 360;
-            } else if (diff > 180) {
-                diff -= 360;
-            }
-
-            accumulatedAngle += Math.abs(diff);
+    private void processRadarRotation(Level level, BlockPos pos, BlockEntity radar) {
+        float currentAngle = CreateRadarCompat.angle(radar);
+        if (lastRadarAngle == -1) {
             lastRadarAngle = currentAngle;
+            return;
+        }
 
-            if (accumulatedAngle >= 360) {
-                accumulatedAngle -= 360;
-                onFullRotation(level, pos, radarEntity);
-            }
+        accumulatedAngle += Math.abs(Mth.wrapDegrees(currentAngle - lastRadarAngle));
+        lastRadarAngle = currentAngle;
 
-        } catch (Exception e) {
-            // Silently fail or log if needed, reflection failed
+        if (accumulatedAngle >= 360) {
+            accumulatedAngle -= 360;
+            onFullRotation(level, pos, CreateRadarCompat.range(radar));
         }
     }
 
-    private void onFullRotation(Level level, BlockPos pos, BlockEntity radarEntity) {
-        try {
-            Method getRangeMethod = radarEntity.getClass().getMethod("getRange");
-            float range = (float) getRangeMethod.invoke(radarEntity);
-            this.radarRange = (int) range;
-            
-            int requiredEnergy = BASE_ENERGY_PER_ROTATION + (int) (range * ENERGY_PER_BLOCK_RANGE);
+    private void onFullRotation(Level level, BlockPos pos, float range) {
+        this.radarRange = (int) range;
+        if (energyStorage.spend(energyPerRotation(range))) {
+            setChanged();
+            scanAndHighlight(level, pos, range);
+        } else {
+            this.detectedMobs = 0;
+        }
+    }
 
-            if (energyStorage.getEnergyStored() >= requiredEnergy) {
-                // Consume energy
-                energyStorage.extractEnergy(requiredEnergy, false);
-                setChanged();
+    private class RadarEnergy extends EnergyStorage {
+        RadarEnergy() { super(MAX_ENERGY, MAX_ENERGY, 0); }
 
-                // Scan for Spore mobs
-                scanAndHighlight(level, pos, range);
-            }
-        } catch (Exception e) {
-            // Ignore exception
+        boolean spend(int amount) {
+            if (energy < amount) return false;
+            energy -= amount;
+            return true;
+        }
+
+        void load(int amount) { energy = Mth.clamp(amount, 0, capacity); }
+
+        @Override
+        public int receiveEnergy(int toReceive, boolean simulate) {
+            int received = super.receiveEnergy(toReceive, simulate);
+            if (received > 0 && !simulate) setChanged();
+            return received;
         }
     }
 
     private void scanAndHighlight(Level level, BlockPos pos, float range) {
         AABB scanBox = new AABB(pos).inflate(range);
-        List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, scanBox, entity -> {
-            return entity.getType().getDescriptionId().contains("spore") || entity instanceof UtilityEntity;
-        });
+        List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, scanBox, SporeMobs::isSpore);
 
         int count = 0;
         for (LivingEntity entity : entities) {
@@ -204,7 +189,7 @@ public class SporeRadarBlockEntity extends BlockEntity implements GeoBlockEntity
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("Energy")) {
-            energyStorage.receiveEnergy(tag.getInt("Energy"), false);
+            energyStorage.load(tag.getInt("Energy"));
         }
     }
 

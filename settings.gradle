@@ -6,4 +6,3 @@ pluginManagement {
     }
 }
 rootProject.name = 'sporeaddon'
-includeBuild '../Spore_1.21.1_neoforge'

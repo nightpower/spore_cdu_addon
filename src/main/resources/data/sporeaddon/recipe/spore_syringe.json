@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "spore:syringe"
+    },
+    {
+      "item": "spore:biomass"
+    },
+    {
+      "item": "spore:biomass"
+    },
+    {
+      "item": "spore:symbiotic_reagent"
+    }
+  ],
+  "result": {
+    "id": "sporeaddon:spore_syringe",
+    "count": 1
+  }
+}

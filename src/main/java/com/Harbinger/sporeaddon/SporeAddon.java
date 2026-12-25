@@ -4,6 +4,10 @@ import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import com.Harbinger.sporeaddon.symbiosis.SymbiosisCommand;
+import com.Harbinger.sporeaddon.symbiosis.SymbiosisEvents;
+import com.Harbinger.sporeaddon.symbiosis.SymbiosisNetwork;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -21,11 +25,17 @@ public class SporeAddon {
         AddonMenus.MENUS.register(modEventBus);
         AddonCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         AddonEntities.ENTITIES.register(modEventBus);
+        AddonAttachments.ATTACHMENTS.register(modEventBus);
+
+        modContainer.registerConfig(ModConfig.Type.SERVER, AddonConfig.SPEC);
+        modEventBus.addListener(SymbiosisNetwork::register);
 
         modEventBus.addListener(this::registerCapabilities);
         modEventBus.addListener(this::registerAttributes);
 
         NeoForge.EVENT_BUS.register(AddonEvents.class);
+        NeoForge.EVENT_BUS.register(SymbiosisEvents.class);
+        NeoForge.EVENT_BUS.addListener(SymbiosisCommand::register);
     }
 
     private void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {

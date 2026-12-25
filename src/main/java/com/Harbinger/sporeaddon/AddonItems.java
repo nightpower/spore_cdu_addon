@@ -96,4 +96,10 @@ public class AddonItems {
 
     public static final Supplier<Item> FREEZING_MACHINE_GUN_ROUND = ITEMS.register("freezing_machine_gun_round",
             () -> new FreezingMachineGunRoundItem(new Item.Properties().stacksTo(64)));
+
+    public static final Supplier<Item> SPORE_SYRINGE = ITEMS.register("spore_syringe",
+            () -> new com.Harbinger.sporeaddon.symbiosis.SporeSyringeItem(new Item.Properties().stacksTo(16)));
+
+    public static final Supplier<Item> DISINFECTOR = ITEMS.register("disinfector",
+            () -> new com.Harbinger.sporeaddon.symbiosis.DisinfectorItem(new Item.Properties().stacksTo(16)));
 }

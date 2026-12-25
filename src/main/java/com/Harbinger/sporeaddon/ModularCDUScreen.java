@@ -28,17 +28,20 @@ public class ModularCDUScreen extends AbstractContainerScreen<ModularCDUMenu> {
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 4210752, false);
-        guiGraphics.drawString(this.font, "Module:", 114, 6, 4210752, false);
-        guiGraphics.drawString(this.font, "Energy: " + this.menu.getEnergy() + " / 100000", 8, 20, 4210752, false);
-        guiGraphics.drawString(this.font, "Water: " + this.menu.getFluidAmount() + " mB", 8, 30, 4210752, false);
-        guiGraphics.drawString(this.font, "Consumes:", 8, 45, 4210752, false);
-        guiGraphics.drawString(this.font, "-" + this.menu.getEnergyCost() + " E / sec", 8, 55, 16733525, false);
-        guiGraphics.drawString(this.font, "-" + this.menu.getWaterCost() + " mB / shoot", 8, 65, 16733525, false);
+        label(guiGraphics, Component.translatable("gui.sporeaddon.cdu.modules"), 114, 6, 4210752);
+        label(guiGraphics, Component.translatable("gui.sporeaddon.cdu.energy", this.menu.getEnergy(), ModularCDUBlockEntity.MAX_ENERGY), 8, 20, 4210752);
+        label(guiGraphics, Component.translatable("gui.sporeaddon.cdu.water", this.menu.getFluidAmount()), 8, 30, 4210752);
+        label(guiGraphics, Component.translatable("gui.sporeaddon.cdu.consumes"), 8, 45, 4210752);
+        label(guiGraphics, Component.translatable("gui.sporeaddon.cdu.energy_cost", this.menu.getEnergyCost()), 8, 55, 16733525);
+        label(guiGraphics, Component.translatable("gui.sporeaddon.cdu.water_cost", this.menu.getWaterCost()), 8, 65, 16733525);
+    }
+
+    private void label(GuiGraphics guiGraphics, Component text, int x, int y, int color) {
+        guiGraphics.drawString(this.font, text, x, y, color, false);
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTicks);
         super.render(guiGraphics, mouseX, mouseY, partialTicks);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
     }

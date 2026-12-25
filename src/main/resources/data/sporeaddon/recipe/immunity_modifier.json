@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " F ",
+    "PCP",
+    " F "
+  ],
+  "key": {
+    "P": {
+      "item": "sporeaddon:reinforced_compound_plate"
+    },
+    "F": {
+      "item": "spore:mutated_fiber"
+    },
+    "C": {
+      "item": "spore:cryogenic_reagent"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:immunity_modifier",
+    "count": 1
+  }
+}

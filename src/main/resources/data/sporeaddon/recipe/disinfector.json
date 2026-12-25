@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:golden_apple"
+    },
+    {
+      "item": "minecraft:ghast_tear"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "spore:cryogenic_reagent"
+    }
+  ],
+  "result": {
+    "id": "sporeaddon:disinfector",
+    "count": 1
+  }
+}

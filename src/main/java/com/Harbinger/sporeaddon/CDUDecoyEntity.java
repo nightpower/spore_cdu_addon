@@ -1,5 +1,6 @@
 package com.Harbinger.sporeaddon;
 
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,6 +20,26 @@ public class CDUDecoyEntity extends Villager {
         this.setNoGravity(true);
         this.setSilent(true);
         this.noPhysics = true;
+        // It only has to be a target, so the villager brain does not need to run
+        this.setNoAi(true);
+    }
+
+    private float absorbedDamage = 0;
+
+    /** Hits are passed on to the CDU block, the decoy itself never dies from them. */
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            super.actuallyHurt(source, amount);
+        } else {
+            absorbedDamage += amount;
+        }
+    }
+
+    public float takeAbsorbedDamage() {
+        float damage = absorbedDamage;
+        absorbedDamage = 0;
+        return damage;
     }
 
     public static AttributeSupplier.Builder createAttributes() {

@@ -1,0 +1,18 @@
+package com.Harbinger.sporeaddon;
+
+import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+import java.util.function.Supplier;
+
+public final class AddonAttachments {
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, SporeAddon.MODID);
+
+    public static final Supplier<AttachmentType<SymbiosisData>> SYMBIOSIS = ATTACHMENTS.register("symbiosis",
+            () -> AttachmentType.builder(() -> SymbiosisData.NONE).serialize(SymbiosisData.CODEC).copyOnDeath().build());
+
+    private AddonAttachments() {}
+}

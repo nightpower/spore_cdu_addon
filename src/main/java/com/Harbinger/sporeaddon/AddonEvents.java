@@ -34,11 +34,15 @@ public class AddonEvents {
             if (stack.getItem().getClass().getName().equals("com.happysg.radar.block.datalink.DataLinkBlockItem")) {
                 CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
                 CompoundTag tag = data.copyTag();
-                if (tag.contains("SelectedFiltererPos")) {
+                // Create: Radars 5 also stores the dimension, a link must not cross it
+                boolean sameDimension = !tag.contains("SelectedDimension")
+                        || tag.getString("SelectedDimension").equals(level.dimension().location().toString());
+                if (tag.contains("SelectedFiltererPos") && sameDimension) {
                     BlockPos filtererPos = NbtUtils.readBlockPos(tag, "SelectedFiltererPos").orElse(null);
                     if (filtererPos != null) {
                         BlockPos placedPos = pos.relative(event.getFace());
-                        if (level.getBlockState(placedPos).canBeReplaced()) {
+                        if (level.getBlockState(placedPos).canBeReplaced()
+                                && event.getEntity().mayUseItemAt(placedPos, event.getFace(), stack)) {
                             try {
                                 Block dataLinkBlock = ((BlockItem) stack.getItem()).getBlock();
                                 BlockState placedState = dataLinkBlock.defaultBlockState();
@@ -60,7 +64,9 @@ public class AddonEvents {
                                 }
 
                                 tag.remove("SelectedFiltererPos");
+                                tag.remove("SelectedDimension");
                                 stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+                                stack.consume(1, event.getEntity());
 
                                 event.getEntity().displayClientMessage(net.minecraft.network.chat.Component.translatable("display_link.success").withStyle(net.minecraft.ChatFormatting.GREEN), true);
 
