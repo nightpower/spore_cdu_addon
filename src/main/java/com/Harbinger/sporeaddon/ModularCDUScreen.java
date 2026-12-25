@@ -1,5 +1,6 @@
 package com.Harbinger.sporeaddon;
 
+import com.Harbinger.sporeaddon.client.MachineHelp;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -44,5 +45,6 @@ public class ModularCDUScreen extends AbstractContainerScreen<ModularCDUMenu> {
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
         super.render(guiGraphics, mouseX, mouseY, partialTicks);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
+        MachineHelp.render(guiGraphics, this.font, "modular_cdu", this.leftPos + 159, this.topPos + 5, mouseX, mouseY);
     }
 }

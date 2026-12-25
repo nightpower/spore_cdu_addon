@@ -40,6 +40,12 @@ public final class DnaTags {
         return isRare(stack) || stack.is(COMMON_BIOMATERIAL);
     }
 
+    /** Loot that decides for this branch, or null if its DNA is not extracted. */
+    @Nullable
+    public static TagKey<Item> lootOf(DnaBranch branch) {
+        return LOOT.get(branch);
+    }
+
     /** Branch this loot belongs to, or null. If a datapack lists an item twice, the first branch wins. */
     @Nullable
     public static DnaBranch branchOf(ItemStack stack) {

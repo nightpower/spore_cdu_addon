@@ -49,6 +49,19 @@ public class AddonGameTests {
         return mob;
     }
 
+    /** Without its advancement a recipe never shows up in the recipe book. */
+    @GameTest(template = EMPTY)
+    public static void craftingRecipesUnlockInTheBook(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var unlocked = new java.util.HashSet<ResourceLocation>();
+        server.getAdvancements().getAllAdvancements().forEach(advancement -> unlocked.addAll(advancement.value().rewards().recipes()));
+        for (var recipe : server.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)) {
+            if (!recipe.id().getNamespace().equals("sporeaddon")) continue;
+            helper.assertTrue(unlocked.contains(recipe.id()), recipe.id() + " is never unlocked");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY)
     public static void snowBurstCleansAndLaysSnow(GameTestHelper helper) {
         floor(helper, Sblocks.INFESTED_DIRT.get());

@@ -1,13 +1,17 @@
 package com.Harbinger.sporeaddon.dna;
 
+import com.Harbinger.sporeaddon.AddonConfig;
 import com.Harbinger.sporeaddon.SporeAddon;
+import com.Harbinger.sporeaddon.client.MachineHelp;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.fml.ModList;
 
 import java.util.List;
 import java.util.Locale;
@@ -24,6 +28,7 @@ public class DnaExtractorScreen extends AbstractContainerScreen<DnaExtractorMenu
     private static final Area RISK = new Area(127, 5, 43, 18);
     private static final Area BUTTON = new Area(144, 28, 18, 18);
     private static final Area REDSTONE = new Area(145, 50, 16, 16);
+    private static final Area HELP = new Area(147, 71, MachineHelp.SIZE, MachineHelp.SIZE);
     private static final int SPRITES = 180;
 
     public DnaExtractorScreen(DnaExtractorMenu menu, Inventory inventory, Component title) {
@@ -74,6 +79,8 @@ public class DnaExtractorScreen extends AbstractContainerScreen<DnaExtractorMenu
 
         List<Component> tooltip = tooltipAt(mouseX, mouseY);
         if (!tooltip.isEmpty()) graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
+        MachineHelp.render(graphics, font, "dna_extractor", leftPos + HELP.x, topPos + HELP.y, mouseX, mouseY,
+                percent(AddonConfig.EXPLOSION_CHANCE.get()));
     }
 
     private List<Component> tooltipAt(int mouseX, int mouseY) {
@@ -82,8 +89,8 @@ public class DnaExtractorScreen extends AbstractContainerScreen<DnaExtractorMenu
                     text("energy_use", menu.getEnergyPerTick()));
         }
         if (over(ARROW, mouseX, mouseY)) {
-            return List.of(text("chance", percent(menu.getChance())),
-                    text("time", menu.getProgress() / 20.0, menu.getCycleTicks() / 20.0));
+            // JEI makes the arrow a button and shows these lines itself
+            return ModList.get().isLoaded("jei") ? List.of() : arrowTooltip();
         }
         if (over(RISK, mouseX, mouseY)) return List.of(text("risk", percent(menu.getExplosionChance())), text("risk.hint"));
         if (over(BUTTON, mouseX, mouseY)) return List.of(text(menu.isTurnedOn() ? "turn_off" : "turn_on"));
@@ -93,6 +100,15 @@ public class DnaExtractorScreen extends AbstractContainerScreen<DnaExtractorMenu
             return List.of(text("slot." + hoveredSlot.index));
         }
         return List.of();
+    }
+
+    public List<Component> arrowTooltip() {
+        return List.of(text("chance", percent(menu.getChance())),
+                text("time", menu.getProgress() / 20.0, menu.getCycleTicks() / 20.0));
+    }
+
+    public Rect2i arrowArea() {
+        return new Rect2i(ARROW.x, ARROW.y, ARROW.width, ARROW.height);
     }
 
     private static Component text(String key, Object... args) {
