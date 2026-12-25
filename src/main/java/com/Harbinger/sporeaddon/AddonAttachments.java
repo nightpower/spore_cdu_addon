@@ -14,5 +14,9 @@ public final class AddonAttachments {
     public static final Supplier<AttachmentType<SymbiosisData>> SYMBIOSIS = ATTACHMENTS.register("symbiosis",
             () -> AttachmentType.builder(() -> SymbiosisData.NONE).serialize(SymbiosisData.CODEC).copyOnDeath().build());
 
+    public static final Supplier<AttachmentType<com.Harbinger.sporeaddon.mutation.MutationState>> MUTATIONS = ATTACHMENTS.register("mutations",
+            () -> AttachmentType.builder(() -> com.Harbinger.sporeaddon.mutation.MutationState.NONE)
+                    .serialize(com.Harbinger.sporeaddon.mutation.MutationState.CODEC).copyOnDeath().build());
+
     private AddonAttachments() {}
 }

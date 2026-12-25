@@ -33,6 +33,12 @@ public class SporeAddon {
         modEventBus.addListener(this::registerCapabilities);
         modEventBus.addListener(this::registerAttributes);
 
+        modEventBus.addListener(com.Harbinger.sporeaddon.mutation.MutationNetwork::register);
+        NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.mutation.MutationEvents.class);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            modContainer.registerConfig(ModConfig.Type.CLIENT, com.Harbinger.sporeaddon.client.mutation.MutationClientConfig.SPEC);
+        }
+
         NeoForge.EVENT_BUS.register(AddonEvents.class);
         NeoForge.EVENT_BUS.register(InfectionDelay.class);
         NeoForge.EVENT_BUS.register(SymbiosisEvents.class);

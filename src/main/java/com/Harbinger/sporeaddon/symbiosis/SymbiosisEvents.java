@@ -97,6 +97,7 @@ public final class SymbiosisEvents {
     public static void attractSporeMobs(ServerPlayer player) {
         double multiplier = AddonConfig.AGGRO_RANGE_MULTIPLIER.get();
         if (multiplier <= 1 || !player.canBeSeenAsEnemy()) return;
+        if (com.Harbinger.sporeaddon.mutation.Mutations.isMasked(player)) return;
 
         for (UtilityEntity mob : player.serverLevel().getEntitiesOfClass(UtilityEntity.class,
                 player.getBoundingBox().inflate(MAX_AGGRO_DISTANCE))) {

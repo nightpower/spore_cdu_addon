@@ -31,6 +31,7 @@ public final class AddonConfig {
                         "Spawn eggs and commands still work. 0 turns the delay off")
                 .defineInRange("infectionStartDay", 0, 0, 100000);
         BUILDER.pop();
+        com.Harbinger.sporeaddon.mutation.MutationConfig.define(BUILDER);
 
         BUILDER.push("freezing_round");
         SNOW_BURST_RADIUS = BUILDER.comment("Radius of the snow burst in blocks").defineInRange("burstRadius", 4, 1, 8);

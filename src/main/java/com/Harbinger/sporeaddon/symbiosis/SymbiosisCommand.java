@@ -31,6 +31,12 @@ public final class SymbiosisCommand {
                             context.getSource().sendSuccess(() -> Component.translatable("commands.sporeaddon.symbiosis.set", players.size()), true);
                             return players.size();
                         }))))
+                .then(Commands.literal("dna").then(Commands.argument("players", EntityArgument.players())
+                        .then(Commands.argument("branch", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                        java.util.Arrays.stream(DnaBranch.values()).map(DnaBranch::getSerializedName), builder))
+                                .then(Commands.argument("amount", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-1_000_000, 1_000_000))
+                                        .executes(SymbiosisCommand::giveDna)))))
                 .then(Commands.literal("overload").then(Commands.argument("players", EntityArgument.players())
                         .then(Commands.argument("percent", FloatArgumentType.floatArg(0, 100)).executes(context -> {
                             var players = EntityArgument.getPlayers(context, "players");
@@ -41,5 +47,25 @@ public final class SymbiosisCommand {
                             context.getSource().sendSuccess(() -> Component.translatable("commands.sporeaddon.symbiosis.overload", players.size()), true);
                             return players.size();
                         })))));
+    }
+
+    /** Adds DNA of one branch, a negative amount takes it away. */
+    private static int giveDna(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        String name = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "branch");
+        DnaBranch branch = java.util.Arrays.stream(DnaBranch.values()).filter(value -> value.getSerializedName().equals(name)).findFirst().orElse(null);
+        if (branch == null) {
+            context.getSource().sendFailure(Component.translatable("commands.sporeaddon.symbiosis.unknown_branch", name));
+            return 0;
+        }
+        var players = EntityArgument.getPlayers(context, "players");
+        int amount = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "amount");
+        for (ServerPlayer player : players) {
+            SymbiosisData data = Symbiosis.get(player);
+            Symbiosis.set(player, data.withDna(branch, Math.max(0, data.dna(branch) + amount)));
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("commands.sporeaddon.symbiosis.dna",
+                amount, Component.translatable("branch.sporeaddon." + name), players.size()), true);
+        return players.size();
     }
 }
