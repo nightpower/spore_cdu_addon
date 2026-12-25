@@ -131,4 +131,11 @@ public class AddonItems {
 
     public static final Supplier<Item> ENERGY_OPTIMIZER = ITEMS.register("energy_optimizer",
             () -> new com.Harbinger.sporeaddon.dna.ExtractorModuleItem(new Item.Properties(), com.Harbinger.sporeaddon.dna.ExtractorModuleItem.Type.ENERGY_OPTIMIZER));
+    public static final Supplier<Item> MUTAGEN_CATALYST = ITEMS.register("mutagen_catalyst",
+            () -> new Item(new Item.Properties().stacksTo(16).fireResistant().rarity(net.minecraft.world.item.Rarity.UNCOMMON)) {
+                @Override
+                public void appendHoverText(ItemStack stack, Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltipComponents, net.minecraft.world.item.TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(net.minecraft.network.chat.Component.translatable("tooltip.sporeaddon.mutagen_catalyst.desc").withStyle(net.minecraft.ChatFormatting.GOLD));
+                }
+            });
 }

@@ -40,5 +40,6 @@ public class AddonCreativeTabs {
                         output.accept(AddonItems.MOBILITY_DNA.get());
                         output.accept(AddonItems.PERCEPTION_DNA.get());
                         output.accept(AddonItems.BIO_SLAG.get());
+                        output.accept(AddonItems.MUTAGEN_CATALYST.get());
                     }).build());
 }

@@ -43,10 +43,14 @@ public class SporeAddon {
         NeoForge.EVENT_BUS.register(InfectionDelay.class);
         NeoForge.EVENT_BUS.register(SymbiosisEvents.class);
         NeoForge.EVENT_BUS.addListener(SymbiosisCommand::register);
+
+        com.Harbinger.sporeaddon.control.LossOfControl.register(modEventBus);
     }
 
     private void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
         event.put(AddonEntities.CDU_DECOY.get(), CDUDecoyEntity.createAttributes().build());
+        event.put(AddonEntities.ALPHA_DOPPELGANGER.get(), com.Harbinger.sporeaddon.control.AlphaDoppelganger.createAttributes().build());
+        event.put(AddonEntities.SUPER_NEST_HEART.get(), com.Harbinger.sporeaddon.control.SuperNestHeart.createAttributes().build());
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {
