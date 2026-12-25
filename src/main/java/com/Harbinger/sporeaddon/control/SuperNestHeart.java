@@ -66,7 +66,7 @@ public class SuperNestHeart extends Mob implements Enemy {
 
     private static final EntityDataAccessor<Boolean> GROWN = SynchedEntityData.defineId(SuperNestHeart.class, EntityDataSerializers.BOOLEAN);
 
-    private final ServerBossEvent bossBar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
+    private final ServerBossEvent bossBar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
     private final ChunkHold chunkHold = new ChunkHold(this);
     private float scale = 1;
     /** Null only until the first tick of a heart placed with /summon. */
@@ -280,7 +280,7 @@ public class SuperNestHeart extends Mob implements Enemy {
         if (!data.symbiote() || amount <= 0) return;
         for (DnaBranch branch : DnaBranch.values()) data = data.withDna(branch, data.dna(branch) + amount);
         Symbiosis.set(player, data);
-        player.sendSystemMessage(Component.translatable("message.sporeaddon.super_nest.dna", amount).withStyle(ChatFormatting.LIGHT_PURPLE));
+        player.sendSystemMessage(Component.translatable("message.sporeaddon.super_nest.dna", amount).withStyle(ChatFormatting.GOLD));
     }
 
     @Override

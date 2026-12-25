@@ -104,10 +104,10 @@ public class AddonItems {
             () -> new com.Harbinger.sporeaddon.symbiosis.DisinfectorItem(new Item.Properties().stacksTo(16)));
 
     public static final Supplier<Item> MUTAGEN_CATALYST = ITEMS.register("mutagen_catalyst",
-            () -> new Item(new Item.Properties().stacksTo(16).fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)) {
+            () -> new Item(new Item.Properties().stacksTo(16).fireResistant().rarity(net.minecraft.world.item.Rarity.UNCOMMON)) {
                 @Override
                 public void appendHoverText(ItemStack stack, Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltipComponents, net.minecraft.world.item.TooltipFlag tooltipFlag) {
-                    tooltipComponents.add(net.minecraft.network.chat.Component.translatable("tooltip.sporeaddon.mutagen_catalyst.desc").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+                    tooltipComponents.add(net.minecraft.network.chat.Component.translatable("tooltip.sporeaddon.mutagen_catalyst.desc").withStyle(net.minecraft.ChatFormatting.GOLD));
                 }
             });
 }
