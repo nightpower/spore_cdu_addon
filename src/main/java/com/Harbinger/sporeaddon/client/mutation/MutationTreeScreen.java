@@ -115,11 +115,11 @@ public final class MutationTreeScreen extends Screen {
 
     static int colour(DnaBranch branch) {
         return switch (branch) {
-            case PREDATOR -> 0xFFF0503C;
-            case CARAPACE -> 0xFFE6D3B0;
-            case MOBILITY -> 0xFF5CC8B4;
-            case PERCEPTION -> 0xFFF2B33C;
-            case ABSORPTION -> 0xFFD468C0;
+            case PREDATOR -> 0xFFC8402E;
+            case CARAPACE -> 0xFFCDBFB0;
+            case MOBILITY -> 0xFF6A97A6;
+            case PERCEPTION -> 0xFFDE9636;
+            case ABSORPTION -> 0xFF8E9448;
         };
     }
 
@@ -310,7 +310,7 @@ public final class MutationTreeScreen extends Screen {
         boolean open = level > 0 && (mutation == null || !state.disabled().contains(mutation.id));
         boolean buyable = result == Mutations.Result.OK;
         float bright = (open ? 1 : result == Mutations.Result.PARENT_LOCKED ? 0.3F : 0.6F) * (lit ? 1 : 0.35F);
-        int colour = fade(mutation == null ? 0xFFEDA298 : colour(mutation.branch), bright);
+        int colour = fade(mutation == null ? 0xFFB98A7C : colour(mutation.branch), bright);
 
         var pose = graphics.pose();
         pose.pushPose();

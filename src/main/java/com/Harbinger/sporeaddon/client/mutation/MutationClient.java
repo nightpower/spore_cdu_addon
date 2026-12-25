@@ -32,6 +32,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
@@ -145,6 +146,9 @@ public final class MutationClient {
         }
 
         @SubscribeEvent
+        public static void onHand(RenderHandEvent event) { MutationLayer.renderChop(event); }
+
+        @SubscribeEvent
         public static void onPlayer(RenderPlayerEvent.Pre event) {
             // A blade that heavy is held forward like a sword
             if (GrowthAnimation.cleaver(event.getEntity(), event.getPartialTick()) <= 0) return;
@@ -171,8 +175,8 @@ public final class MutationClient {
         public static void onTooltipColour(RenderTooltipEvent.Color event) {
             if (!(Minecraft.getInstance().screen instanceof MutationTreeScreen)) return;
             event.setBackground(0xF41D1010);
-            event.setBorderStart(0xFFEDA298);
-            event.setBorderEnd(0xFF8F413B);
+            event.setBorderStart(0xFFB98A7C);
+            event.setBorderEnd(0xFF7E3A34);
         }
 
         @SubscribeEvent

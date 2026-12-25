@@ -5,6 +5,7 @@ import com.Harbinger.sporeaddon.mutation.Mutations;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -19,19 +20,23 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ElytraItem;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import org.joml.Vector3f;
 
 /** Everything that has grown on a player: veins, chitin, spines, wings and the mutated arm. */
 public final class MutationLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
-    /** Turn of the blade in the wrist. In third person it points forward and stays out of the ground. */
-    private static final Vector3f BLADE_POSE = new Vector3f(-62, 0, 0).mul(Mth.DEG_TO_RAD);
-    /** Turned over in first person, so that the flat of the blade and its teeth can be seen. */
-    private static final Vector3f BLADE_POSE_FIRST_PERSON = new Vector3f(-10, 180, 0).mul(Mth.DEG_TO_RAD);
+    /** Turn of the blade in the wrist: it points forward with the teeth down and stays out of the ground. */
+    private static final Vector3f BLADE_POSE = new Vector3f(-70, 0, 0).mul(Mth.DEG_TO_RAD);
+    /** A sneaking player holds the arm lower and further forward. */
+    private static final Vector3f BLADE_POSE_SNEAKING = new Vector3f(-95, 0, 0).mul(Mth.DEG_TO_RAD);
+    /** The same in first person: the teeth look at the ground, a little turned so that the flat of the blade is seen. */
+    private static final Vector3f BLADE_POSE_FIRST_PERSON = new Vector3f(-85.2F, 44.2F, -118.9F).mul(Mth.DEG_TO_RAD);
     private static final int SPINES = 6;
 
     public MutationLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) { super(parent); }
@@ -58,7 +63,8 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
         pose.pushPose();
         (right ? body.rightArm : body.leftArm).translateAndRotate(pose);
-        arm(models, pose, buffers, light, overlay, player, right, GrowthAnimation.cleaver(player, partialTick), BLADE_POSE);
+        arm(models, pose, buffers, light, overlay, player, right, GrowthAnimation.cleaver(player, partialTick),
+                player.isCrouching() ? BLADE_POSE_SNEAKING : BLADE_POSE);
         pose.popPose();
     }
 
@@ -129,6 +135,45 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         outer.yRot = Mth.lerp(open, 0.30F, 0.05F);
         attach(body.body, models.wing, MutationModels.WING_TEXTURE, pose, buffers, light, overlay, false);
         attach(body.body, models.wing, MutationModels.WING_TEXTURE, pose, buffers, light, overlay, true);
+    }
+
+    /**
+     * Vanilla swings an empty hand sideways, which would slap with the flat of the blade.
+     * So the whole arm is drawn here: raised first, then brought down with the teeth ahead.
+     */
+    static void renderChop(RenderHandEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        AbstractClientPlayer player = minecraft.player;
+        if (event.getHand() != InteractionHand.MAIN_HAND || player == null || player.isInvisible() || player.isScoping()
+                || GrowthAnimation.cleaver(player, event.getPartialTick()) <= 0
+                || !(minecraft.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
+        event.setCanceled(true);
+        boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+        int side = right ? 1 : -1;
+        float swing = event.getSwingProgress();
+        float raised = swing < 0.25F ? Mth.sin(swing / 0.25F * Mth.HALF_PI) * 28
+                : swing < 0.55F ? Mth.lerp(Mth.square((swing - 0.25F) / 0.3F), 28, -42)
+                : -42 * (1 - Mth.sin((swing - 0.55F) / 0.45F * Mth.HALF_PI));
+        float into = Mth.sin(Mth.sqrt(swing) * Mth.PI);
+
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        // Around the elbow, a little towards the crosshair
+        pose.translate(side * 0.65F, -0.8F, -0.35F - into * 0.25F);
+        pose.mulPose(Axis.YP.rotationDegrees(side * into * 10));
+        pose.mulPose(Axis.XP.rotationDegrees(raised));
+        pose.translate(side * -0.65F, 0.8F, 0.35F);
+        // Where ItemInHandRenderer.renderPlayerArm holds a resting arm
+        pose.translate(side * 0.64F, -0.6F - event.getEquipProgress() * 0.6F, -0.72F);
+        pose.mulPose(Axis.YP.rotationDegrees(side * 45));
+        pose.translate(-side, 3.6F, 3.5F);
+        pose.mulPose(Axis.ZP.rotationDegrees(side * 120));
+        pose.mulPose(Axis.XP.rotationDegrees(200));
+        pose.mulPose(Axis.YP.rotationDegrees(side * -135));
+        pose.translate(side * 5.6F, 0, 0);
+        if (right) renderer.renderRightHand(pose, event.getMultiBufferSource(), event.getPackedLight(), player);
+        else renderer.renderLeftHand(pose, event.getMultiBufferSource(), event.getPackedLight(), player);
+        pose.popPose();
     }
 
     static void renderFirstPerson(RenderArmEvent event) {
