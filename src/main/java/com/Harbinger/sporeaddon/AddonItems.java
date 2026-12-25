@@ -106,4 +106,29 @@ public class AddonItems {
     /** Stands for the mutated arm in weapon checks, never obtainable. */
     public static final Supplier<Item> CLEAVER_ARM = ITEMS.register("cleaver_arm",
             () -> new com.Harbinger.sporeaddon.mutation.Cleaver.ArmItem(new Item.Properties().stacksTo(1)));
+    public static final Supplier<Item> DNA_EXTRACTOR = ITEMS.register("dna_extractor",
+            () -> new BlockItem(AddonBlocks.DNA_EXTRACTOR.get(), new Item.Properties()));
+
+    public static final Supplier<Item> PREDATOR_DNA = ITEMS.register("predator_dna",
+            () -> new com.Harbinger.sporeaddon.dna.DnaItem(new Item.Properties(), com.Harbinger.sporeaddon.symbiosis.DnaBranch.PREDATOR));
+
+    public static final Supplier<Item> CARAPACE_DNA = ITEMS.register("carapace_dna",
+            () -> new com.Harbinger.sporeaddon.dna.DnaItem(new Item.Properties(), com.Harbinger.sporeaddon.symbiosis.DnaBranch.CARAPACE));
+
+    public static final Supplier<Item> MOBILITY_DNA = ITEMS.register("mobility_dna",
+            () -> new com.Harbinger.sporeaddon.dna.DnaItem(new Item.Properties(), com.Harbinger.sporeaddon.symbiosis.DnaBranch.MOBILITY));
+
+    public static final Supplier<Item> PERCEPTION_DNA = ITEMS.register("perception_dna",
+            () -> new com.Harbinger.sporeaddon.dna.DnaItem(new Item.Properties(), com.Harbinger.sporeaddon.symbiosis.DnaBranch.PERCEPTION));
+
+    public static final Supplier<Item> BIO_SLAG = ITEMS.register("bio_slag", () -> new Item(new Item.Properties()));
+
+    public static final Supplier<Item> NETHER_CATALYST = ITEMS.register("nether_catalyst",
+            () -> new com.Harbinger.sporeaddon.dna.ExtractorModuleItem(new Item.Properties(), com.Harbinger.sporeaddon.dna.ExtractorModuleItem.Type.NETHER_CATALYST));
+
+    public static final Supplier<Item> RESONANCE_MODULE = ITEMS.register("resonance_module",
+            () -> new com.Harbinger.sporeaddon.dna.ExtractorModuleItem(new Item.Properties(), com.Harbinger.sporeaddon.dna.ExtractorModuleItem.Type.RESONANCE));
+
+    public static final Supplier<Item> ENERGY_OPTIMIZER = ITEMS.register("energy_optimizer",
+            () -> new com.Harbinger.sporeaddon.dna.ExtractorModuleItem(new Item.Properties(), com.Harbinger.sporeaddon.dna.ExtractorModuleItem.Type.ENERGY_OPTIMIZER));
 }

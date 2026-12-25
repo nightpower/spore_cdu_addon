@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:phantom_membrane",
+    "minecraft:feather",
+    "minecraft:ender_pearl"
+  ]
+}

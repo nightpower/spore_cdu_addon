@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:turtle_scute",
+    "minecraft:armadillo_scute",
+    "minecraft:leather",
+    "minecraft:iron_ingot"
+  ]
+}

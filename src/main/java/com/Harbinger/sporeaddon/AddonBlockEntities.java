@@ -14,4 +14,7 @@ public class AddonBlockEntities {
 
     public static final Supplier<BlockEntityType<SporeRadarBlockEntity>> SPORE_RADAR_BE = BLOCK_ENTITIES.register("spore_radar",
             () -> BlockEntityType.Builder.of((pos, state) -> new SporeRadarBlockEntity(pos, state), AddonBlocks.SPORE_RADAR.get()).build(null));
+
+    public static final Supplier<BlockEntityType<com.Harbinger.sporeaddon.dna.DnaExtractorBlockEntity>> DNA_EXTRACTOR_BE = BLOCK_ENTITIES.register("dna_extractor",
+            () -> BlockEntityType.Builder.of(com.Harbinger.sporeaddon.dna.DnaExtractorBlockEntity::new, AddonBlocks.DNA_EXTRACTOR.get()).build(null));
 }

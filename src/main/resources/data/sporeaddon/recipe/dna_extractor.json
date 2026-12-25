@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGP",
+    "CBC",
+    "PMP"
+  ],
+  "key": {
+    "P": {
+      "item": "spore:compound_plate"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "spore:circuit_board"
+    },
+    "B": {
+      "item": "minecraft:brewing_stand"
+    },
+    "M": {
+      "item": "spore:biomass"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:dna_extractor",
+    "count": 1
+  }
+}

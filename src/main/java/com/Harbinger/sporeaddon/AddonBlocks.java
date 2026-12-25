@@ -15,4 +15,12 @@ public class AddonBlocks {
 
     public static final Supplier<Block> SPORE_RADAR = BLOCKS.register("spore_radar",
             () -> new SporeRadarBlock(BlockBehaviour.Properties.of().strength(3.0F, 6.0F).requiresCorrectToolForDrops().noOcclusion()));
+
+    public static final Supplier<Block> DNA_EXTRACTOR = BLOCKS.register("dna_extractor",
+            () -> new com.Harbinger.sporeaddon.dna.DnaExtractorBlock(BlockBehaviour.Properties.of().strength(3.0F, 6.0F).requiresCorrectToolForDrops()
+                    .lightLevel(state -> state.getValue(com.Harbinger.sporeaddon.dna.DnaExtractorBlock.LIT) ? 7 : 0)));
+
+    public static final Supplier<Block> FUNGAL_SPROUT = BLOCKS.register("fungal_sprout",
+            () -> new com.Harbinger.sporeaddon.dna.FungalSproutBlock(BlockBehaviour.Properties.of().instabreak().noCollission().noOcclusion()
+                    .sound(net.minecraft.world.level.block.SoundType.FUNGUS).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 }

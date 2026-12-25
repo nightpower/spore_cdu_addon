@@ -31,5 +31,14 @@ public class AddonCreativeTabs {
                         output.accept(AddonItems.FREEZING_MACHINE_GUN_ROUND.get());
                         output.accept(AddonItems.SPORE_SYRINGE.get());
                         output.accept(AddonItems.DISINFECTOR.get());
+                        output.accept(AddonItems.DNA_EXTRACTOR.get());
+                        output.accept(AddonItems.NETHER_CATALYST.get());
+                        output.accept(AddonItems.RESONANCE_MODULE.get());
+                        output.accept(AddonItems.ENERGY_OPTIMIZER.get());
+                        output.accept(AddonItems.PREDATOR_DNA.get());
+                        output.accept(AddonItems.CARAPACE_DNA.get());
+                        output.accept(AddonItems.MOBILITY_DNA.get());
+                        output.accept(AddonItems.PERCEPTION_DNA.get());
+                        output.accept(AddonItems.BIO_SLAG.get());
                     }).build());
 }

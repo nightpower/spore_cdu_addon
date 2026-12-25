@@ -15,4 +15,7 @@ public class AddonMenus {
 
     public static final Supplier<MenuType<SporeRadarMenu>> SPORE_RADAR_MENU = MENUS.register("spore_radar",
             () -> IMenuTypeExtension.create(SporeRadarMenu::new));
+
+    public static final Supplier<MenuType<com.Harbinger.sporeaddon.dna.DnaExtractorMenu>> DNA_EXTRACTOR_MENU = MENUS.register("dna_extractor",
+            () -> IMenuTypeExtension.create(com.Harbinger.sporeaddon.dna.DnaExtractorMenu::new));
 }

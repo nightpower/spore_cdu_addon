@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "QRQ",
+    "NCN",
+    "QRQ"
+  ],
+  "key": {
+    "Q": {
+      "item": "minecraft:quartz"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "N": {
+      "item": "spore:nerves"
+    },
+    "C": {
+      "item": "spore:circuit_board"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:energy_optimizer",
+    "count": 1
+  }
+}
