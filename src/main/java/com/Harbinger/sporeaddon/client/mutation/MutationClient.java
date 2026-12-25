@@ -22,8 +22,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -31,7 +33,9 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -88,11 +92,11 @@ public final class MutationClient {
         @SubscribeEvent
         public static void onTick(ClientTickEvent.Post event) {
             Minecraft minecraft = Minecraft.getInstance();
+            TentacleRenderer.tick(minecraft);
             LocalPlayer player = minecraft.player;
             if (player == null || minecraft.level == null) return;
             if (!minecraft.isPaused()) {
                 GrowthAnimation.tick(minecraft.level);
-                TentacleRenderer.tick();
                 move(player);
             }
             while (TREE.consumeClick()) {
@@ -129,7 +133,7 @@ public final class MutationClient {
                     || Mutations.state(player).remaining(Mutation.TENTACLE.id, player.level().getGameTime()) > 0
                     || Tentacle.findTarget(player) == null) return;
             ask(Ability.TENTACLE, 0, 0);
-            event.setSwingHand(true);
+            event.setSwingHand(false);
             event.setCanceled(true);
         }
 
@@ -147,6 +151,19 @@ public final class MutationClient {
             if (event.getEntity().getMainArm() == HumanoidArm.RIGHT) model.rightArmPose = HumanoidModel.ArmPose.ITEM;
             else model.leftArmPose = HumanoidModel.ArmPose.ITEM;
         }
+
+        // Last of all, because nobody would take the pose back if someone else cancelled the mob after this
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public static void beforeMob(RenderLivingEvent.Pre<?, ?> event) { TentacleRenderer.beforeMob(event); }
+
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void afterMob(RenderLivingEvent.Post<?, ?> event) { TentacleRenderer.afterMob(event); }
+
+        @SubscribeEvent
+        public static void onCameraDistance(CalculateDetachedCameraDistanceEvent event) { TentacleCamera.distance(event); }
+
+        @SubscribeEvent
+        public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) { TentacleCamera.angles(event); }
 
         @SubscribeEvent
         public static void onRenderLevel(RenderLevelStageEvent event) {

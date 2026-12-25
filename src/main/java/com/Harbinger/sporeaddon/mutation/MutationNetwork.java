@@ -62,7 +62,7 @@ public final class MutationNetwork {
         public Type<Appearance> type() { return TYPE; }
     }
 
-    /** Server to everyone near: draw the tentacle between the two. */
+    /** Server to everyone near: draw the tentacles between the two for that long. 0 ticks: they let go before the end. */
     public record TentacleShot(int player, int target, int ticks) implements CustomPacketPayload {
         public static final Type<TentacleShot> TYPE = MutationNetwork.type("tentacle");
         public static final StreamCodec<ByteBuf, TentacleShot> STREAM_CODEC = StreamCodec.composite(

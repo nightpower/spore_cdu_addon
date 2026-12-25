@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** The absorbing tentacle: grabs the mob in front of an empty hand, drags it in and turns it into DNA. */
+/** The absorbing tentacles: grab the mob in front of a player with empty hands, drag it in and turn it into DNA. */
 public final class Tentacle {
     private static final class Grab {
         final Mob target;
@@ -75,9 +75,7 @@ public final class Tentacle {
         int ticks = MutationConfig.TENTACLE_PULL.get();
         GRABS.put(player, new Grab(target, ticks));
         MutationAbilities.spend(player, Mutation.TENTACLE, MutationConfig.TENTACLE_COOLDOWN.get());
-        if (player.connection != null) {
-            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new MutationNetwork.TentacleShot(player.getId(), target.getId(), ticks));
-        }
+        show(player, target, ticks);
         player.level().playSound(null, player.blockPosition(), SoundEvents.SLIME_ATTACK, SoundSource.PLAYERS, 1, 0.5F);
         return true;
     }
@@ -89,6 +87,7 @@ public final class Tentacle {
         double limit = MutationConfig.TENTACLE_RANGE.get() * 2;
         if (!target.isAlive() || !player.isAlive() || target.level() != player.level() || target.distanceToSqr(player) > limit * limit) {
             GRABS.remove(player);
+            show(player, target, 0);
             return;
         }
         Vec3 way = player.position().add(0, 0.5, 0).subtract(target.position());
@@ -99,6 +98,11 @@ public final class Tentacle {
             GRABS.remove(player);
             absorb(player, target, player.getRandom());
         }
+    }
+
+    private static void show(ServerPlayer player, Mob target, int ticks) {
+        if (player.connection == null) return;
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new MutationNetwork.TentacleShot(player.getId(), target.getId(), ticks));
     }
 
     static void forget(ServerPlayer player) { GRABS.remove(player); }

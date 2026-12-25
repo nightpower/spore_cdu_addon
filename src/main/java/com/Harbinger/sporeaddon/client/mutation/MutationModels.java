@@ -137,29 +137,30 @@ public final class MutationModels {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         PartDefinition arm = root.addOrReplaceChild("arm", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-3F, 3F, -2F, 4F, 7F, 4F, new CubeDeformation(0.35F))
-                .texOffs(16, 0).addBox(-3.6F, 6.2F, -2.2F, 1F, 3.6F, 4.4F)
-                .texOffs(28, 0).addBox(-2.6F, 5.2F, -2.9F, 3.2F, 3.2F, 1F), PartPose.offset(0F, 0F, 0F));
-        PartDefinition finger1 = arm.addOrReplaceChild("finger_1", CubeListBuilder.create()
-                .texOffs(38, 0).addBox(-0.75F, 0F, -0.75F, 1.5F, 2.8F, 1.5F), PartPose.offsetAndRotation(-2.4F, 9.8F, -1.2F, -0.2094F, 0F, 0.1396F));
+                .texOffs(0, 0).addBox(-3F, 3F, -2F, 4F, 7F, 4F, new CubeDeformation(0.35F)), PartPose.offset(0F, 0F, 0F));
+        PartDefinition hand = arm.addOrReplaceChild("hand", CubeListBuilder.create()
+                .texOffs(16, 0).addBox(-2.6F, 6.2F, -2.2F, 1F, 3.6F, 4.4F)
+                .texOffs(28, 0).addBox(-1.6F, 5.2F, -2.9F, 3.2F, 3.2F, 1F), PartPose.offsetAndRotation(-1F, 0F, 0F, 0F, 1.5708F, 0F));
+        PartDefinition finger1 = hand.addOrReplaceChild("finger_1", CubeListBuilder.create()
+                .texOffs(38, 0).addBox(-0.75F, 0F, -0.75F, 1.5F, 2.8F, 1.5F), PartPose.offsetAndRotation(-1.4F, 9.8F, -1.2F, -0.2094F, 0F, 0.1396F));
         PartDefinition claw1 = finger1.addOrReplaceChild("claw_1", CubeListBuilder.create()
                 .texOffs(46, 0).addBox(-0.5F, 0F, -0.55F, 1F, 2.6F, 1.1F), PartPose.offsetAndRotation(0F, 2.5F, 0F, 0.4189F, 0F, 0F));
         claw1.addOrReplaceChild("claw_tip_1", CubeListBuilder.create()
                 .texOffs(28, 11).addBox(-0.3F, 0F, -0.4F, 0.6F, 2.2F, 0.8F), PartPose.offsetAndRotation(0F, 2.4F, 0F, 0.4538F, 0F, 0F));
-        PartDefinition finger2 = arm.addOrReplaceChild("finger_2", CubeListBuilder.create()
-                .texOffs(52, 0).addBox(-0.75F, 0F, -0.75F, 1.5F, 2.8F, 1.5F), PartPose.offsetAndRotation(-1F, 9.8F, -1.5F, -0.2094F, 0F, 0F));
+        PartDefinition finger2 = hand.addOrReplaceChild("finger_2", CubeListBuilder.create()
+                .texOffs(52, 0).addBox(-0.75F, 0F, -0.75F, 1.5F, 2.8F, 1.5F), PartPose.offsetAndRotation(0F, 9.8F, -1.5F, -0.2094F, 0F, 0F));
         PartDefinition claw2 = finger2.addOrReplaceChild("claw_2", CubeListBuilder.create()
                 .texOffs(0, 11).addBox(-0.5F, 0F, -0.55F, 1F, 2.6F, 1.1F), PartPose.offsetAndRotation(0F, 2.5F, 0F, 0.4189F, 0F, 0F));
         claw2.addOrReplaceChild("claw_tip_2", CubeListBuilder.create()
                 .texOffs(32, 11).addBox(-0.3F, 0F, -0.4F, 0.6F, 2.2F, 0.8F), PartPose.offsetAndRotation(0F, 2.4F, 0F, 0.4538F, 0F, 0F));
-        PartDefinition finger3 = arm.addOrReplaceChild("finger_3", CubeListBuilder.create()
-                .texOffs(6, 11).addBox(-0.75F, 0F, -0.75F, 1.5F, 2.8F, 1.5F), PartPose.offsetAndRotation(0.4F, 9.8F, -1.2F, -0.2094F, 0F, -0.1396F));
+        PartDefinition finger3 = hand.addOrReplaceChild("finger_3", CubeListBuilder.create()
+                .texOffs(6, 11).addBox(-0.75F, 0F, -0.75F, 1.5F, 2.8F, 1.5F), PartPose.offsetAndRotation(1.4F, 9.8F, -1.2F, -0.2094F, 0F, -0.1396F));
         PartDefinition claw3 = finger3.addOrReplaceChild("claw_3", CubeListBuilder.create()
                 .texOffs(14, 11).addBox(-0.5F, 0F, -0.55F, 1F, 2.6F, 1.1F), PartPose.offsetAndRotation(0F, 2.5F, 0F, 0.4189F, 0F, 0F));
         claw3.addOrReplaceChild("claw_tip_3", CubeListBuilder.create()
                 .texOffs(36, 11).addBox(-0.3F, 0F, -0.4F, 0.6F, 2.2F, 0.8F), PartPose.offsetAndRotation(0F, 2.4F, 0F, 0.4538F, 0F, 0F));
-        PartDefinition thumb = arm.addOrReplaceChild("thumb", CubeListBuilder.create()
-                .texOffs(20, 11).addBox(-0.7F, 0F, -0.7F, 1.4F, 2.2F, 1.4F), PartPose.offsetAndRotation(0.6F, 8.6F, 1.4F, 0.3142F, 0F, -0.5236F));
+        PartDefinition thumb = hand.addOrReplaceChild("thumb", CubeListBuilder.create()
+                .texOffs(20, 11).addBox(-0.7F, 0F, -0.7F, 1.4F, 2.2F, 1.4F), PartPose.offsetAndRotation(1.6F, 8.6F, 1.4F, 0.3142F, 0F, -0.5236F));
         thumb.addOrReplaceChild("thumb_claw", CubeListBuilder.create()
                 .texOffs(40, 11).addBox(-0.45F, 0F, -0.5F, 0.9F, 2.8F, 1F), PartPose.offsetAndRotation(0F, 2F, 0F, -0.1745F, 0F, 0.5236F));
         return LayerDefinition.create(mesh, 64, 16);
