@@ -127,7 +127,7 @@ public final class MutationTreeScreen extends Screen {
         };
     }
 
-    static int colour(Mutation mutation) { return mutation.isDevourer() ? 0xFF9C2436 : colour(mutation.branch); }
+    static int colour(Mutation mutation) { return mutation.isDevourer() ? 0xFFB4283C : colour(mutation.branch); }
 
     static int colour(DnaBranch branch) {
         return switch (branch) {
@@ -267,7 +267,10 @@ public final class MutationTreeScreen extends Screen {
             boolean lit = hovered < 0 || hovered == node || hovered == GRAPH.parent(node);
             link(graphics, mutation, GRAPH.parent(node), data.mutationLevel(mutation.id) > 0, lit);
             for (Mutation other : mutation.alsoNeeds()) {
-                link(graphics, mutation, index(other), data.mutationLevel(mutation.id) > 0, hovered == node || hovered == index(other));
+                // Only while one looks at them, they would clutter the tree
+                if (hovered == node || hovered < 0 && selected == mutation) {
+                    link(graphics, mutation, index(other), data.mutationLevel(mutation.id) > 0, true);
+                }
             }
         }
         for (int node = 0; node < GRAPH.size; node++) {

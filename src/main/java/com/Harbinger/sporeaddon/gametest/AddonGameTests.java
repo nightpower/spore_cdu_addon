@@ -53,9 +53,11 @@ public class AddonGameTests {
     public static void snowBurstCleansAndLaysSnow(GameTestHelper helper) {
         floor(helper, Sblocks.INFESTED_DIRT.get());
         helper.setBlock(4, 2, 6, Blocks.GLASS);
+        helper.setBlock(5, 2, 4, com.Harbinger.sporeaddon.AddonBlocks.FUNGAL_SPROUT.get());
         SnowBurst.explode(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 4)).getCenter(), 4);
         helper.assertBlockNotPresent(Sblocks.INFESTED_DIRT.get(), 4, 1, 4);
         helper.assertBlockPresent(Blocks.SNOW, 4, 2, 4);
+        helper.assertBlockNotPresent(com.Harbinger.sporeaddon.AddonBlocks.FUNGAL_SPROUT.get(), 5, 2, 4);
         helper.assertBlockPresent(Blocks.SNOW, 6, 2, 4);
         helper.assertBlockPresent(Blocks.GLASS, 4, 2, 6);
         helper.assertBlockPresent(Sblocks.INFESTED_DIRT.get(), 0, 1, 0);

@@ -67,7 +67,8 @@ public final class InfectionCleaner {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
 
-        BlockState result = convert(state);
+        // By tag, so that growths of this addon go as well
+        BlockState result = state.is(REMOVABLE_FOLIAGE) ? Blocks.AIR.defaultBlockState() : convert(state);
         if (result == null) result = freeze(state);
         if (result == null && force) result = guessCleanState(state);
         if (result == null || result == state) return;

@@ -35,7 +35,7 @@ final class MutationIcons {
             Map.entry(Mutation.PHEROMONES.id, "spore:scent_spawnegg"),
             Map.entry(Mutation.TENTACLE.id, "spore:innards"),
             Map.entry(Mutation.ABSORPTION_CONTROL.id, "spore:cerebrum"),
-            Map.entry(Mutation.DEVOURER.id, "spore:symbiotic_reagent"),
+            Map.entry(Mutation.DEVOURER.id, "sporeaddon:hunger_seed"),
             Map.entry(Mutation.GRIP.id, "spore:mutated_fiber"),
             Map.entry(Mutation.DIGESTION.id, "spore:altered_spleen"),
             Map.entry(Mutation.WEAPON_REPAIR.id, "spore:scythe"),
