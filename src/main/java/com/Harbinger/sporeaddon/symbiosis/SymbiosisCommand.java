@@ -1,5 +1,7 @@
 package com.Harbinger.sporeaddon.symbiosis;
 
+import com.Harbinger.sporeaddon.devourer.Devourer;
+import com.Harbinger.sporeaddon.mutation.Mutation;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import net.minecraft.commands.Commands;
@@ -37,6 +39,23 @@ public final class SymbiosisCommand {
                                         java.util.Arrays.stream(DnaBranch.values()).map(DnaBranch::getSerializedName), builder))
                                 .then(Commands.argument("amount", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-1_000_000, 1_000_000))
                                         .executes(SymbiosisCommand::giveDna)))))
+                .then(Commands.literal("hunger").then(Commands.argument("players", EntityArgument.players())
+                        .then(Commands.argument("percent", FloatArgumentType.floatArg(0, 100)).executes(context -> {
+                            var players = EntityArgument.getPlayers(context, "players");
+                            float percent = FloatArgumentType.getFloat(context, "percent");
+                            for (ServerPlayer player : players) {
+                                Devourer.set(player, Devourer.get(player).withHunger(percent / 100));
+                                Devourer.sync(player);
+                            }
+                            context.getSource().sendSuccess(() -> Component.translatable("commands.sporeaddon.symbiosis.hunger", players.size()), true);
+                            return players.size();
+                        }))))
+                .then(Commands.literal("mutation").then(Commands.argument("players", EntityArgument.players())
+                        .then(Commands.argument("mutation", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                        java.util.Arrays.stream(Mutation.values()).map(mutation -> mutation.id), builder))
+                                .then(Commands.argument("level", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
+                                        .executes(SymbiosisCommand::setMutation)))))
                 .then(Commands.literal("overload").then(Commands.argument("players", EntityArgument.players())
                         .then(Commands.argument("percent", FloatArgumentType.floatArg(0, 100)).executes(context -> {
                             var players = EntityArgument.getPlayers(context, "players");
@@ -47,6 +66,23 @@ public final class SymbiosisCommand {
                             context.getSource().sendSuccess(() -> Component.translatable("commands.sporeaddon.symbiosis.overload", players.size()), true);
                             return players.size();
                         })))));
+    }
+
+    /** Sets the level without a price and without asking for the parents. */
+    private static int setMutation(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        String name = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "mutation");
+        Mutation mutation = Mutation.byId(name);
+        if (mutation == null) {
+            context.getSource().sendFailure(Component.translatable("commands.sporeaddon.symbiosis.unknown_mutation", name));
+            return 0;
+        }
+        int level = Math.min(mutation.maxLevel, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "level"));
+        var players = EntityArgument.getPlayers(context, "players");
+        for (ServerPlayer player : players) Symbiosis.set(player, Symbiosis.get(player).withMutation(mutation.id, level));
+        context.getSource().sendSuccess(() -> Component.translatable("commands.sporeaddon.symbiosis.mutation",
+                mutation.title(), level, players.size()), true);
+        return players.size();
     }
 
     /** Adds DNA of one branch, a negative amount takes it away. */

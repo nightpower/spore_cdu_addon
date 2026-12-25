@@ -14,6 +14,7 @@ public final class ControlClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AddonEntities.ALPHA_DOPPELGANGER.get(), PlayerCopyRenderer::new);
+        event.registerEntityRenderer(AddonEntities.DEVOURED_HOST.get(), PlayerCopyRenderer::new);
         event.registerEntityRenderer(AddonEntities.SUPER_NEST_HEART.get(), SuperNestHeartRenderer::new);
     }
 

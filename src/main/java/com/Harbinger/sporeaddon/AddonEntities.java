@@ -24,6 +24,13 @@ public class AddonEntities {
                     .clientTrackingRange(10)
                     .build("alpha_doppelganger"));
 
+    public static final Supplier<EntityType<com.Harbinger.sporeaddon.devourer.DevouredHost>> DEVOURED_HOST = ENTITIES.register("devoured_host",
+            () -> EntityType.Builder.<com.Harbinger.sporeaddon.devourer.DevouredHost>of(com.Harbinger.sporeaddon.devourer.DevouredHost::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f)
+                    .eyeHeight(1.62f)
+                    .clientTrackingRange(10)
+                    .build("devoured_host"));
+
     public static final Supplier<EntityType<com.Harbinger.sporeaddon.control.SuperNestHeart>> SUPER_NEST_HEART = ENTITIES.register("super_nest_heart",
             () -> EntityType.Builder.<com.Harbinger.sporeaddon.control.SuperNestHeart>of(com.Harbinger.sporeaddon.control.SuperNestHeart::new, MobCategory.MISC)
                     .sized(3.0f, 3.5f)

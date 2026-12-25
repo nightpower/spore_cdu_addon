@@ -26,6 +26,8 @@ public final class MutationAbilities {
             case WING_BURST -> wingBurst(player);
             case PHEROMONES -> pheromones(player);
             case TENTACLE -> Tentacle.grab(player);
+            case DEVOUR -> Tentacle.devour(player);
+            case DEVOUR_STOP -> Tentacle.letGo(player);
         }
     }
 
@@ -36,8 +38,12 @@ public final class MutationAbilities {
 
     /** Starts the cooldown and adds the overload every active ability costs. */
     static void spend(ServerPlayer player, Mutation mutation, int cooldown) {
-        Mutations.setState(player, Mutations.state(player).withReadyAt(mutation.id, player.level().getGameTime() + cooldown));
+        startCooldown(player, mutation, cooldown);
         Symbiosis.addOverload(player, MutationConfig.OVERLOAD_PER_ABILITY.get());
+    }
+
+    static void startCooldown(ServerPlayer player, Mutation mutation, int cooldown) {
+        Mutations.setState(player, Mutations.state(player).withReadyAt(mutation.id, player.level().getGameTime() + cooldown));
     }
 
     public static boolean dash(ServerPlayer player, int forward, int left) {

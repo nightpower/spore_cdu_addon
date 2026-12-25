@@ -1,5 +1,8 @@
 package com.Harbinger.sporeaddon.mutation;
 
+import com.Harbinger.sporeaddon.devourer.Devourer;
+import com.Harbinger.sporeaddon.devourer.DevourerConfig;
+import com.Harbinger.sporeaddon.devourer.Food;
 import com.Harbinger.sporeaddon.symbiosis.DnaBranch;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
@@ -25,6 +28,8 @@ import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -32,15 +37,22 @@ import java.util.WeakHashMap;
 public final class Tentacle {
     private static final class Grab {
         final Mob target;
+        /** Food of a devourer instead of a source of DNA only. */
+        final boolean devour;
+        /** The tick at which the mob tears itself free, 0 if it does not. */
+        final int escapeAt;
         int ticksLeft;
 
-        Grab(Mob target, int ticks) {
+        Grab(Mob target, int ticks, boolean devour, int escapeAt) {
             this.target = target;
             this.ticksLeft = ticks;
+            this.devour = devour;
+            this.escapeAt = escapeAt;
         }
     }
 
-    private static final Map<ServerPlayer, Grab> GRABS = new WeakHashMap<>();
+    private static final int TENTACLES = 6;
+    private static final Map<ServerPlayer, List<Grab>> GRABS = new WeakHashMap<>();
 
     private Tentacle() {}
 
@@ -73,51 +85,125 @@ public final class Tentacle {
         // Lets protection mods forbid it the way they forbid a hit
         if (target == null || !CommonHooks.onPlayerAttackTarget(player, target)) return false;
         int ticks = MutationConfig.TENTACLE_PULL.get();
-        GRABS.put(player, new Grab(target, ticks));
         MutationAbilities.spend(player, Mutation.TENTACLE, MutationConfig.TENTACLE_COOLDOWN.get());
-        show(player, target, ticks);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.SLIME_ATTACK, SoundSource.PLAYERS, 1, 0.5F);
+        start(player, List.of(new Grab(target, ticks, false, 0)), ticks, TENTACLES);
         return true;
     }
 
+    /** Asked for again and again while the key is held. */
+    public static boolean devour(ServerPlayer player) {
+        if (!MutationAbilities.isReady(player, Mutation.DEVOURER) || GRABS.containsKey(player)) return false;
+        int grip = Mutations.level(player, Mutation.GRIP);
+        List<Mob> near = Devourer.inReach(player);
+        List<Mob> prey = near.stream().filter(mob -> Devourer.isWeakEnough(player, mob)).limit(grip >= 3 ? 2 : 1)
+                .filter(mob -> CommonHooks.onPlayerAttackTarget(player, mob)).toList();
+        if (prey.isEmpty()) {
+            if (!near.isEmpty()) {
+                player.displayClientMessage(Component.translatable("message.sporeaddon.devourer.too_healthy",
+                        Math.round(DevourerConfig.threshold(grip) * 100)), true);
+            }
+            return false;
+        }
+        int ticks = DevourerConfig.PULL.get();
+        List<Grab> grabs = new ArrayList<>();
+        for (Mob mob : prey) {
+            boolean escapes = grip < 2 && Food.of(mob).ordinal() >= Food.HOSTILE.ordinal()
+                    && player.getRandom().nextDouble() < DevourerConfig.ESCAPE_CHANCE.get();
+            grabs.add(new Grab(mob, ticks, true, escapes ? Math.max(1, ticks / 3) : 0));
+        }
+        start(player, grabs, ticks, Devourer.tentacles(player) / prey.size());
+        return true;
+    }
+
+    private static void start(ServerPlayer player, List<Grab> grabs, int ticks, int tentacles) {
+        GRABS.put(player, new ArrayList<>(grabs));
+        for (Grab grab : grabs) show(player, grab.target, ticks, tentacles);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.SLIME_ATTACK, SoundSource.PLAYERS, 1, 0.5F);
+    }
+
+    /** The key was released before the mob was eaten. */
+    public static void letGo(ServerPlayer player) {
+        List<Grab> grabs = GRABS.get(player);
+        if (grabs == null || !grabs.getFirst().devour) return;
+        GRABS.remove(player);
+        for (Grab grab : grabs) show(player, grab.target, 0, 0);
+    }
+
     static void tick(ServerPlayer player) {
-        Grab grab = GRABS.get(player);
-        if (grab == null) return;
+        List<Grab> grabs = GRABS.get(player);
+        if (grabs == null) return;
+        boolean devour = grabs.getFirst().devour;
+        grabs.removeIf(grab -> !pull(player, grab));
+        if (!grabs.isEmpty()) return;
+        GRABS.remove(player);
+        // Counted from the end, so that a held key goes on to the next mob after a moment
+        if (devour) MutationAbilities.startCooldown(player, Mutation.DEVOURER, DevourerConfig.COOLDOWN.get());
+    }
+
+    /** False once the mob is eaten, lost or free. */
+    private static boolean pull(ServerPlayer player, Grab grab) {
         Mob target = grab.target;
-        double limit = MutationConfig.TENTACLE_RANGE.get() * 2;
-        if (!target.isAlive() || !player.isAlive() || target.level() != player.level() || target.distanceToSqr(player) > limit * limit) {
-            GRABS.remove(player);
-            show(player, target, 0);
-            return;
+        double limit = (grab.devour ? Devourer.range(player) : MutationConfig.TENTACLE_RANGE.get()) * 2;
+        boolean free = grab.escapeAt > 0 && grab.ticksLeft <= grab.escapeAt;
+        if (free || !target.isAlive() || !player.isAlive() || target.level() != player.level() || target.distanceToSqr(player) > limit * limit) {
+            show(player, target, 0, 0);
+            if (free) {
+                target.setDeltaMovement(target.position().subtract(player.position()).multiply(1, 0, 1).normalize().scale(0.6).add(0, 0.3, 0));
+                target.hurtMarked = true;
+                player.displayClientMessage(Component.translatable("message.sporeaddon.devourer.escaped", target.getDisplayName()), true);
+            }
+            return false;
         }
         Vec3 way = player.position().add(0, 0.5, 0).subtract(target.position());
         target.setDeltaMovement(way.scale(1.0 / Math.max(2, grab.ticksLeft)));
         target.hurtMarked = true;
         target.resetFallDistance();
-        if (--grab.ticksLeft <= 0) {
-            GRABS.remove(player);
-            absorb(player, target, player.getRandom());
+        if (--grab.ticksLeft > 0) return true;
+        // It may have healed on the way
+        if (grab.devour && !Devourer.isWeakEnough(player, target)) {
+            show(player, target, 0, 0);
+            return false;
         }
+        if (grab.devour) swallow(player, target, player.getRandom());
+        else absorb(player, target, player.getRandom());
+        return false;
     }
 
-    private static void show(ServerPlayer player, Mob target, int ticks) {
+    private static void show(ServerPlayer player, Mob target, int ticks, int tentacles) {
         if (player.connection == null) return;
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new MutationNetwork.TentacleShot(player.getId(), target.getId(), ticks));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new MutationNetwork.TentacleShot(player.getId(), target.getId(), ticks, tentacles));
     }
 
     static void forget(ServerPlayer player) { GRABS.remove(player); }
 
     /** Removes the mob without loot and rolls the reward. */
     public static void absorb(ServerPlayer player, LivingEntity target, RandomSource random) {
+        remove(player, target);
+        reward(player, random, MutationConfig.TENTACLE_BRANCH_CHANCE.get(), MutationConfig.TENTACLE_DNA_CHANCE.get());
+    }
+
+    /** A meal of a devourer: everything {@link #absorb} does, and it feeds. */
+    public static void swallow(ServerPlayer player, Mob target, RandomSource random) {
+        Devourer.eat(player, target);
+        remove(player, target);
+        double luck = Mutations.level(player, Mutation.DIGESTION) >= 3 ? DevourerConfig.DNA_BONUS.get() : 1;
+        reward(player, random, DevourerConfig.ABSORPTION_CHANCE.get() * luck, DevourerConfig.DNA_CHANCE.get() * luck);
+    }
+
+    private static void remove(ServerPlayer player, LivingEntity target) {
         player.serverLevel().sendParticles(ParticleTypes.CRIMSON_SPORE, target.getX(), target.getY(0.5), target.getZ(), 30, 0.4, 0.5, 0.4, 0.02);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 1, 0.6F);
+        // Whoever rode on it or was led by it stays behind
+        target.ejectPassengers();
         target.discard();
+    }
 
+    private static void reward(ServerPlayer player, RandomSource random, double branchChance, double dnaChance) {
         double roll = random.nextDouble();
-        double branchChance = MutationConfig.TENTACLE_BRANCH_CHANCE.get();
         if (roll < branchChance) {
             give(player, DnaBranch.ABSORPTION, 1);
-        } else if (roll < branchChance + MutationConfig.TENTACLE_DNA_CHANCE.get()) {
+        } else if (roll < branchChance + dnaChance) {
             if (Mutations.has(player, Mutation.ABSORPTION_CONTROL)) {
                 MutationState state = Mutations.state(player);
                 Mutations.setState(player, state.withChoices(state.choices() + 1));

@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 /** Entry point for reading mutations and for everything a player may do in the tree. */
 public final class Mutations {
@@ -47,8 +48,16 @@ public final class Mutations {
         if (!data.symbiote()) return Result.NOT_SYMBIOTE;
         int level = data.mutationLevel(mutation.id);
         if (level >= mutation.maxLevel) return Result.MAX_LEVEL;
-        if (mutation.parent != null && data.mutationLevel(mutation.parent.id) < mutation.parentLevel()) return Result.PARENT_LOCKED;
+        if (missing(data, mutation) != null) return Result.PARENT_LOCKED;
         return data.dna(mutation.branch) < mutation.cost(level + 1) ? Result.NOT_ENOUGH_DNA : Result.OK;
+    }
+
+    /** The first mutation that still has to grow before this one can, null if nothing is in the way. */
+    @Nullable
+    public static Mutation missing(SymbiosisData data, Mutation mutation) {
+        if (mutation.parent != null && data.mutationLevel(mutation.parent.id) < mutation.parentLevel()) return mutation.parent;
+        for (Mutation other : mutation.alsoNeeds()) if (data.mutationLevel(other.id) < other.maxLevel) return other;
+        return null;
     }
 
     /** Buys one level. */

@@ -45,11 +45,14 @@ public class SporeAddon {
         NeoForge.EVENT_BUS.addListener(SymbiosisCommand::register);
 
         com.Harbinger.sporeaddon.control.LossOfControl.register(modEventBus);
+        com.Harbinger.sporeaddon.devourer.Infection.register(modEventBus);
+        NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.devourer.Starvation.class);
     }
 
     private void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
         event.put(AddonEntities.CDU_DECOY.get(), CDUDecoyEntity.createAttributes().build());
         event.put(AddonEntities.ALPHA_DOPPELGANGER.get(), com.Harbinger.sporeaddon.control.AlphaDoppelganger.createAttributes().build());
+        event.put(AddonEntities.DEVOURED_HOST.get(), com.Harbinger.sporeaddon.devourer.DevouredHost.createAttributes().build());
         event.put(AddonEntities.SUPER_NEST_HEART.get(), com.Harbinger.sporeaddon.control.SuperNestHeart.createAttributes().build());
     }
 

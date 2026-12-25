@@ -18,5 +18,10 @@ public final class AddonAttachments {
             () -> AttachmentType.builder(() -> com.Harbinger.sporeaddon.mutation.MutationState.NONE)
                     .serialize(com.Harbinger.sporeaddon.mutation.MutationState.CODEC).copyOnDeath().build());
 
+    /** Without copyOnDeath: death ends hunger and every collected bonus. */
+    public static final Supplier<AttachmentType<com.Harbinger.sporeaddon.devourer.DevourerState>> DEVOURER = ATTACHMENTS.register("devourer",
+            () -> AttachmentType.builder(() -> com.Harbinger.sporeaddon.devourer.DevourerState.NONE)
+                    .serialize(com.Harbinger.sporeaddon.devourer.DevourerState.CODEC).build());
+
     private AddonAttachments() {}
 }

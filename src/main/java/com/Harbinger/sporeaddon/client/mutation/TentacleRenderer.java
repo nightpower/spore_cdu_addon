@@ -25,13 +25,14 @@ import java.util.List;
 public final class TentacleRenderer {
     private static final float SHOOT_TICKS = 3;
     private static final int RETRACT_TICKS = 8;
-    private static final int TENTACLES = 6;
+    /** Which ones are drawn when there are fewer than six: the middle pair first, so that they stay spread out. */
+    private static final int[] ORDER = {2, 3, 0, 5, 1, 4};
     private static final int REACH_POINTS = 16;
     private static final int WRAP_POINTS = 9;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     private static final class Shot {
-        final int player, target;
+        final int player, target, tentacles;
         int hold, age;
         boolean released;
         /** Middle of the feet of the mob. Stays where it was last seen once the mob is gone. */
@@ -43,6 +44,7 @@ public final class TentacleRenderer {
             player = shot.player();
             target = shot.target();
             hold = shot.ticks();
+            tentacles = Math.clamp(shot.tentacles(), 1, ORDER.length);
         }
 
         /** 0 while the mob is only dragged, 1 when it has gone into the body. */
@@ -90,6 +92,9 @@ public final class TentacleRenderer {
         var self = minecraft.player;
         TentacleCamera.tick(minecraft, self != null && self.isAlive() && SHOTS.stream().anyMatch(shot -> shot.player == self.getId()));
     }
+
+    /** Whether the player's tentacles are out, on their way back included. */
+    static boolean isBusy(Player player) { return SHOTS.stream().anyMatch(shot -> shot.player == player.getId() && shot.age < shot.hold); }
 
     /** The mob shrinks into the chest. {@link #afterMob} takes the pose back. */
     static void beforeMob(RenderLivingEvent.Pre<?, ?> event) {
@@ -143,8 +148,8 @@ public final class TentacleRenderer {
             Vec3 forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
             Vec3 chest = player.getPosition(partialTick).add(0, player.getBbHeight() * 0.62, 0).add(forward.scale(0.08));
             int light = LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(chest.add(forward.scale(0.3))));
-            for (int i = 0; i < TENTACLES; i++) {
-                draw(models, path(shot, chest, forward, i, time), reach, event.getPoseStack(), event.getCamera().getPosition(),
+            for (int i = 0; i < shot.tentacles; i++) {
+                draw(models, path(shot, chest, forward, ORDER[i], time), reach, event.getPoseStack(), event.getCamera().getPosition(),
                         buffers.getBuffer(type), light);
             }
         }

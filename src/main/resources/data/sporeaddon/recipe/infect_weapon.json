@@ -1,0 +1,6 @@
+{
+  "type": "sporeaddon:infect_weapon",
+  "addition": {
+    "item": "sporeaddon:devourer_strain"
+  }
+}

@@ -1,6 +1,8 @@
 package com.Harbinger.sporeaddon.client.mutation;
 
 import com.Harbinger.sporeaddon.SporeAddon;
+import com.Harbinger.sporeaddon.devourer.DevourerConfig;
+import com.Harbinger.sporeaddon.devourer.Food;
 import com.Harbinger.sporeaddon.mutation.Cleaver;
 import com.Harbinger.sporeaddon.mutation.Mutation;
 import com.Harbinger.sporeaddon.mutation.MutationConfig;
@@ -101,7 +103,7 @@ public final class MutationTreeScreen extends Screen {
                 case CARAPACE -> 150;
                 case MOBILITY -> -25;
                 case PERCEPTION -> 28;
-                case ABSORPTION -> -90;
+                case ABSORPTION -> mutation.isDevourer() ? 90 + spread(mutation) : -90;
             };
             // The cleaver forks off the claws
             if (mutation == Mutation.CLEAVER_ARM) angle += 35;
@@ -112,6 +114,20 @@ public final class MutationTreeScreen extends Screen {
         graph.settle(20);
         return graph;
     }
+
+    /** The tracks of the devourer fan out below the core. */
+    private static float spread(Mutation mutation) {
+        return switch (mutation) {
+            case GRIP -> 40;
+            case ARMOR_REPAIR -> 18;
+            case WEAPON_REPAIR -> -8;
+            case FURY -> -26;
+            case DIGESTION -> -44;
+            default -> 0;
+        };
+    }
+
+    static int colour(Mutation mutation) { return mutation.isDevourer() ? 0xFF9C2436 : colour(mutation.branch); }
 
     static int colour(DnaBranch branch) {
         return switch (branch) {
@@ -249,7 +265,10 @@ public final class MutationTreeScreen extends Screen {
         for (Mutation mutation : Mutation.values()) {
             int node = index(mutation);
             boolean lit = hovered < 0 || hovered == node || hovered == GRAPH.parent(node);
-            link(graphics, mutation, data.mutationLevel(mutation.id) > 0, lit);
+            link(graphics, mutation, GRAPH.parent(node), data.mutationLevel(mutation.id) > 0, lit);
+            for (Mutation other : mutation.alsoNeeds()) {
+                link(graphics, mutation, index(other), data.mutationLevel(mutation.id) > 0, hovered == node || hovered == index(other));
+            }
         }
         for (int node = 0; node < GRAPH.size; node++) {
             if (node != hovered) node(graphics, node, data, state, false, hovered < 0 || GRAPH.linked(node, hovered));
@@ -262,7 +281,7 @@ public final class MutationTreeScreen extends Screen {
     /** The name and what the next level takes, for the cleaver also the enchantments it has absorbed. */
     private static List<Component> tooltip(Player player, SymbiosisData data, Mutation mutation) {
         List<Component> lines = new ArrayList<>();
-        lines.add(mutation.title().copy().withColor(colour(mutation.branch)));
+        lines.add(mutation.title().copy().withColor(colour(mutation)));
         lines.add(status(player, data, mutation));
         if (mutation == Mutation.CLEAVER_ARM) {
             Cleaver.weapon(player).getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet()
@@ -280,12 +299,12 @@ public final class MutationTreeScreen extends Screen {
     }
 
     /** A vessel between two nodes. Blood runs through it once the mutation has grown. */
-    private void link(GuiGraphics graphics, Mutation mutation, boolean open, boolean lit) {
-        int node = index(mutation), parent = GRAPH.parent(node);
+    private void link(GuiGraphics graphics, Mutation mutation, int parent, boolean open, boolean lit) {
+        int node = index(mutation);
         float x = VIEW.toScreenX(GRAPH.x(parent)), y = VIEW.toScreenY(GRAPH.y(parent));
         float dx = VIEW.toScreenX(GRAPH.x(node)) - x, dy = VIEW.toScreenY(GRAPH.y(node)) - y;
         float length = Mth.sqrt(dx * dx + dy * dy) / VIEW.zoom();
-        int colour = fade(colour(mutation.branch), (open ? 0.85F : 0.32F) * (lit ? 1 : 0.35F));
+        int colour = fade(colour(mutation), (open ? 0.85F : 0.32F) * (lit ? 1 : 0.35F));
         var pose = graphics.pose();
         pose.pushPose();
         pose.translate(x, y, 0);
@@ -310,7 +329,7 @@ public final class MutationTreeScreen extends Screen {
         boolean open = level > 0 && (mutation == null || !state.disabled().contains(mutation.id));
         boolean buyable = result == Mutations.Result.OK;
         float bright = (open ? 1 : result == Mutations.Result.PARENT_LOCKED ? 0.3F : 0.6F) * (lit ? 1 : 0.35F);
-        int colour = fade(mutation == null ? 0xFFB98A7C : colour(mutation.branch), bright);
+        int colour = fade(mutation == null ? 0xFFB98A7C : colour(mutation), bright);
 
         var pose = graphics.pose();
         pose.pushPose();
@@ -363,7 +382,7 @@ public final class MutationTreeScreen extends Screen {
         int level = data.mutationLevel(selected.id);
         Component name = selected.maxLevel > 1
                 ? Component.translatable("gui.sporeaddon.mutation.level", selected.title(), level, selected.maxLevel) : selected.title();
-        graphics.drawString(font, name, x, y, colour(selected.branch));
+        graphics.drawString(font, name, x, y, colour(selected));
 
         List<FormattedCharSequence> lines = font.split(describe(level), TEXT_WIDTH);
         for (int i = 0; i < Math.min(DESCRIPTION_LINES, lines.size()); i++) {
@@ -380,8 +399,10 @@ public final class MutationTreeScreen extends Screen {
             }
             return Component.translatable("gui.sporeaddon.mutation.max").withColor(0xFFD75E);
         }
-        if (result == Mutations.Result.PARENT_LOCKED && mutation.parent != null) {
-            return Component.translatable("gui.sporeaddon.mutation.needs", mutation.parent.title(), mutation.parentLevel()).withColor(0xFF8A6E);
+        Mutation missing = Mutations.missing(data, mutation);
+        if (missing != null) {
+            return Component.translatable("gui.sporeaddon.mutation.needs", missing.title(),
+                    missing == mutation.parent ? mutation.parentLevel() : missing.maxLevel).withColor(0xFF8A6E);
         }
         return Component.translatable("gui.sporeaddon.mutation.cost", mutation.cost(data.mutationLevel(mutation.id) + 1), branchName(mutation.branch))
                 .withColor(result == Mutations.Result.OK ? 0xA8E070 : 0xFF8A6E);
@@ -407,8 +428,17 @@ public final class MutationTreeScreen extends Screen {
             case PHEROMONES -> new Object[]{MutationClient.PHEROMONES.getTranslatedKeyMessage(), seconds(MutationConfig.PHEROMONES_DURATION.get()),
                     seconds(MutationConfig.PHEROMONES_COOLDOWN.get())};
             case TENTACLE -> new Object[]{number(MutationConfig.TENTACLE_MAX_HEALTH.get())};
+            case DEVOURER -> new Object[]{MutationClient.DEVOUR.getTranslatedKeyMessage(), number(DevourerConfig.FULL_MINUTES.get())};
+            case GRIP -> new Object[]{steps(level, value -> DevourerConfig.threshold(value) * 100)};
+            case WEAPON_REPAIR -> new Object[]{steps(level, value -> DevourerConfig.weaponRepair(value) * 100)};
+            case ARMOR_REPAIR -> new Object[]{steps(level, value -> DevourerConfig.armorRepair(value) * 100)};
+            case FURY -> new Object[]{percent(Food.HOSTILE.fury()), steps(level, value -> DevourerConfig.furyCap(value) * 100)};
+            case DIVINE_HUNGER -> new Object[]{DevourerConfig.DIVINE_MINUTES.get()};
             default -> new Object[0];
         };
+        if (selected == Mutation.DIGESTION) {
+            return Component.translatable("mutation.sporeaddon.digestion.desc" + Math.clamp(level + 1, 1, 3));
+        }
         return Component.translatable("mutation.sporeaddon." + selected.id + ".desc", numbers);
     }
 

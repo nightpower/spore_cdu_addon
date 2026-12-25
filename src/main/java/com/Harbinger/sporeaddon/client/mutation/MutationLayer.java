@@ -55,6 +55,13 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             body.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucent(MutationModels.VEINS_TEXTURE)), light, overlay,
                     FastColor.ARGB32.color(Math.round(veins * 255), 0xFFFFFF));
         }
+        float fury = Math.min(1, DevourerClient.bonus(player));
+        if (fury > 0.02F) {
+            // The veins glow in the rhythm of a heart, the more so the more was eaten
+            float beat = Mth.square(Mth.square(Mth.sin(age * 0.13F))) * 0.65F + 0.35F;
+            body.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(MutationModels.VEINS_TEXTURE)), light, overlay,
+                    FastColor.ARGB32.color(Math.round((0.3F + 0.7F * fury) * beat * 255), 0xFF5A48));
+        }
         growths(models, body, pose, buffers, light, overlay, player, age);
         if (Mutations.has(player, Mutation.WINGS) && !(player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ElytraItem)) {
             wings(models, body, pose, buffers, light, overlay, GrowthAnimation.wings(player, partialTick), age);

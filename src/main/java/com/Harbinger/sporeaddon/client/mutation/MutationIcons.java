@@ -33,8 +33,16 @@ final class MutationIcons {
             Map.entry(Mutation.ECHOLOCATION.id, "minecraft:goat_horn"),
             Map.entry(Mutation.VIBRATION_SENSE.id, "spore:nerves"),
             Map.entry(Mutation.PHEROMONES.id, "spore:scent_spawnegg"),
-            Map.entry(Mutation.TENTACLE.id, "spore:voracious_reagent"),
-            Map.entry(Mutation.ABSORPTION_CONTROL.id, "spore:cerebrum"));
+            Map.entry(Mutation.TENTACLE.id, "spore:innards"),
+            Map.entry(Mutation.ABSORPTION_CONTROL.id, "spore:cerebrum"),
+            Map.entry(Mutation.DEVOURER.id, "spore:symbiotic_reagent"),
+            Map.entry(Mutation.GRIP.id, "spore:mutated_fiber"),
+            Map.entry(Mutation.DIGESTION.id, "spore:altered_spleen"),
+            Map.entry(Mutation.WEAPON_REPAIR.id, "spore:scythe"),
+            Map.entry(Mutation.ARMOR_REPAIR.id, "spore:inf_chest"),
+            Map.entry(Mutation.FURY.id, "spore:armads"),
+            Map.entry(Mutation.FULL_RESTORATION.id, "spore:inf_up_chest"),
+            Map.entry(Mutation.DIVINE_HUNGER.id, "spore:amalgamated_heart"));
 
     private static final Map<String, ItemStack> STACKS = new HashMap<>();
 

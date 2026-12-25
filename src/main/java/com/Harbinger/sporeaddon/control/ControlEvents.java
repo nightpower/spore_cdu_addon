@@ -28,7 +28,7 @@ public final class ControlEvents {
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
         var target = event.getNewAboutToBeSetTarget();
-        if ((target instanceof AlphaDoppelganger || target instanceof SuperNestHeart) && SporeMobs.isSpore(event.getEntity())) {
+        if ((target instanceof PlayerCopyMob || target instanceof SuperNestHeart) && SporeMobs.isSpore(event.getEntity())) {
             event.setCanceled(true);
         }
     }

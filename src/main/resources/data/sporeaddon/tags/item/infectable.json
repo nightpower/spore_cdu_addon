@@ -1,0 +1,12 @@
+{
+  "values": [
+    "#minecraft:swords",
+    "#minecraft:axes",
+    {
+      "id": "#c:tools/melee_weapon",
+      "required": false
+    },
+    "minecraft:mace",
+    "minecraft:trident"
+  ]
+}

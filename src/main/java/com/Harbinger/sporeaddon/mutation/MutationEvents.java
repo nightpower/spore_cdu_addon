@@ -53,6 +53,7 @@ public final class MutationEvents {
     public static final TagKey<EntityType<?>> ELITE = TagKey.create(Registries.ENTITY_TYPE, id("elite"));
 
     private static final ResourceLocation WEAPON = id("mutated_arm");
+    private static final ResourceLocation FURY = id("fury");
     private static final ResourceLocation CHITIN = id("chitin");
     private static final ResourceLocation SINEWS = id("sinews");
     private static final int SECOND = 20;
@@ -76,6 +77,7 @@ public final class MutationEvents {
         if (phase != 0 || !player.isAlive() || player.isSpectator()) return;
         nightVision(player);
         regenerate(player);
+        com.Harbinger.sporeaddon.devourer.Devourer.everySecond(player);
         feelVibrations(player);
     }
 
@@ -96,6 +98,10 @@ public final class MutationEvents {
         modify(player, Attributes.ATTACK_DAMAGE, WEAPON, damage, AttributeModifier.Operation.ADD_VALUE);
         modify(player, Attributes.ATTACK_SPEED, WEAPON, speed, AttributeModifier.Operation.ADD_VALUE);
         modify(player, Attributes.ENTITY_INTERACTION_RANGE, WEAPON, cleaver ? MutationConfig.CLEAVER_REACH.get() : 0, AttributeModifier.Operation.ADD_VALUE);
+
+        // On top of everything else, the arm above included
+        modify(player, Attributes.ATTACK_DAMAGE, FURY, com.Harbinger.sporeaddon.devourer.Devourer.weaponBonus(player),
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
         boolean chitin = !MutationConfig.CHITIN_NEEDS_NO_ARMOR.get() || !wearsArmor(player);
         modify(player, Attributes.ARMOR, CHITIN, chitin ? Mutations.level(player, Mutation.CHITIN) * MutationConfig.CHITIN_ARMOR.get() : 0,

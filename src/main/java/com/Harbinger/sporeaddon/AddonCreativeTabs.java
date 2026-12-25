@@ -41,5 +41,7 @@ public class AddonCreativeTabs {
                         output.accept(AddonItems.PERCEPTION_DNA.get());
                         output.accept(AddonItems.BIO_SLAG.get());
                         output.accept(AddonItems.MUTAGEN_CATALYST.get());
+                        output.accept(AddonItems.HUNGER_SEED.get());
+                        output.accept(AddonItems.DEVOURER_STRAIN.get());
                     }).build());
 }

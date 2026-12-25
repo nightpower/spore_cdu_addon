@@ -51,6 +51,7 @@ public final class MutationClient {
     static final KeyMapping NIGHT_VISION = key("night_vision", GLFW.GLFW_KEY_N);
     static final KeyMapping DASH = key("dash", GLFW.GLFW_KEY_R);
     static final KeyMapping PHEROMONES = key("pheromones", GLFW.GLFW_KEY_B);
+    static final KeyMapping DEVOUR = key("devour", GLFW.GLFW_KEY_G);
 
     private static boolean jumpHeld;
     private static boolean wasInAir;
@@ -69,12 +70,13 @@ public final class MutationClient {
     public static final class Setup {
         @SubscribeEvent
         public static void registerKeys(RegisterKeyMappingsEvent event) {
-            for (KeyMapping mapping : new KeyMapping[]{TREE, CLEAVER, NIGHT_VISION, DASH, PHEROMONES}) event.register(mapping);
+            for (KeyMapping mapping : new KeyMapping[]{TREE, CLEAVER, NIGHT_VISION, DASH, PHEROMONES, DEVOUR}) event.register(mapping);
         }
 
         @SubscribeEvent
         public static void registerHud(RegisterGuiLayersEvent event) {
             event.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "mutations"), MutationHud::render);
+            event.registerAbove(VanillaGuiLayers.ARMOR_LEVEL, ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "devourer"), DevourerClient::render);
         }
 
         @SubscribeEvent
@@ -109,6 +111,20 @@ public final class MutationClient {
             while (NIGHT_VISION.consumeClick()) ask(Ability.NIGHT_VISION, 0, 0);
             while (DASH.consumeClick()) ask(Ability.DASH, player.input.forwardImpulse, player.input.leftImpulse);
             while (PHEROMONES.consumeClick()) ask(Ability.PHEROMONES, 0, 0);
+            devour(player);
+        }
+
+        private static boolean devouring;
+
+        /** Held, not pressed: letting go of the key lets go of the mob. */
+        private static void devour(LocalPlayer player) {
+            boolean held = DEVOUR.isDown() && Minecraft.getInstance().screen == null && Mutations.has(player, Mutation.DEVOURER);
+            if (held && player.tickCount % 4 == 0 && !TentacleRenderer.isBusy(player)
+                    && Mutations.state(player).remaining(Mutation.DEVOURER.id, player.level().getGameTime()) == 0) {
+                ask(Ability.DEVOUR, 0, 0);
+            }
+            if (devouring && !held) ask(Ability.DEVOUR_STOP, 0, 0);
+            devouring = held;
         }
 
         private static void move(LocalPlayer player) {

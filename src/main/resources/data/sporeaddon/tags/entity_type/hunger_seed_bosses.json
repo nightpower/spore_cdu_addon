@@ -1,0 +1,45 @@
+{
+  "values": [
+    {
+      "id": "spore:sieger",
+      "required": false
+    },
+    {
+      "id": "spore:howitzer",
+      "required": false
+    },
+    {
+      "id": "spore:hohlfresser",
+      "required": false
+    },
+    {
+      "id": "spore:leviathan",
+      "required": false
+    },
+    {
+      "id": "spore:gazenbreacher",
+      "required": false
+    },
+    {
+      "id": "spore:hindenburg",
+      "required": false
+    },
+    {
+      "id": "spore:kraken",
+      "required": false
+    },
+    {
+      "id": "spore:stahl",
+      "required": false
+    },
+    {
+      "id": "spore:verfall",
+      "required": false
+    },
+    {
+      "id": "spore:proto",
+      "required": false
+    },
+    "sporeaddon:super_nest_heart"
+  ]
+}

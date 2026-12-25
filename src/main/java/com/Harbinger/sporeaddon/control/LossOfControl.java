@@ -54,7 +54,7 @@ public final class LossOfControl {
     }
 
     public static boolean isMutant(@Nullable Entity entity) {
-        return entity != null && (SporeMobs.isSpore(entity) || entity instanceof AlphaDoppelganger || entity instanceof SuperNestHeart);
+        return entity != null && (SporeMobs.isSpore(entity) || entity instanceof PlayerCopyMob || entity instanceof SuperNestHeart);
     }
 
     /** Scenario B: a fully mutated player killed by mutants, normally only in hardcore. */

@@ -38,12 +38,13 @@ public final class MutationNetwork {
     }
 
     /** Server to everyone who sees the player: only what can be seen, no DNA and no cooldowns. */
-    public record Appearance(int player, boolean cleaver, int overload, Map<String, Integer> mutations) implements CustomPacketPayload {
+    public record Appearance(int player, boolean cleaver, int overload, int fury, Map<String, Integer> mutations) implements CustomPacketPayload {
         public static final Type<Appearance> TYPE = MutationNetwork.type("mutation_appearance");
         public static final StreamCodec<ByteBuf, Appearance> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Appearance::player,
                 ByteBufCodecs.BOOL, Appearance::cleaver,
                 ByteBufCodecs.VAR_INT, Appearance::overload,
+                ByteBufCodecs.VAR_INT, Appearance::fury,
                 ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), Appearance::mutations,
                 Appearance::new);
 
@@ -55,7 +56,8 @@ public final class MutationNetwork {
             }
             // In steps of ten, others do not need a packet for every percent
             int overload = Symbiosis.isSymbiote(player) ? Mth.floor(Symbiosis.get(player).overload() / 10) * 10 : -1;
-            return new Appearance(player.getId(), Mutations.state(player).cleaver(), overload, visible);
+            int fury = Mth.floor(Math.min(1, com.Harbinger.sporeaddon.devourer.Devourer.activeBonus(player)) * 10) * 10;
+            return new Appearance(player.getId(), Mutations.state(player).cleaver(), overload, fury, visible);
         }
 
         @Override
@@ -63,11 +65,11 @@ public final class MutationNetwork {
     }
 
     /** Server to everyone near: draw the tentacles between the two for that long. 0 ticks: they let go before the end. */
-    public record TentacleShot(int player, int target, int ticks) implements CustomPacketPayload {
+    public record TentacleShot(int player, int target, int ticks, int tentacles) implements CustomPacketPayload {
         public static final Type<TentacleShot> TYPE = MutationNetwork.type("tentacle");
         public static final StreamCodec<ByteBuf, TentacleShot> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, TentacleShot::player, ByteBufCodecs.VAR_INT, TentacleShot::target,
-                ByteBufCodecs.VAR_INT, TentacleShot::ticks, TentacleShot::new);
+                ByteBufCodecs.VAR_INT, TentacleShot::ticks, ByteBufCodecs.VAR_INT, TentacleShot::tentacles, TentacleShot::new);
 
         @Override
         public Type<TentacleShot> type() { return TYPE; }
@@ -86,7 +88,7 @@ public final class MutationNetwork {
         public Type<TreeRequest> type() { return TYPE; }
     }
 
-    public enum Ability { CLEAVER, NIGHT_VISION, DASH, WING_BURST, PHEROMONES, TENTACLE }
+    public enum Ability { CLEAVER, NIGHT_VISION, DASH, WING_BURST, PHEROMONES, TENTACLE, DEVOUR, DEVOUR_STOP }
 
     /** A key press. {@code forward} and {@code left} are the held movement keys and only matter for the dash. */
     public record AbilityRequest(Ability ability, byte forward, byte left) implements CustomPacketPayload {
@@ -111,6 +113,9 @@ public final class MutationNetwork {
                 context.enqueueWork(() -> showAppearance(context.player(), payload)));
         registrar.playToClient(TentacleShot.TYPE, TentacleShot.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> com.Harbinger.sporeaddon.client.mutation.TentacleRenderer.start(payload)));
+        registrar.playToClient(com.Harbinger.sporeaddon.devourer.DevourerNetwork.Sync.TYPE,
+                com.Harbinger.sporeaddon.devourer.DevourerNetwork.Sync.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> com.Harbinger.sporeaddon.client.mutation.DevourerClient.sync(context.player(), payload)));
         registrar.playToServer(TreeRequest.TYPE, TreeRequest.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) handle(player, payload);
         }));
@@ -124,6 +129,7 @@ public final class MutationNetwork {
         other.setData(AddonAttachments.SYMBIOSIS.get(),
                 new SymbiosisData(look.overload() >= 0, Math.max(0, look.overload()), 0, Map.of(), Map.copyOf(look.mutations())));
         other.setData(AddonAttachments.MUTATIONS.get(), MutationState.NONE.withCleaver(look.cleaver()));
+        com.Harbinger.sporeaddon.client.mutation.DevourerClient.show(other, look.fury() / 100F);
     }
 
     public static void handle(ServerPlayer player, TreeRequest request) {
