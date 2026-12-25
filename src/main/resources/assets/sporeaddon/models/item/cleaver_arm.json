@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "sporeaddon:item/cleaver_arm"
+  }
+}

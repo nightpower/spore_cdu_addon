@@ -24,6 +24,8 @@ public final class AddonConfig {
     public static final ModConfigSpec.IntValue DISINFECTOR_COOLDOWN;
 
     static {
+        com.Harbinger.sporeaddon.mutation.MutationConfig.define(BUILDER);
+
         BUILDER.push("freezing_round");
         SNOW_BURST_RADIUS = BUILDER.comment("Radius of the snow burst in blocks").defineInRange("burstRadius", 4, 1, 8);
         CURE_CHANCE = BUILDER.comment("Chance that an infected mob turns back into what it was. Otherwise it dies")

@@ -102,4 +102,8 @@ public class AddonItems {
 
     public static final Supplier<Item> DISINFECTOR = ITEMS.register("disinfector",
             () -> new com.Harbinger.sporeaddon.symbiosis.DisinfectorItem(new Item.Properties().stacksTo(16)));
+
+    /** Stands for the mutated arm in weapon checks, never obtainable. */
+    public static final Supplier<Item> CLEAVER_ARM = ITEMS.register("cleaver_arm",
+            () -> new com.Harbinger.sporeaddon.mutation.Cleaver.ArmItem(new Item.Properties().stacksTo(1)));
 }

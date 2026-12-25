@@ -1,0 +1,156 @@
+package com.Harbinger.sporeaddon.client.mutation;
+
+import com.Harbinger.sporeaddon.SporeAddon;
+import com.Harbinger.sporeaddon.mutation.Mutation;
+import com.Harbinger.sporeaddon.mutation.MutationConfig;
+import com.Harbinger.sporeaddon.mutation.MutationMovement;
+import com.Harbinger.sporeaddon.mutation.MutationNetwork.Ability;
+import com.Harbinger.sporeaddon.mutation.MutationNetwork.AbilityRequest;
+import com.Harbinger.sporeaddon.mutation.Mutations;
+import com.Harbinger.sporeaddon.mutation.Tentacle;
+import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderArmEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+/** Keys and render hooks of the mutations. */
+public final class MutationClient {
+    private static final String CATEGORY = "key.categories.sporeaddon";
+    static final KeyMapping TREE = key("mutation_tree", GLFW.GLFW_KEY_K);
+    static final KeyMapping CLEAVER = key("cleaver", GLFW.GLFW_KEY_V);
+    static final KeyMapping NIGHT_VISION = key("night_vision", GLFW.GLFW_KEY_N);
+    static final KeyMapping DASH = key("dash", GLFW.GLFW_KEY_R);
+    static final KeyMapping PHEROMONES = key("pheromones", GLFW.GLFW_KEY_B);
+
+    private static boolean jumpHeld;
+    private static boolean wasInAir;
+
+    private MutationClient() {}
+
+    private static KeyMapping key(String name, int code) {
+        return new KeyMapping("key.sporeaddon." + name, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, code, CATEGORY);
+    }
+
+    private static void ask(Ability ability, float forward, float left) {
+        PacketDistributor.sendToServer(new AbilityRequest(ability, (byte) Math.signum(forward), (byte) Math.signum(left)));
+    }
+
+    @EventBusSubscriber(modid = SporeAddon.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    public static final class Setup {
+        @SubscribeEvent
+        public static void registerKeys(RegisterKeyMappingsEvent event) {
+            for (KeyMapping mapping : new KeyMapping[]{TREE, CLEAVER, NIGHT_VISION, DASH, PHEROMONES}) event.register(mapping);
+        }
+
+        @SubscribeEvent
+        public static void registerHud(RegisterGuiLayersEvent event) {
+            event.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "mutations"), MutationHud::render);
+        }
+
+        @SubscribeEvent
+        public static void registerModels(EntityRenderersEvent.RegisterLayerDefinitions event) { MutationModels.register(event); }
+
+        @SubscribeEvent
+        public static void addLayers(EntityRenderersEvent.AddLayers event) {
+            MutationModels.bake(event.getEntityModels());
+            for (PlayerSkin.Model skin : event.getSkins()) {
+                if (event.getSkin(skin) instanceof PlayerRenderer renderer) renderer.addLayer(new MutationLayer(renderer));
+            }
+        }
+    }
+
+    @EventBusSubscriber(modid = SporeAddon.MODID, value = Dist.CLIENT)
+    public static final class Game {
+        @SubscribeEvent
+        public static void onTick(ClientTickEvent.Post event) {
+            Minecraft minecraft = Minecraft.getInstance();
+            LocalPlayer player = minecraft.player;
+            if (player == null || minecraft.level == null) return;
+            if (!minecraft.isPaused()) {
+                GrowthAnimation.tick(minecraft.level);
+                TentacleRenderer.tick();
+                move(player);
+            }
+            while (TREE.consumeClick()) {
+                if (Symbiosis.isSymbiote(player)) minecraft.setScreen(new MutationTreeScreen());
+                else player.displayClientMessage(Component.translatable("message.sporeaddon.mutation.not_symbiote"), true);
+            }
+            while (CLEAVER.consumeClick()) ask(Ability.CLEAVER, 0, 0);
+            while (NIGHT_VISION.consumeClick()) ask(Ability.NIGHT_VISION, 0, 0);
+            while (DASH.consumeClick()) ask(Ability.DASH, player.input.forwardImpulse, player.input.leftImpulse);
+            while (PHEROMONES.consumeClick()) ask(Ability.PHEROMONES, 0, 0);
+        }
+
+        private static void move(LocalPlayer player) {
+            boolean jump = player.input.jumping;
+            boolean inAir = !player.onGround() && !player.isInWater() && !player.onClimbable();
+            if (jump && !jumpHeld && inAir && wasInAir && !player.getAbilities().flying && MutationMovement.hasWings(player)
+                    && Mutations.state(player).remaining(Mutation.WINGS.id, player.level().getGameTime()) == 0) {
+                ask(Ability.WING_BURST, 0, 0);
+            }
+            jumpHeld = jump;
+            wasInAir = inAir;
+
+            // Vanilla has just set the speed of a ladder
+            if (player.horizontalCollision && player.getDeltaMovement().y > 0 && MutationMovement.isClimbing(player)) {
+                Vec3 motion = player.getDeltaMovement();
+                player.setDeltaMovement(motion.x, MutationConfig.CLIMBING_SPEED.get(), motion.z);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onUse(InputEvent.InteractionKeyMappingTriggered event) {
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND || player == null
+                    || Mutations.state(player).remaining(Mutation.TENTACLE.id, player.level().getGameTime()) > 0
+                    || Tentacle.findTarget(player) == null) return;
+            ask(Ability.TENTACLE, 0, 0);
+            event.setSwingHand(true);
+            event.setCanceled(true);
+        }
+
+        /** Drawn on top of the ordinary arm, which vanilla renders right after this. */
+        @SubscribeEvent
+        public static void onArm(RenderArmEvent event) {
+            if (event.getArm() == event.getPlayer().getMainArm()) MutationLayer.renderFirstPerson(event);
+        }
+
+        @SubscribeEvent
+        public static void onPlayer(RenderPlayerEvent.Pre event) {
+            // A blade that heavy is held forward like a sword
+            if (GrowthAnimation.cleaver(event.getEntity(), event.getPartialTick()) <= 0) return;
+            var model = event.getRenderer().getModel();
+            if (event.getEntity().getMainArm() == HumanoidArm.RIGHT) model.rightArmPose = HumanoidModel.ArmPose.ITEM;
+            else model.leftArmPose = HumanoidModel.ArmPose.ITEM;
+        }
+
+        @SubscribeEvent
+        public static void onRenderLevel(RenderLevelStageEvent event) {
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) TentacleRenderer.render(event);
+        }
+    }
+}

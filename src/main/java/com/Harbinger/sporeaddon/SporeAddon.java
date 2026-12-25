@@ -33,6 +33,9 @@ public class SporeAddon {
         modEventBus.addListener(this::registerCapabilities);
         modEventBus.addListener(this::registerAttributes);
 
+        modEventBus.addListener(com.Harbinger.sporeaddon.mutation.MutationNetwork::register);
+        NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.mutation.MutationEvents.class);
+
         NeoForge.EVENT_BUS.register(AddonEvents.class);
         NeoForge.EVENT_BUS.register(SymbiosisEvents.class);
         NeoForge.EVENT_BUS.addListener(SymbiosisCommand::register);
