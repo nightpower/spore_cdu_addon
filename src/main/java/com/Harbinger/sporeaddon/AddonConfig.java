@@ -6,6 +6,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class AddonConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
+    public static final ModConfigSpec.IntValue INFECTION_START_DAY;
+
     public static final ModConfigSpec.IntValue SNOW_BURST_RADIUS;
     public static final ModConfigSpec.DoubleValue CURE_CHANCE;
 
@@ -24,6 +26,12 @@ public final class AddonConfig {
     public static final ModConfigSpec.IntValue DISINFECTOR_COOLDOWN;
 
     static {
+        BUILDER.push("world");
+        INFECTION_START_DAY = BUILDER.comment("Full in-game days without infection: until they pass no Spore mob can appear, not even in structures.",
+                        "Spawn eggs and commands still work. 0 turns the delay off")
+                .defineInRange("infectionStartDay", 0, 0, 100000);
+        BUILDER.pop();
+
         BUILDER.push("freezing_round");
         SNOW_BURST_RADIUS = BUILDER.comment("Radius of the snow burst in blocks").defineInRange("burstRadius", 4, 1, 8);
         CURE_CHANCE = BUILDER.comment("Chance that an infected mob turns back into what it was. Otherwise it dies")

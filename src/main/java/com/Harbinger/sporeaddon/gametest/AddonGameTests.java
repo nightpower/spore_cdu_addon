@@ -200,4 +200,37 @@ public class AddonGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = EMPTY, batch = "delay")
+    public static void noInfectionBeforeTheStartDay(GameTestHelper helper) {
+        floor(helper, Blocks.STONE);
+        var level = helper.getLevel();
+        long time = level.getDayTime();
+        int before = AddonConfig.INFECTION_START_DAY.get();
+        var type = (EntityType<? extends Mob>) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("spore", "inf_human"));
+        BlockPos pos = helper.absolutePos(new BlockPos(4, 2, 4));
+        AddonConfig.INFECTION_START_DAY.set(30);
+        try {
+            level.setDayTime(30 * 24000L - 1);
+            helper.assertTrue(!joins(level, type, pos, net.minecraft.world.entity.MobSpawnType.NATURAL), "infected appeared on day 29");
+            helper.assertTrue(!joins(level, type, pos, net.minecraft.world.entity.MobSpawnType.STRUCTURE), "infected appeared in a structure");
+            helper.assertTrue(joins(level, type, pos, net.minecraft.world.entity.MobSpawnType.SPAWN_EGG), "spawn egg did not work");
+            helper.assertTrue(joins(level, EntityType.COW, pos, net.minecraft.world.entity.MobSpawnType.NATURAL), "cow was blocked");
+            level.setDayTime(30 * 24000L);
+            helper.assertTrue(joins(level, type, pos, net.minecraft.world.entity.MobSpawnType.NATURAL), "infection did not start on day 30");
+        } finally {
+            AddonConfig.INFECTION_START_DAY.set(before);
+            level.setDayTime(time);
+        }
+        helper.succeed();
+    }
+
+    private static boolean joins(net.minecraft.server.level.ServerLevel level, EntityType<? extends Mob> type, BlockPos pos, net.minecraft.world.entity.MobSpawnType reason) {
+        Mob mob = type.create(level);
+        mob.moveTo(pos.getBottomCenter());
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), reason, null);
+        boolean joined = level.addFreshEntity(mob);
+        mob.discard();
+        return joined;
+    }
 }

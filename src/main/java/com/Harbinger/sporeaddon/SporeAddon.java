@@ -34,6 +34,7 @@ public class SporeAddon {
         modEventBus.addListener(this::registerAttributes);
 
         NeoForge.EVENT_BUS.register(AddonEvents.class);
+        NeoForge.EVENT_BUS.register(InfectionDelay.class);
         NeoForge.EVENT_BUS.register(SymbiosisEvents.class);
         NeoForge.EVENT_BUS.addListener(SymbiosisCommand::register);
     }
