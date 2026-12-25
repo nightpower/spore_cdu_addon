@@ -51,5 +51,7 @@
     "commands.sporeaddon.symbiosis.set": "Symbiosis changed for %s player(s)",
     "commands.sporeaddon.symbiosis.overload": "Overload changed for %s player(s)",
     "commands.sporeaddon.symbiosis.get": "%s: symbiosis %s, overload %s%%",
-    "tooltip.sporeaddon.freezing_machine_gun_round.desc": "Bursts into snow without breaking blocks. Infected mobs turn back or die."
+    "tooltip.sporeaddon.freezing_machine_gun_round.desc": "Bursts into snow without breaking blocks. Infected mobs turn back or die.",
+    "item.endrem.infected_eye": "Infected Eye",
+    "item.endrem.infected_eye.description": "§7§oIt still looks for its host. Found in places the infection took over"
 }

@@ -51,5 +51,7 @@
     "commands.sporeaddon.symbiosis.set": "Симбіоз змінено для гравців: %s",
     "commands.sporeaddon.symbiosis.overload": "Перевантаження змінено для гравців: %s",
     "commands.sporeaddon.symbiosis.get": "%s: симбіоз %s, перевантаження %s%%",
-    "tooltip.sporeaddon.freezing_machine_gun_round.desc": "Вибухає снігом і не руйнує блоки. Заражені моби повертаються до норми або гинуть."
+    "tooltip.sporeaddon.freezing_machine_gun_round.desc": "Вибухає снігом і не руйнує блоки. Заражені моби повертаються до норми або гинуть.",
+    "item.endrem.infected_eye": "Заражене Око",
+    "item.endrem.infected_eye.description": "§7§oВоно досі шукає свого носія. Трапляється там, де запанувало зараження"
 }
