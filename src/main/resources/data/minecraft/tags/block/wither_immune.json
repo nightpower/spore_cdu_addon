@@ -1,6 +1,14 @@
 {
   "values": [
     "sporeaddon:reinforced_sterile_block",
-    "sporeaddon:purifying_block"
+    "sporeaddon:purifying_block",
+    "sporeaddon:reinforced_sterile_glass",
+    "sporeaddon:purifying_glass",
+    "sporeaddon:reinforced_sterile_door",
+    "sporeaddon:purifying_door",
+    "sporeaddon:reinforced_sterile_slab",
+    "sporeaddon:purifying_slab",
+    "sporeaddon:reinforced_sterile_stairs",
+    "sporeaddon:purifying_stairs"
   ]
 }

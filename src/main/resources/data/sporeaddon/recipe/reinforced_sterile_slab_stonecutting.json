@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "sporeaddon:reinforced_sterile_block"
+  },
+  "result": {
+    "id": "sporeaddon:reinforced_sterile_slab",
+    "count": 2
+  }
+}

@@ -45,7 +45,7 @@ public final class Protection {
     /** Whether a protective block is close enough to cover this position. */
     public static boolean covers(ServerLevel level, BlockPos pos) {
         int side = 0, up = 0;
-        for (ProtectiveBlock.Tier tier : ProtectiveBlock.Tier.values()) {
+        for (Protective.Tier tier : Protective.Tier.values()) {
             side = Math.max(side, ProtectionConfig.side(tier));
             up = Math.max(up, ProtectionConfig.up(tier));
         }
@@ -59,13 +59,13 @@ public final class Protection {
                 for (int sectionY = SectionPos.blockToSectionCoord(minY); sectionY <= SectionPos.blockToSectionCoord(maxY); sectionY++) {
                     LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
                     // Looks through the list of block kinds in the section, which rules out nearly all of them at once
-                    if (section.hasOnlyAir() || !section.maybeHas(state -> state.getBlock() instanceof ProtectiveBlock)) continue;
+                    if (section.hasOnlyAir() || !section.maybeHas(state -> state.getBlock() instanceof Protective)) continue;
                     int x0 = SectionPos.sectionToBlockCoord(chunkX), y0 = SectionPos.sectionToBlockCoord(sectionY), z0 = SectionPos.sectionToBlockCoord(chunkZ);
                     for (int y = Math.max(minY, y0); y <= Math.min(maxY, y0 + 15); y++) {
                         for (int z = Math.max(minZ, z0); z <= Math.min(maxZ, z0 + 15); z++) {
                             for (int x = Math.max(minX, x0); x <= Math.min(maxX, x0 + 15); x++) {
-                                if (section.getBlockState(x & 15, y & 15, z & 15).getBlock() instanceof ProtectiveBlock block
-                                        && reaches(block.tier, pos.getX() - x, pos.getY() - y, pos.getZ() - z)) return true;
+                                if (section.getBlockState(x & 15, y & 15, z & 15).getBlock() instanceof Protective block
+                                        && reaches(block.tier(), pos.getX() - x, pos.getY() - y, pos.getZ() - z)) return true;
                             }
                         }
                     }
@@ -75,7 +75,7 @@ public final class Protection {
         return false;
     }
 
-    private static boolean reaches(ProtectiveBlock.Tier tier, int dx, int dy, int dz) {
+    private static boolean reaches(Protective.Tier tier, int dx, int dy, int dz) {
         int side = ProtectionConfig.side(tier);
         return Math.abs(dx) <= side && Math.abs(dz) <= side && dy >= -side && dy <= ProtectionConfig.up(tier);
     }

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "sporeaddon:block/sterile_block",
+    "side": "sporeaddon:block/sterile_block",
+    "top": "sporeaddon:block/sterile_block"
+  }
+}

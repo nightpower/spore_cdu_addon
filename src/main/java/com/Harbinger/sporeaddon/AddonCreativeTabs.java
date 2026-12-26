@@ -1,5 +1,6 @@
 package com.Harbinger.sporeaddon;
 
+import com.Harbinger.sporeaddon.protection.ProtectiveShapes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -20,6 +21,7 @@ public class AddonCreativeTabs {
                         output.accept(AddonItems.STERILE_BLOCK.get());
                         output.accept(AddonItems.REINFORCED_STERILE_BLOCK.get());
                         output.accept(AddonItems.PURIFYING_BLOCK.get());
+                        ProtectiveShapes.all().forEach(shapes -> shapes.blocks().forEach(block -> output.accept(block.get())));
                         output.accept(AddonItems.BLASTER_CLEANER.get());
                         output.accept(AddonItems.REINFORCED_COMPOUND_PLATE.get());
                         output.accept(AddonItems.RADIUS_MODIFIER.get());

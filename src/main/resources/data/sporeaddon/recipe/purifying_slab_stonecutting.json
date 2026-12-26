@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "sporeaddon:purifying_block"
+  },
+  "result": {
+    "id": "sporeaddon:purifying_slab",
+    "count": 2
+  }
+}

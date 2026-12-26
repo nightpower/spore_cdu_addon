@@ -271,5 +271,18 @@
     "tooltip.sporeaddon.protective.unbreakable": "Витримує вибухи й мобів. Знімається лише алмазною киркою або кращою",
     "tooltip.sporeaddon.protective.purifying": "Моби Spore, що стоять на ньому, гинуть",
     "death.attack.sporeaddon.purified": "%1$s: очищено",
-    "jei.sporeaddon.info.protective": "Захищає від зараження себе й усе на собі та довкола: блоки й сундуки не заражаються, нічого не росте, моби Spore не з'являються. Що кращий блок, то більша область. Зайти ззовні моби Spore однаково можуть."
+    "jei.sporeaddon.info.protective": "Захищає від зараження себе й усе на собі та довкола: блоки й сундуки не заражаються, нічого не росте, моби Spore не з'являються. Що кращий блок, то більша область. Зайти ззовні моби Spore однаково можуть.",
+    "block.sporeaddon.sterile_glass": "Стерильне скло",
+    "block.sporeaddon.reinforced_sterile_glass": "Посилене стерильне скло",
+    "block.sporeaddon.purifying_glass": "Очищувальне скло",
+    "block.sporeaddon.sterile_door": "Стерильні двері",
+    "block.sporeaddon.reinforced_sterile_door": "Посилені стерильні двері",
+    "block.sporeaddon.purifying_door": "Очищувальні двері",
+    "block.sporeaddon.sterile_slab": "Стерильна плита",
+    "block.sporeaddon.reinforced_sterile_slab": "Посилена стерильна плита",
+    "block.sporeaddon.purifying_slab": "Очищувальна плита",
+    "block.sporeaddon.sterile_stairs": "Стерильні сходи",
+    "block.sporeaddon.reinforced_sterile_stairs": "Посилені стерильні сходи",
+    "block.sporeaddon.purifying_stairs": "Очищувальні сходи",
+    "jei.sporeaddon.info.protective_door": "Двері відчиняє гравець рукою або сигнал редстоуну. Заражені й зомбі їх не відчиняють. Захищають від зараження довкола так само, як блок, з якого зроблені."
 }

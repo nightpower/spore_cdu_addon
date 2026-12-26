@@ -19,6 +19,7 @@ public class SporeAddon {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public SporeAddon(IEventBus modEventBus, ModContainer modContainer) {
+        com.Harbinger.sporeaddon.protection.ProtectiveShapes.register();
         AddonBlocks.BLOCKS.register(modEventBus);
         AddonItems.ITEMS.register(modEventBus);
         AddonBlockEntities.BLOCK_ENTITIES.register(modEventBus);

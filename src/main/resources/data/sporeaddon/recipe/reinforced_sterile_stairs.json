@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "B  ",
+    "BB ",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "sporeaddon:reinforced_sterile_block"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:reinforced_sterile_stairs",
+    "count": 4
+  }
+}

@@ -1,5 +1,6 @@
 package com.Harbinger.sporeaddon;
 
+import com.Harbinger.sporeaddon.protection.Protective;
 import com.Harbinger.sporeaddon.protection.ProtectiveBlock;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
@@ -26,11 +27,11 @@ public class AddonBlocks {
                     .sound(net.minecraft.world.level.block.SoundType.FUNGUS).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
     public static final Supplier<Block> STERILE_BLOCK = BLOCKS.register("sterile_block",
-            () -> new ProtectiveBlock(ProtectiveBlock.Tier.STERILE));
+            () -> new ProtectiveBlock(Protective.Tier.STERILE));
 
     public static final Supplier<Block> REINFORCED_STERILE_BLOCK = BLOCKS.register("reinforced_sterile_block",
-            () -> new ProtectiveBlock(ProtectiveBlock.Tier.REINFORCED));
+            () -> new ProtectiveBlock(Protective.Tier.REINFORCED));
 
     public static final Supplier<Block> PURIFYING_BLOCK = BLOCKS.register("purifying_block",
-            () -> new ProtectiveBlock(ProtectiveBlock.Tier.PURIFYING));
+            () -> new ProtectiveBlock(Protective.Tier.PURIFYING));
 }

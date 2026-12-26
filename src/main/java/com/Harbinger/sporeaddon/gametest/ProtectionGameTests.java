@@ -4,6 +4,8 @@ import com.Harbinger.Spore.core.Sblocks;
 import com.Harbinger.sporeaddon.AddonBlocks;
 import com.Harbinger.sporeaddon.SporeAddon;
 import com.Harbinger.sporeaddon.protection.Protection;
+import com.Harbinger.sporeaddon.protection.Protective;
+import com.Harbinger.sporeaddon.protection.ProtectiveShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,6 +22,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -32,7 +38,6 @@ public class ProtectionGameTests {
     private static boolean infect(GameTestHelper helper, BlockPos pos, Block block) {
         return helper.getLevel().setBlock(helper.absolutePos(pos), block.defaultBlockState(), Block.UPDATE_ALL);
     }
-
 
     private static Mob spawn(GameTestHelper helper, String name, BlockPos pos, MobSpawnType reason) {
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("spore", name));
@@ -124,6 +129,89 @@ public class ProtectionGameTests {
             helper.assertTrue(!infected.isAlive(), "still alive with " + infected.getHealth());
             helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "a pig was hurt");
         });
+    }
+
+    @GameTest(template = EMPTY)
+    public static void everyShapeProtectsLikeItsBlock(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(CENTER);
+        int[] side = {1, 2, 4};
+        for (Protective.Tier tier : Protective.Tier.values()) {
+            for (var shape : ProtectiveShapes.of(tier).blocks()) {
+                Block block = shape.get();
+                helper.setBlock(CENTER.below(), Blocks.STONE);
+                helper.setBlock(CENTER, block);
+                int reach = side[tier.ordinal()];
+                helper.assertTrue(Protection.covers(helper.getLevel(), pos.east(reach)) && !Protection.covers(helper.getLevel(), pos.east(reach + 1)),
+                        block + " covers the wrong area");
+                helper.assertTrue(!infect(helper, CENTER, Sblocks.INFESTED_STONE.get()), block + " was infected");
+                helper.assertTrue(block.asItem() != Items.AIR, block + " has no item");
+                float hardness = helper.getBlockState(CENTER).getDestroySpeed(helper.getLevel(), pos);
+                helper.assertTrue(hardness < 0 == tier.unbreakable(), block + " has the wrong hardness " + hardness);
+                var at = pos.above(2).getCenter();
+                helper.getLevel().explode(null, at.x, at.y - 1, at.z, 5, Level.ExplosionInteraction.TNT);
+                helper.assertTrue(helper.getBlockState(CENTER).is(block) == tier.unbreakable(), block + " and the explosion");
+                helper.setBlock(CENTER, Blocks.AIR);
+                helper.killAllEntities();
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void doorsOpenForPlayersOnly(GameTestHelper helper) {
+        for (Protective.Tier tier : Protective.Tier.values()) {
+            Block door = ProtectiveShapes.of(tier).door().get();
+            helper.setBlock(CENTER.below(), Blocks.STONE);
+            helper.setBlock(CENTER, door.defaultBlockState());
+            helper.setBlock(CENTER.above(), door.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+            // Mobs open and break only what this calls a wooden door
+            helper.assertTrue(!DoorBlock.isWoodenDoor(helper.getBlockState(CENTER)), "mobs can open " + door);
+            helper.useBlock(CENTER, helper.makeMockPlayer(GameType.SURVIVAL));
+            helper.assertBlockProperty(CENTER, DoorBlock.OPEN, true);
+            helper.assertBlockProperty(CENTER.above(), DoorBlock.OPEN, true);
+            helper.useBlock(CENTER.above(), helper.makeMockPlayer(GameType.SURVIVAL));
+            helper.assertBlockProperty(CENTER, DoorBlock.OPEN, false);
+            // Digging the ground away does not get rid of an unbreakable door
+            helper.setBlock(CENTER.below(), Blocks.AIR);
+            helper.assertTrue(helper.getBlockState(CENTER).is(door) == tier.unbreakable() && helper.getBlockState(CENTER.above()).is(door) == tier.unbreakable(),
+                    door + " without ground");
+            helper.setBlock(CENTER, Blocks.AIR);
+            helper.setBlock(CENTER.above(), Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    /** The loot tables, asked the way the game does it. */
+    @GameTest(template = EMPTY)
+    public static void shapesDropThemselves(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(CENTER);
+        ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        for (ProtectiveShapes shapes : ProtectiveShapes.all()) {
+            for (var shape : shapes.blocks()) {
+                var state = shape.get().defaultBlockState();
+                int count = 1;
+                if (state.hasProperty(SlabBlock.TYPE)) {
+                    state = state.setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+                    count = 2;
+                }
+                helper.assertTrue(pickaxe.isCorrectToolForDrops(state), "a diamond pickaxe does not take " + shape.get());
+                var drops = Block.getDrops(state, helper.getLevel(), pos, null, null, pickaxe);
+                helper.assertTrue(drops.size() == 1 && drops.get(0).is(shape.get().asItem()) && drops.get(0).getCount() == count, shape.get() + " drops " + drops);
+                if (state.hasProperty(DoorBlock.HALF)) {
+                    drops = Block.getDrops(state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), helper.getLevel(), pos, null, null, pickaxe);
+                    helper.assertTrue(drops.isEmpty(), "a door drops twice");
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void purifyingSlabBurns(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) helper.setBlock(x, 1, z, ProtectiveShapes.of(Protective.Tier.PURIFYING).slab().get());
+        Mob infected = spawn(helper, "inf_human", new BlockPos(4, 2, 4), MobSpawnType.SPAWN_EGG);
+        infected.setHealth(infected.getMaxHealth());
+        helper.succeedWhen(() -> helper.assertTrue(infected.getHealth() < infected.getMaxHealth(), "is not hurt"));
     }
 
     /** Spore's own spreading code, run until an unprotected copy of the same room is thoroughly infected. */

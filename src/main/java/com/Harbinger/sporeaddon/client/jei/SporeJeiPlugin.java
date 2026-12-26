@@ -8,6 +8,7 @@ import com.Harbinger.sporeaddon.devourer.Infection;
 import com.Harbinger.sporeaddon.dna.DnaExtractorBlockEntity;
 import com.Harbinger.sporeaddon.dna.DnaExtractorMenu;
 import com.Harbinger.sporeaddon.dna.DnaExtractorScreen;
+import com.Harbinger.sporeaddon.protection.ProtectiveShapes;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
@@ -60,6 +61,9 @@ public class SporeJeiPlugin implements IModPlugin {
         info(registration, AddonItems.SPORE_RADAR.get(), "spore_radar");
         for (var block : List.of(AddonItems.STERILE_BLOCK, AddonItems.REINFORCED_STERILE_BLOCK, AddonItems.PURIFYING_BLOCK)) {
             info(registration, block.get(), "protective");
+        }
+        for (var shapes : ProtectiveShapes.all()) {
+            for (var block : shapes.blocks()) info(registration, block.get(), block == shapes.door() ? "protective_door" : "protective");
         }
         info(registration, AddonItems.BIO_SLAG.get(), "bio_slag");
         info(registration, AddonItems.CLEAVER_ARM.get(), "cleaver_arm");

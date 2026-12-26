@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "sporeaddon:block/reinforced_sterile_slab"
+    },
+    "type=double": {
+      "model": "sporeaddon:block/reinforced_sterile_block"
+    },
+    "type=top": {
+      "model": "sporeaddon:block/reinforced_sterile_slab_top"
+    }
+  }
+}

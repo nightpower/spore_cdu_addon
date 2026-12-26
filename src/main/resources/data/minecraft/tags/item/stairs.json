@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "sporeaddon:sterile_stairs",
+    "sporeaddon:reinforced_sterile_stairs",
+    "sporeaddon:purifying_stairs"
+  ]
+}

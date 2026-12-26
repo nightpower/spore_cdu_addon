@@ -6,6 +6,18 @@
     "sporeaddon:dna_extractor",
     "sporeaddon:sterile_block",
     "sporeaddon:reinforced_sterile_block",
-    "sporeaddon:purifying_block"
+    "sporeaddon:purifying_block",
+    "sporeaddon:sterile_glass",
+    "sporeaddon:reinforced_sterile_glass",
+    "sporeaddon:purifying_glass",
+    "sporeaddon:sterile_door",
+    "sporeaddon:reinforced_sterile_door",
+    "sporeaddon:purifying_door",
+    "sporeaddon:sterile_slab",
+    "sporeaddon:reinforced_sterile_slab",
+    "sporeaddon:purifying_slab",
+    "sporeaddon:sterile_stairs",
+    "sporeaddon:reinforced_sterile_stairs",
+    "sporeaddon:purifying_stairs"
   ]
 }

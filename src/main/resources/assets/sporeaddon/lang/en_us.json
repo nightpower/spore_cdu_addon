@@ -271,5 +271,18 @@
     "tooltip.sporeaddon.protective.unbreakable": "Withstands explosions and mobs. Only a diamond pickaxe or better removes it",
     "tooltip.sporeaddon.protective.purifying": "Spore mobs that stand on it die",
     "death.attack.sporeaddon.purified": "%1$s was purified",
-    "jei.sporeaddon.info.protective": "Keeps the infection away from itself and from everything on and around it: blocks and chests are not infected, nothing grows, Spore mobs do not appear. The better the block, the larger the area. Spore mobs can still walk in from outside."
+    "jei.sporeaddon.info.protective": "Keeps the infection away from itself and from everything on and around it: blocks and chests are not infected, nothing grows, Spore mobs do not appear. The better the block, the larger the area. Spore mobs can still walk in from outside.",
+    "block.sporeaddon.sterile_glass": "Sterile Glass",
+    "block.sporeaddon.reinforced_sterile_glass": "Reinforced Sterile Glass",
+    "block.sporeaddon.purifying_glass": "Purifying Glass",
+    "block.sporeaddon.sterile_door": "Sterile Door",
+    "block.sporeaddon.reinforced_sterile_door": "Reinforced Sterile Door",
+    "block.sporeaddon.purifying_door": "Purifying Door",
+    "block.sporeaddon.sterile_slab": "Sterile Slab",
+    "block.sporeaddon.reinforced_sterile_slab": "Reinforced Sterile Slab",
+    "block.sporeaddon.purifying_slab": "Purifying Slab",
+    "block.sporeaddon.sterile_stairs": "Sterile Stairs",
+    "block.sporeaddon.reinforced_sterile_stairs": "Reinforced Sterile Stairs",
+    "block.sporeaddon.purifying_stairs": "Purifying Stairs",
+    "jei.sporeaddon.info.protective_door": "A player opens the door by hand, or a redstone signal does. The infected and zombies do not open it. It keeps the infection away just like the block it is made of."
 }
