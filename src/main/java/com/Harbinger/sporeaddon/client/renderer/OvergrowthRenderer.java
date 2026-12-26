@@ -8,6 +8,7 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -80,12 +81,31 @@ public final class OvergrowthRenderer {
             pose.pushPose();
             pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
             VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURES[amount >= MachineInfection.JAMMED ? 2 : amount >= 50 ? 1 : 0]));
-            int light = LevelRenderer.getLightColor(level, pos);
+            int light = lightAround(level, pos);
             double skin = 0.01 + 0.03 * amount / MachineInfection.JAMMED;
-            for (AABB box : machine.getBlockState().getShape(level, pos).toAabbs()) box(pose.last(), buffer, box.inflate(skin), light);
+            for (AABB box : machine.getBlockState().getShape(level, pos).toAabbs()) box(pose.last(), buffer, tight(box).inflate(skin), light);
             pose.popPose();
         }
         for (ResourceLocation texture : TEXTURES) buffers.endBatch(RenderType.entityCutoutNoCull(texture));
+    }
+
+    /** Inside a solid block it is always dark, so the light comes from the brightest side. */
+    private static int lightAround(ClientLevel level, BlockPos pos) {
+        int light = LevelRenderer.getLightColor(level, pos);
+        int block = LightTexture.block(light), sky = LightTexture.sky(light);
+        for (Direction side : Direction.values()) {
+            int next = LevelRenderer.getLightColor(level, pos.relative(side));
+            block = Math.max(block, LightTexture.block(next));
+            sky = Math.max(sky, LightTexture.sky(next));
+        }
+        return LightTexture.pack(block, sky);
+    }
+
+    /** The outline of a shaft is one pixel wider than the shaft. */
+    private static AABB tight(AABB box) {
+        double thin = 6.5 / 16, pixel = 1 / 16.0;
+        boolean x = box.getXsize() < thin, y = box.getYsize() < thin, z = box.getZsize() < thin;
+        return (x ? 1 : 0) + (y ? 1 : 0) + (z ? 1 : 0) == 2 ? box.deflate(x ? pixel : 0, y ? pixel : 0, z ? pixel : 0) : box;
     }
 
     private static void box(PoseStack.Pose pose, VertexConsumer buffer, AABB box, int light) {
