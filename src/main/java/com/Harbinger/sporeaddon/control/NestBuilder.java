@@ -1,15 +1,20 @@
 package com.Harbinger.sporeaddon.control;
 
+import com.Harbinger.Spore.Sentities.Organoids.Mound;
 import com.Harbinger.Spore.core.Sblocks;
+import com.Harbinger.Spore.core.Sentities;
 import com.Harbinger.sporeaddon.AddonConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
 import javax.annotation.Nullable;
@@ -39,6 +44,32 @@ public final class NestBuilder {
             if (state != null) replace(level, heart, pos, state);
         }
         return index;
+    }
+
+    /**
+     * Puts one of Spore's ordinary nests on the ground.
+     *
+     * @param age  how grown it is, from 1
+     * @param name null for a nest that Spore may treat like its own
+     */
+    @Nullable
+    public static Mound plantMound(ServerLevel level, LivingEntity source, Vec3 spot, int age, @Nullable Component name) {
+        // Spore's mounds die on hard ground
+        BlockPos ground = BlockPos.containing(spot).below();
+        for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-1, 0, -1), ground.offset(1, 0, 1))) {
+            if (!level.getBlockState(pos).isAir() || pos.equals(ground)) {
+                replace(level, source, pos.immutable(), Sblocks.ROOTED_BIOMASS.get().defaultBlockState());
+            }
+        }
+        Mound mound = Sentities.MOUND.get().create(level);
+        if (mound == null) return null;
+        mound.moveTo(spot.x, spot.y, spot.z, level.random.nextFloat() * 360, 0);
+        EventHooks.finalizeMobSpawn(mound, level, level.getCurrentDifficultyAt(ground), MobSpawnType.MOB_SUMMONED, null);
+        mound.setAge(Mth.clamp(age, 1, mound.getMaxAge()));
+        mound.setHealth(mound.getMaxHealth());
+        if (name != null) mound.setCustomName(name);
+        mound.setPersistenceRequired();
+        return level.addFreshEntity(mound) ? mound : null;
     }
 
     static void replace(ServerLevel level, LivingEntity heart, BlockPos pos, BlockState state) {

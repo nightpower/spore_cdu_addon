@@ -284,5 +284,9 @@
     "block.sporeaddon.sterile_stairs": "Стерильні сходи",
     "block.sporeaddon.reinforced_sterile_stairs": "Посилені стерильні сходи",
     "block.sporeaddon.purifying_stairs": "Очищувальні сходи",
-    "jei.sporeaddon.info.protective_door": "Двері відчиняє гравець рукою або сигнал редстоуну. Заражені й зомбі їх не відчиняють. Захищають від зараження довкола так само, як блок, з якого зроблені."
+    "jei.sporeaddon.info.protective_door": "Двері відчиняє гравець рукою або сигнал редстоуну. Заражені й зомбі їх не відчиняють. Захищають від зараження довкола так само, як блок, з якого зроблені.",
+    "entity.sporeaddon.unknown_creature": "Невідома істота",
+    "entity.sporeaddon.flesh_chunk": "Шматок плоті",
+    "item.sporeaddon.unknown_creature_spawn_egg": "Яйце виклику невідомої істоти",
+    "item.sporeaddon.flesh_chunk_spawn_egg": "Яйце виклику шматка плоті"
 }

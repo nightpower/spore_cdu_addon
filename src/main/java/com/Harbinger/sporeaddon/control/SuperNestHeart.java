@@ -2,7 +2,6 @@ package com.Harbinger.sporeaddon.control;
 
 import com.Harbinger.Spore.Sentities.BaseEntities.Calamity;
 import com.Harbinger.Spore.Sentities.Organoids.Mound;
-import com.Harbinger.Spore.core.Sblocks;
 import com.Harbinger.Spore.core.Sentities;
 import com.Harbinger.sporeaddon.AddonConfig;
 import com.Harbinger.sporeaddon.AddonEntities;
@@ -180,23 +179,9 @@ public class SuperNestHeart extends Mob implements Enemy {
         Vec3 spot = SpawnSpots.ground(level, type, x, center.getY(), z, 12);
         // On a cliff or inside a mountain: take the surface
         if (spot == null) spot = new Vec3(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)), z);
-        // Spore's mounds die on hard ground
-        BlockPos ground = BlockPos.containing(spot).below();
-        for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-1, 0, -1), ground.offset(1, 0, 1))) {
-            if (!level.getBlockState(pos).isAir() || pos.equals(ground)) {
-                NestBuilder.replace(level, this, pos.immutable(), Sblocks.ROOTED_BIOMASS.get().defaultBlockState());
-            }
-        }
-        Mound mound = type.create(level);
-        if (mound == null) return;
-        mound.moveTo(spot.x, spot.y, spot.z, random.nextFloat() * 360, 0);
-        EventHooks.finalizeMobSpawn(mound, level, level.getCurrentDifficultyAt(ground), MobSpawnType.MOB_SUMMONED, null);
-        mound.setAge(Mth.clamp(AddonConfig.NEST_GUARD_AGE.get(), 1, mound.getMaxAge()));
-        mound.setHealth(mound.getMaxHealth());
         // A name also keeps it from Spore's clean-up of excess mobs
-        mound.setCustomName(Component.translatable("entity.sporeaddon.super_nest.guard"));
-        mound.setPersistenceRequired();
-        if (level.addFreshEntity(mound)) guards.put(mound.getUUID(), mound.blockPosition());
+        Mound mound = NestBuilder.plantMound(level, this, spot, AddonConfig.NEST_GUARD_AGE.get(), Component.translatable("entity.sporeaddon.super_nest.guard"));
+        if (mound != null) guards.put(mound.getUUID(), mound.blockPosition());
     }
 
     private void updateGuards(ServerLevel level) {

@@ -48,5 +48,7 @@ public class AddonCreativeTabs {
                         output.accept(AddonItems.MUTAGEN_CATALYST.get());
                         output.accept(AddonItems.HUNGER_SEED.get());
                         output.accept(AddonItems.DEVOURER_STRAIN.get());
+                        output.accept(AddonItems.UNKNOWN_CREATURE_SPAWN_EGG.get());
+                        output.accept(AddonItems.FLESH_CHUNK_SPAWN_EGG.get());
                     }).build());
 }

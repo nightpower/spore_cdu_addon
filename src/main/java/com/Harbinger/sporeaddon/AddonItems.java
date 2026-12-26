@@ -158,4 +158,10 @@ public class AddonItems {
                     tooltipComponents.add(net.minecraft.network.chat.Component.translatable("tooltip.sporeaddon.mutagen_catalyst.desc").withStyle(net.minecraft.ChatFormatting.GOLD));
                 }
             });
+
+    public static final Supplier<Item> UNKNOWN_CREATURE_SPAWN_EGG = ITEMS.register("unknown_creature_spawn_egg",
+            () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(AddonEntities.UNKNOWN_CREATURE, 0x7A2E28, 0xD9B9A0, new Item.Properties()));
+
+    public static final Supplier<Item> FLESH_CHUNK_SPAWN_EGG = ITEMS.register("flesh_chunk_spawn_egg",
+            () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(AddonEntities.FLESH_CHUNK, 0x5A1C1A, 0xB5483C, new Item.Properties()));
 }

@@ -94,6 +94,7 @@ public final class AddonConfig {
         com.Harbinger.sporeaddon.mutation.MutationConfig.define(BUILDER);
 
         com.Harbinger.sporeaddon.protection.ProtectionConfig.define(BUILDER);
+        com.Harbinger.sporeaddon.unknown.UnknownConfig.define(BUILDER);
 
         BUILDER.push("freezing_round");
         SNOW_BURST_RADIUS = BUILDER.comment("Radius of the snow burst in blocks").defineInRange("burstRadius", 4, 1, 8);

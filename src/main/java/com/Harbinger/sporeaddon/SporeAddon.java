@@ -43,6 +43,7 @@ public class SporeAddon {
         NeoForge.EVENT_BUS.register(AddonEvents.class);
         NeoForge.EVENT_BUS.register(InfectionDelay.class);
         NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.protection.Protection.class);
+        NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.unknown.UnknownVictims.class);
         NeoForge.EVENT_BUS.register(SymbiosisEvents.class);
         NeoForge.EVENT_BUS.addListener(SymbiosisCommand::register);
 
@@ -56,6 +57,8 @@ public class SporeAddon {
         event.put(AddonEntities.ALPHA_DOPPELGANGER.get(), com.Harbinger.sporeaddon.control.AlphaDoppelganger.createAttributes().build());
         event.put(AddonEntities.DEVOURED_HOST.get(), com.Harbinger.sporeaddon.devourer.DevouredHost.createAttributes().build());
         event.put(AddonEntities.SUPER_NEST_HEART.get(), com.Harbinger.sporeaddon.control.SuperNestHeart.createAttributes().build());
+        event.put(AddonEntities.UNKNOWN_CREATURE.get(), com.Harbinger.sporeaddon.unknown.UnknownCreature.createAttributes().build());
+        event.put(AddonEntities.FLESH_CHUNK.get(), com.Harbinger.sporeaddon.unknown.FleshChunk.createAttributes().build());
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {

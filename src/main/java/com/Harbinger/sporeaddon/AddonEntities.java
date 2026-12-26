@@ -38,4 +38,16 @@ public class AddonEntities {
                     .clientTrackingRange(10)
                     .build("super_nest_heart"));
 
+    public static final Supplier<EntityType<com.Harbinger.sporeaddon.unknown.UnknownCreature>> UNKNOWN_CREATURE = ENTITIES.register("unknown_creature",
+            () -> EntityType.Builder.<com.Harbinger.sporeaddon.unknown.UnknownCreature>of(com.Harbinger.sporeaddon.unknown.UnknownCreature::new, MobCategory.MONSTER)
+                    .sized(0.9f, 1.7f)
+                    .eyeHeight(1.4f)
+                    .clientTrackingRange(8)
+                    .build("unknown_creature"));
+
+    public static final Supplier<EntityType<com.Harbinger.sporeaddon.unknown.FleshChunk>> FLESH_CHUNK = ENTITIES.register("flesh_chunk",
+            () -> EntityType.Builder.<com.Harbinger.sporeaddon.unknown.FleshChunk>of(com.Harbinger.sporeaddon.unknown.FleshChunk::new, MobCategory.MISC)
+                    .sized(0.9f, 0.8f)
+                    .clientTrackingRange(8)
+                    .build("flesh_chunk"));
 }
