@@ -78,8 +78,11 @@ public class FleshWorm extends Infected {
         return (entity instanceof Player || entity instanceof Mob) && !SporeMobs.isSpore(entity);
     }
 
-    public Vec3 mouth() {
-        return position().add(Vec3.directionFromRotation(0, yBodyRot).scale(0.8 * getScale())).add(0, 0.45 * getScale(), 0);
+    public Vec3 mouth() { return position().add(throat(yBodyRot)); }
+
+    /** The root of the tentacle deep in the throat of the model, from the position of the worm. */
+    public Vec3 throat(float bodyYaw) {
+        return Vec3.directionFromRotation(0, bodyYaw).scale(0.3 * getScale()).add(0, 0.47 * getScale(), 0);
     }
 
     public Vec3 aim() { return new Vec3(entityData.get(AIM)); }

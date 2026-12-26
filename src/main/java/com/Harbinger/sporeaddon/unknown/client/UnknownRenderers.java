@@ -121,7 +121,7 @@ public final class UnknownRenderers {
             super.render(worm, yaw, partialTick, pose, buffers, light);
             float out = FleshWorm.reachOut(worm.strikeTime(partialTick));
             if (out <= 0) return;
-            Vec3 from = worm.mouth().subtract(worm.position()), way = worm.aim().subtract(from);
+            Vec3 from = worm.throat(Mth.rotLerp(partialTick, worm.yBodyRotO, worm.yBodyRot)), way = worm.aim().subtract(from);
             VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
             float age = worm.tickCount + partialTick;
             Vec3 side = way.cross(new Vec3(0, 1, 0)).normalize();
@@ -129,7 +129,7 @@ public final class UnknownRenderers {
             for (int i = 1; i <= LINKS; i++) {
                 Vec3 next = point(from, way, side, out, (float) i / LINKS, age);
                 boolean last = i == LINKS;
-                float thickness = worm.getScale() * (1.15F - 0.65F * i / LINKS);
+                float thickness = worm.getScale() * (0.5F + 1.1F * (1 - (float) i / LINKS));
                 drawAlong(link, at, next, thickness, (float) at.distanceTo(next) / LINK * 1.1F, pose, buffer, light);
                 if (last) drawAlong(tip, next, next.add(next.subtract(at)), worm.getScale() * 0.8F, worm.getScale() * 0.8F, pose, buffer, light);
                 at = next;
