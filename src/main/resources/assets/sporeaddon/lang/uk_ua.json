@@ -293,5 +293,16 @@
     "item.sporeaddon.flesh_worm_spawn_egg": "Яйце виклику черв'яка плоті",
     "entity.sporeaddon.worm_boss": "Праматір черв'яків",
     "item.sporeaddon.worm_boss_spawn_egg": "Яйце виклику праматері черв'яків",
-    "item.sporeaddon.organic_steel": "Органічна сталь"
+    "item.sporeaddon.organic_steel": "Органічна сталь",
+    "block.sporeaddon.spine_shaft": "Хребтовий вал",
+    "block.sporeaddon.tendon": "Сухожилля",
+    "item.sporeaddon.incomplete_dna": "Незавершена ДНК",
+    "tooltip.sporeaddon.spine_shaft": "Передає обертання так само, як звичайний вал",
+    "tooltip.sporeaddon.spine_shaft.growth": "Живий: росте вздовж осі у вільне місце й сам заростає, якщо його зламати",
+    "tooltip.sporeaddon.tendon": "Тягне предмети зі сховища позаду й передає вперед. Обертання не потрібне",
+    "tooltip.sporeaddon.tendon.growth": "Живе: вільний кінець росте до найближчого сховища, навіть якщо його туди не кликали",
+    "tooltip.sporeaddon.living.control": "Ножиці або соти спиняють ріст, кісткове борошно пробуджує",
+    "message.sporeaddon.living.sealed": "Більше не росте",
+    "message.sporeaddon.living.awake": "Знову росте",
+    "message.sporeaddon.living.grown": "Виросло"
 }

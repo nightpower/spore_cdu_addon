@@ -1,0 +1,19 @@
+{
+  "type": "create:milling",
+  "ingredients": [
+    {
+      "item": "spore:biomass"
+    }
+  ],
+  "results": [
+    {
+      "id": "spore:mutated_fiber",
+      "chance": 0.25
+    },
+    {
+      "id": "minecraft:bone_meal",
+      "chance": 0.5
+    }
+  ],
+  "processing_time": 150
+}

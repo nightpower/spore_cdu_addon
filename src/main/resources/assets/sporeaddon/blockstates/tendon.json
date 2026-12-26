@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=up,full=false": {
+      "model": "sporeaddon:block/tendon"
+    },
+    "facing=up,full=true": {
+      "model": "sporeaddon:block/tendon_full"
+    },
+    "facing=down,full=false": {
+      "model": "sporeaddon:block/tendon",
+      "x": 180
+    },
+    "facing=down,full=true": {
+      "model": "sporeaddon:block/tendon_full",
+      "x": 180
+    },
+    "facing=north,full=false": {
+      "model": "sporeaddon:block/tendon",
+      "x": 90
+    },
+    "facing=north,full=true": {
+      "model": "sporeaddon:block/tendon_full",
+      "x": 90
+    },
+    "facing=east,full=false": {
+      "model": "sporeaddon:block/tendon",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,full=true": {
+      "model": "sporeaddon:block/tendon_full",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,full=false": {
+      "model": "sporeaddon:block/tendon",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,full=true": {
+      "model": "sporeaddon:block/tendon_full",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,full=false": {
+      "model": "sporeaddon:block/tendon",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,full=true": {
+      "model": "sporeaddon:block/tendon_full",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

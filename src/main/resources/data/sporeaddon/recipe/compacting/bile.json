@@ -1,0 +1,26 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    {
+      "item": "spore:biomass"
+    },
+    {
+      "item": "spore:biomass"
+    },
+    {
+      "item": "spore:biomass"
+    },
+    {
+      "item": "spore:biomass"
+    }
+  ],
+  "results": [
+    {
+      "amount": 250,
+      "id": "spore:bile"
+    },
+    {
+      "id": "sporeaddon:bio_slag"
+    }
+  ]
+}

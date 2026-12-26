@@ -1,0 +1,26 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "tag": "spore:biomass"
+    }
+  ],
+  "results": [
+    {
+      "id": "spore:mutated_fiber"
+    },
+    {
+      "id": "spore:mutated_fiber",
+      "chance": 0.75
+    },
+    {
+      "count": 4,
+      "id": "minecraft:bone_meal"
+    },
+    {
+      "id": "sporeaddon:bio_slag",
+      "chance": 0.25
+    }
+  ],
+  "processing_time": 300
+}

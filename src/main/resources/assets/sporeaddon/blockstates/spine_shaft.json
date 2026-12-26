@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "sporeaddon:block/spine_shaft"
+    },
+    "axis=z": {
+      "model": "sporeaddon:block/spine_shaft",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "sporeaddon:block/spine_shaft",
+      "x": 90,
+      "y": 90
+    }
+  }
+}
