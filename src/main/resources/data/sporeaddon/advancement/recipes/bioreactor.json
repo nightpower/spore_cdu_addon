@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_organic_steel": {
+      "conditions": {
+        "items": [
+          {
+            "items": "sporeaddon:organic_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "sporeaddon:bioreactor"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_organic_steel"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "sporeaddon:bioreactor"
+    ]
+  }
+}

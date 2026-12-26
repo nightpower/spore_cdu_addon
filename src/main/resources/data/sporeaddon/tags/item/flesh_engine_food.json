@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#spore:meat",
+    "spore:biomass",
+    "minecraft:rotten_flesh"
+  ]
+}

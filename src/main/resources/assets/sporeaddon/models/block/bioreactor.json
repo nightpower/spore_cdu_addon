@@ -1,0 +1,73 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "sporeaddon:block/bioreactor_bottom",
+    "front": "sporeaddon:block/bioreactor_front",
+    "back": "sporeaddon:block/bioreactor_back",
+    "side": "sporeaddon:block/bioreactor_side",
+    "top": "sporeaddon:block/bioreactor_top",
+    "bottom": "sporeaddon:block/bioreactor_bottom"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        0
+      ],
+      "to": [
+        15,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [
+            1,
+            0,
+            15,
+            16
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#back",
+          "uv": [
+            1,
+            0,
+            15,
+            16
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top",
+          "uv": [
+            1,
+            0,
+            15,
+            16
+          ],
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#bottom",
+          "uv": [
+            1,
+            0,
+            15,
+            16
+          ],
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

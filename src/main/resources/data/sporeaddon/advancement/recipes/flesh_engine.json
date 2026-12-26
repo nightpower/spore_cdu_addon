@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_mutated_heart": {
+      "conditions": {
+        "items": [
+          {
+            "items": "spore:mutated_heart"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "sporeaddon:flesh_engine"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_mutated_heart"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "sporeaddon:flesh_engine"
+    ]
+  }
+}

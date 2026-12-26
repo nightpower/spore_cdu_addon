@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "spore:biomass",
+    "#spore:biomass",
+    "#spore:body_parts",
+    "#spore:meat",
+    "spore:tumor",
+    "spore:sicken_tumor",
+    "spore:calcified_tumor",
+    "spore:bile_tumor",
+    "minecraft:rotten_flesh"
+  ]
+}
