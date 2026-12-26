@@ -333,5 +333,16 @@
     "goggles.sporeaddon.spore_filter.stopped": "Not working, needs at least %s RPM",
     "goggles.sporeaddon.spore_filter.overstressed": "Not working, the network is overstressed",
     "goggles.sporeaddon.spore_filter.closed": "Closed room, %s blocks of clean air",
-    "goggles.sporeaddon.spore_filter.open": "The room is open, cleans only %s blocks around"
+    "goggles.sporeaddon.spore_filter.open": "The room is open, cleans only %s blocks around",
+    "block.sporeaddon.spine_shaft": "Spine Shaft",
+    "block.sporeaddon.tendon": "Tendon",
+    "item.sporeaddon.incomplete_dna": "Incomplete DNA",
+    "tooltip.sporeaddon.spine_shaft": "Carries rotation just like a shaft",
+    "tooltip.sporeaddon.spine_shaft.growth": "Alive: grows along its axis into free space and heals itself when broken",
+    "tooltip.sporeaddon.tendon": "Pulls items from the storage behind it and hands them on. Needs no rotation",
+    "tooltip.sporeaddon.tendon.growth": "Alive: a free end grows to the nearest storage, invited or not",
+    "tooltip.sporeaddon.living.control": "Shears or honeycomb stop the growth, bone meal wakes it",
+    "message.sporeaddon.living.sealed": "It no longer grows",
+    "message.sporeaddon.living.awake": "It grows again",
+    "message.sporeaddon.living.grown": "It has grown"
 }

@@ -1,0 +1,29 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "tag": "c:ingots/iron"
+    },
+    {
+      "tag": "c:ingots/iron"
+    },
+    {
+      "item": "spore:biomass"
+    },
+    {
+      "item": "spore:biomass"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "spore:bile"
+    }
+  ],
+  "results": [
+    {
+      "count": 2,
+      "id": "sporeaddon:organic_steel"
+    }
+  ],
+  "heat_requirement": "heated"
+}

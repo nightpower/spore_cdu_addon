@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TFT"
+  ],
+  "key": {
+    "T": {
+      "item": "spore:tendons"
+    },
+    "F": {
+      "item": "spore:mutated_fiber"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:tendon",
+    "count": 6
+  }
+}

@@ -333,5 +333,16 @@
     "goggles.sporeaddon.spore_filter.stopped": "Не працює, треба щонайменше %s об/хв",
     "goggles.sporeaddon.spore_filter.overstressed": "Не працює, мережа перевантажена",
     "goggles.sporeaddon.spore_filter.closed": "Закрита кімната, чистого повітря: %s блоків",
-    "goggles.sporeaddon.spore_filter.open": "Кімната відкрита, чистить лише на %s блоки навколо"
+    "goggles.sporeaddon.spore_filter.open": "Кімната відкрита, чистить лише на %s блоки навколо",
+    "block.sporeaddon.spine_shaft": "Хребтовий вал",
+    "block.sporeaddon.tendon": "Сухожилля",
+    "item.sporeaddon.incomplete_dna": "Незавершена ДНК",
+    "tooltip.sporeaddon.spine_shaft": "Передає обертання так само, як звичайний вал",
+    "tooltip.sporeaddon.spine_shaft.growth": "Живий: росте вздовж осі у вільне місце й сам заростає, якщо його зламати",
+    "tooltip.sporeaddon.tendon": "Тягне предмети зі сховища позаду й передає вперед. Обертання не потрібне",
+    "tooltip.sporeaddon.tendon.growth": "Живе: вільний кінець росте до найближчого сховища, навіть якщо його туди не кликали",
+    "tooltip.sporeaddon.living.control": "Ножиці або соти спиняють ріст, кісткове борошно пробуджує",
+    "message.sporeaddon.living.sealed": "Більше не росте",
+    "message.sporeaddon.living.awake": "Знову росте",
+    "message.sporeaddon.living.grown": "Виросло"
 }

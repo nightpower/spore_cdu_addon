@@ -1,0 +1,85 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "tag": "sporeaddon:biomaterial/rare"
+  },
+  "loops": 5,
+  "results": [
+    {
+      "chance": 80.0,
+      "id": "sporeaddon:mobility_dna"
+    },
+    {
+      "chance": 20.0,
+      "id": "sporeaddon:bio_slag"
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "sporeaddon:incomplete_dna"
+        },
+        {
+          "tag": "sporeaddon:dna_source/mobility"
+        }
+      ],
+      "results": [
+        {
+          "id": "sporeaddon:incomplete_dna"
+        }
+      ]
+    },
+    {
+      "type": "create:filling",
+      "ingredients": [
+        {
+          "item": "sporeaddon:incomplete_dna"
+        },
+        {
+          "type": "neoforge:single",
+          "amount": 100,
+          "fluid": "spore:bile"
+        }
+      ],
+      "results": [
+        {
+          "id": "sporeaddon:incomplete_dna"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "sporeaddon:incomplete_dna"
+        },
+        {
+          "tag": "sporeaddon:biomaterial/common"
+        }
+      ],
+      "results": [
+        {
+          "id": "sporeaddon:incomplete_dna"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "sporeaddon:incomplete_dna"
+        }
+      ],
+      "results": [
+        {
+          "id": "sporeaddon:incomplete_dna"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "sporeaddon:incomplete_dna"
+  }
+}
