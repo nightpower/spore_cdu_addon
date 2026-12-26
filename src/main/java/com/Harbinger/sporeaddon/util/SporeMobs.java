@@ -1,6 +1,7 @@
 package com.Harbinger.sporeaddon.util;
 
 import com.Harbinger.sporeaddon.unknown.FleshChunk;
+import com.Harbinger.sporeaddon.unknown.FleshWorm;
 import com.Harbinger.sporeaddon.unknown.UnknownCreature;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -15,7 +16,7 @@ public final class SporeMobs {
     private SporeMobs() {}
 
     public static boolean isSpore(Entity entity) {
-        return entity instanceof LivingEntity && (entity instanceof UnknownCreature || entity instanceof FleshChunk
+        return entity instanceof LivingEntity && (entity instanceof UnknownCreature || entity instanceof FleshChunk || entity instanceof FleshWorm
                 || BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals("spore"));
     }
 

@@ -288,5 +288,7 @@
     "entity.sporeaddon.unknown_creature": "Невідома істота",
     "entity.sporeaddon.flesh_chunk": "Шматок плоті",
     "item.sporeaddon.unknown_creature_spawn_egg": "Яйце виклику невідомої істоти",
-    "item.sporeaddon.flesh_chunk_spawn_egg": "Яйце виклику шматка плоті"
+    "item.sporeaddon.flesh_chunk_spawn_egg": "Яйце виклику шматка плоті",
+    "entity.sporeaddon.flesh_worm": "Черв'як плоті",
+    "item.sporeaddon.flesh_worm_spawn_egg": "Яйце виклику черв'яка плоті"
 }

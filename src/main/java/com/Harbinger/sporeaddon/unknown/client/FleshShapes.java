@@ -34,6 +34,25 @@ final class FleshShapes {
         return LayerDefinition.create(mesh, TEXTURE, TEXTURE);
     }
 
+    static LayerDefinition worm() {
+        MeshDefinition mesh = new MeshDefinition();
+        new FleshShapes(21).worm(mesh.getRoot());
+        return LayerDefinition.create(mesh, TEXTURE, TEXTURE);
+    }
+
+    /** One link of the tentacle, 4 long, and its clawed tip. Both start at the origin and point to +z. */
+    static LayerDefinition tentacle() {
+        MeshDefinition mesh = new MeshDefinition();
+        FleshShapes shapes = new FleshShapes(2);
+        mesh.getRoot().addOrReplaceChild("link", shapes.cube(CubeListBuilder.create(), 0, -1.5F, -1.5F, 0, 3, 3, 4), PartPose.ZERO);
+        PartDefinition tip = mesh.getRoot().addOrReplaceChild("tip", shapes.cube(CubeListBuilder.create(), 4, -2, -2, -1, 4, 4, 4), PartPose.ZERO);
+        for (int i = 0; i < 3; i++) {
+            tip.addOrReplaceChild("claw" + i, shapes.cube(CubeListBuilder.create(), BONE, -0.5F, 1, 1, 1, 1, 6),
+                    PartPose.rotation(0, 0, Mth.TWO_PI * i / 3));
+        }
+        return LayerDefinition.create(mesh, TEXTURE, TEXTURE);
+    }
+
     private float between(double min, double max) { return (float) (min + random.nextDouble() * (max - min)); }
 
     private int whole(int min, int max) { return min + random.nextInt(max - min + 1); }
@@ -112,6 +131,37 @@ final class FleshShapes {
                     .addBox(-w / 2F + 0.3F + i * (w - 2.6F) / (count - 1), -3.5F - big + between(0, 2), -w + 0.6F, 2, 2, 1);
         }
         head.addOrReplaceChild("eyes", eyes, PartPose.ZERO);
+    }
+
+    /** Segments hang one on another from the head to the tail, so that turning one carries the rest along. */
+    private void worm(PartDefinition root) {
+        int[] sizes = {9, 10, 9, 9, 8, 7, 5, 3};
+        int[] kinds = {1, 4, 1, 2, 4, 1, 4, 0};
+        float length = 5.5F;
+        PartDefinition parent = root;
+        for (int i = 0; i < sizes.length; i++) {
+            int size = sizes[i];
+            CubeListBuilder segment = cube(CubeListBuilder.create(), kinds[i], -size / 2F, -size / 2F, 0, size, size - 1, 6);
+            // The first one hangs in the air, the others lie on the ground
+            float drop = i == 0 ? GROUND - 7 : i == 1 ? 1.5F : (sizes[i - 1] - size) / 2F;
+            PartDefinition next = parent.addOrReplaceChild("segment" + i, segment, PartPose.offset(0, drop, i == 0 ? -7 : length));
+            if (i > 0 && i < 7) {
+                next.addOrReplaceChild("spike", cube(CubeListBuilder.create(), BONE, -0.5F, -whole(3, 5), -0.5F, 1, 5, 1),
+                        PartPose.offsetAndRotation(between(-1, 1), -size / 2F + 0.5F, 3, between(-0.9F, -0.4F), 0, between(-0.3, 0.3)));
+                next.addOrReplaceChild("sore", lump(0, size - 3, 3, 4), PartPose.offsetAndRotation(between(-2, 2), -size / 2F + 1, 3, 0, between(-0.4, 0.4), between(-0.3, 0.3)));
+            }
+            parent = next;
+        }
+        PartDefinition head = root.getChild("segment0");
+        head.addOrReplaceChild("throat", CubeListBuilder.create().texOffs(PATCH_WIDTH + 36, DETAIL / 2 * PATCH_HEIGHT + 4).addBox(-3.5F, -4, -0.6F, 7, 7, 1), PartPose.ZERO);
+        // Four jaws like petals around the maw
+        for (int i = 0; i < 4; i++) {
+            PartDefinition side = head.addOrReplaceChild("side" + i, CubeListBuilder.create(), PartPose.offsetAndRotation(0, -0.5F, 0.5F, 0, 0, Mth.HALF_PI * i));
+            CubeListBuilder jaw = cube(CubeListBuilder.create(), i % 2 == 0 ? 1 : 4, -3.5F, -1, -7, 7, 2, 7);
+            for (int tooth = 0; tooth < 3; tooth++) cube(jaw, BONE, -2.8F + tooth * 2.3F, 0.7F, -6.8F + tooth % 2, 1, 2, 1);
+            for (int tooth = 0; tooth < 2; tooth++) cube(jaw, BONE, -1.7F + tooth * 2.3F, 0.7F, -3.5F, 1, 2, 1);
+            side.addOrReplaceChild("jaw", jaw, PartPose.offset(0, -4, 0));
+        }
     }
 
     private void chunk(PartDefinition root) {

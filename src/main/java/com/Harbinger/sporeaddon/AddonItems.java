@@ -164,4 +164,7 @@ public class AddonItems {
 
     public static final Supplier<Item> FLESH_CHUNK_SPAWN_EGG = ITEMS.register("flesh_chunk_spawn_egg",
             () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(AddonEntities.FLESH_CHUNK, 0x5A1C1A, 0xB5483C, new Item.Properties()));
+
+    public static final Supplier<Item> FLESH_WORM_SPAWN_EGG = ITEMS.register("flesh_worm_spawn_egg",
+            () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(AddonEntities.FLESH_WORM, 0xC79F88, 0x7A211C, new Item.Properties()));
 }

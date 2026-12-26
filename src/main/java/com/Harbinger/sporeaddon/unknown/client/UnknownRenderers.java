@@ -3,8 +3,11 @@ package com.Harbinger.sporeaddon.unknown.client;
 import com.Harbinger.sporeaddon.AddonEntities;
 import com.Harbinger.sporeaddon.SporeAddon;
 import com.Harbinger.sporeaddon.unknown.FleshChunk;
+import com.Harbinger.sporeaddon.unknown.FleshWorm;
 import com.Harbinger.sporeaddon.unknown.UnknownCreature;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,9 +17,11 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -25,7 +30,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Looks of the unknown creature and of the chunk of flesh. */
+/** Looks of the unknown creature, of the chunk of flesh and of the worm. */
 @EventBusSubscriber(modid = SporeAddon.MODID, value = Dist.CLIENT)
 public final class UnknownRenderers {
     private static final ResourceLocation TEXTURE = id("textures/entity/unknown_flesh.png");
@@ -39,10 +44,14 @@ public final class UnknownRenderers {
 
     private static final ModelLayerLocation CHUNK_LAYER = new ModelLayerLocation(id("flesh_chunk"), "main");
 
+    private static final ModelLayerLocation WORM_LAYER = new ModelLayerLocation(id("flesh_worm"), "main");
+    private static final ModelLayerLocation TENTACLE_LAYER = new ModelLayerLocation(id("flesh_worm"), "tentacle");
+
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AddonEntities.UNKNOWN_CREATURE.get(), CreatureRenderer::new);
         event.registerEntityRenderer(AddonEntities.FLESH_CHUNK.get(), ChunkRenderer::new);
+        event.registerEntityRenderer(AddonEntities.FLESH_WORM.get(), WormRenderer::new);
     }
 
     @SubscribeEvent
@@ -52,6 +61,8 @@ public final class UnknownRenderers {
             event.registerLayerDefinition(layer(shape), () -> FleshShapes.creature(shape));
         }
         event.registerLayerDefinition(CHUNK_LAYER, FleshShapes::chunk);
+        event.registerLayerDefinition(WORM_LAYER, FleshShapes::worm);
+        event.registerLayerDefinition(TENTACLE_LAYER, FleshShapes::tentacle);
     }
 
     private static class CreatureRenderer extends MobRenderer<UnknownCreature, Flesh<UnknownCreature>> {
@@ -90,6 +101,104 @@ public final class UnknownRenderers {
 
         @Override
         public ResourceLocation getTextureLocation(FleshChunk chunk) { return TEXTURE; }
+    }
+
+    private static class WormRenderer extends MobRenderer<FleshWorm, WormModel> {
+        /** Length of a link of the tentacle model in blocks. */
+        private static final float LINK = 4 / 16F;
+        private static final int LINKS = 24;
+        private final ModelPart link, tip;
+
+        WormRenderer(EntityRendererProvider.Context context) {
+            super(context, new WormModel(context.bakeLayer(WORM_LAYER)), 0.6F);
+            ModelPart tentacle = context.bakeLayer(TENTACLE_LAYER);
+            link = tentacle.getChild("link");
+            tip = tentacle.getChild("tip");
+        }
+
+        @Override
+        public void render(FleshWorm worm, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+            super.render(worm, yaw, partialTick, pose, buffers, light);
+            float out = FleshWorm.reachOut(worm.strikeTime(partialTick));
+            if (out <= 0) return;
+            Vec3 from = worm.mouth().subtract(worm.position()), way = worm.aim().subtract(from);
+            VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+            float age = worm.tickCount + partialTick;
+            Vec3 side = way.cross(new Vec3(0, 1, 0)).normalize();
+            Vec3 at = from;
+            for (int i = 1; i <= LINKS; i++) {
+                Vec3 next = point(from, way, side, out, (float) i / LINKS, age);
+                boolean last = i == LINKS;
+                float thickness = worm.getScale() * (1.15F - 0.65F * i / LINKS);
+                drawAlong(link, at, next, thickness, (float) at.distanceTo(next) / LINK * 1.1F, pose, buffer, light);
+                if (last) drawAlong(tip, next, next.add(next.subtract(at)), worm.getScale() * 0.8F, worm.getScale() * 0.8F, pose, buffer, light);
+                at = next;
+            }
+        }
+
+        /** It winds on its way and is straight when it hits. */
+        private static Vec3 point(Vec3 from, Vec3 way, Vec3 side, float out, float part, float age) {
+            float bend = Mth.sin(part * Mth.PI) * (0.08F + 0.35F * (1 - out));
+            return from.add(way.scale(out * part)).add(side.scale(Mth.sin(part * 8 - age * 0.9F) * bend)).add(0, Mth.cos(part * 6 - age * 0.7F) * bend * 0.6F, 0);
+        }
+
+        private static void drawAlong(ModelPart part, Vec3 from, Vec3 to, float thickness, float length, PoseStack pose, VertexConsumer buffer, int light) {
+            Vec3 way = to.subtract(from);
+            pose.pushPose();
+            pose.translate(from.x, from.y, from.z);
+            pose.mulPose(Axis.YP.rotation((float) Mth.atan2(way.x, way.z)));
+            pose.mulPose(Axis.XP.rotation((float) -Mth.atan2(way.y, way.horizontalDistance())));
+            pose.scale(thickness, thickness, length);
+            part.render(pose, buffer, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(FleshWorm worm) { return TEXTURE; }
+    }
+
+    private static class WormModel extends HierarchicalModel<FleshWorm> {
+        private static final float JAW_CLOSED = 0.42F, JAW_OPEN = -0.95F;
+        private final ModelPart root;
+        private final List<ModelPart> segments = new ArrayList<>(), jaws = new ArrayList<>();
+        private float partialTick;
+
+        WormModel(ModelPart root) {
+            this.root = root;
+            for (ModelPart part = root; part.hasChild("segment" + segments.size()); ) {
+                part = part.getChild("segment" + segments.size());
+                segments.add(part);
+            }
+            for (int i = 0; i < 4; i++) jaws.add(segments.get(0).getChild("side" + i).getChild("jaw"));
+        }
+
+        @Override
+        public ModelPart root() { return root; }
+
+        @Override
+        public void prepareMobModel(FleshWorm worm, float walk, float walkAmount, float partialTick) { this.partialTick = partialTick; }
+
+        @Override
+        public void setupAnim(FleshWorm worm, float walk, float walkAmount, float age, float headYaw, float headPitch) {
+            root.getAllParts().forEach(ModelPart::resetPose);
+            float before = 0;
+            for (int i = 1; i < segments.size(); i++) {
+                ModelPart segment = segments.get(i);
+                float turned = worm.turnedSince(i * 3) * Mth.DEG_TO_RAD;
+                segment.yRot += Mth.clamp(turned - before, -0.6F, 0.6F) + Mth.sin(age * 0.12F - i * 0.9F) * (0.06F + 0.22F * walkAmount);
+                before = turned;
+                float swell = 1 + Mth.sin(age * 0.2F - i * 1.1F) * 0.05F;
+                segment.xScale = swell;
+            }
+            float strike = worm.strikeTime(partialTick);
+            float open = strike <= 0 ? 0 : strike < FleshWorm.OPEN ? strike / FleshWorm.OPEN : Mth.clamp((FleshWorm.END - strike) / 4, 0, 1);
+            segments.get(0).xRot += headPitch * Mth.DEG_TO_RAD * 0.5F;
+            // Draws back before it strikes
+            segments.get(0).z += strike > 0 && strike < FleshWorm.OPEN ? open * 2 : 0;
+            for (int i = 0; i < jaws.size(); i++) {
+                jaws.get(i).xRot = Mth.lerp(open, JAW_CLOSED + Mth.sin(age * 0.1F + i) * 0.07F, JAW_OPEN + Mth.sin(age * 0.8F + i) * 0.06F);
+            }
+        }
     }
 
     private static class Eyes<T extends Mob> extends EyesLayer<T, Flesh<T>> {

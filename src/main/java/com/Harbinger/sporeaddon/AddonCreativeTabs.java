@@ -50,5 +50,6 @@ public class AddonCreativeTabs {
                         output.accept(AddonItems.DEVOURER_STRAIN.get());
                         output.accept(AddonItems.UNKNOWN_CREATURE_SPAWN_EGG.get());
                         output.accept(AddonItems.FLESH_CHUNK_SPAWN_EGG.get());
+                        output.accept(AddonItems.FLESH_WORM_SPAWN_EGG.get());
                     }).build());
 }

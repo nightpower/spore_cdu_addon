@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -18,7 +17,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -57,22 +55,6 @@ public class UnknownCreature extends Infected {
     public int shape() { return entityData.get(SHAPE); }
 
     public void setShape(int shape) { entityData.set(SHAPE, Math.floorMod(shape, SHAPES)); }
-
-    /** A bigger and stronger victim leaves a bigger and stronger creature, within limits. */
-    void formFrom(Mob victim) {
-        double volume = victim.getBbWidth() * victim.getBbWidth() * victim.getBbHeight();
-        double own = getType().getWidth() * getType().getWidth() * getType().getHeight();
-        setBase(Attributes.SCALE, Mth.clamp(Math.cbrt(volume / own), 0.6, 1.8));
-        setBase(Attributes.MAX_HEALTH, Mth.clamp(10 + victim.getMaxHealth() * 0.8, 15, 90));
-        double damage = victim.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE) ? victim.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0;
-        setBase(Attributes.ATTACK_DAMAGE, Mth.clamp(damage, 4, 12));
-        setHealth(getMaxHealth());
-        String id = victim.getEncodeId();
-        // Lets a cure give the original mob back
-        if (id != null) setOrigin(id);
-    }
-
-    private void setBase(net.minecraft.core.Holder<Attribute> attribute, double value) { getAttribute(attribute).setBaseValue(value); }
 
     @Override
     protected void registerGoals() {

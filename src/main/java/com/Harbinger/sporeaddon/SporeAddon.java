@@ -59,6 +59,7 @@ public class SporeAddon {
         event.put(AddonEntities.SUPER_NEST_HEART.get(), com.Harbinger.sporeaddon.control.SuperNestHeart.createAttributes().build());
         event.put(AddonEntities.UNKNOWN_CREATURE.get(), com.Harbinger.sporeaddon.unknown.UnknownCreature.createAttributes().build());
         event.put(AddonEntities.FLESH_CHUNK.get(), com.Harbinger.sporeaddon.unknown.FleshChunk.createAttributes().build());
+        event.put(AddonEntities.FLESH_WORM.get(), com.Harbinger.sporeaddon.unknown.FleshWorm.createAttributes().build());
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {

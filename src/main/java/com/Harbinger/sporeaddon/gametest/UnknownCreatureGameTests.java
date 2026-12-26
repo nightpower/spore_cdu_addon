@@ -6,6 +6,7 @@ import com.Harbinger.sporeaddon.AddonBlocks;
 import com.Harbinger.sporeaddon.AddonEntities;
 import com.Harbinger.sporeaddon.SporeAddon;
 import com.Harbinger.sporeaddon.unknown.FleshChunk;
+import com.Harbinger.sporeaddon.unknown.FleshWorm;
 import com.Harbinger.sporeaddon.unknown.UnknownConfig;
 import com.Harbinger.sporeaddon.unknown.UnknownCreature;
 import com.Harbinger.sporeaddon.unknown.UnknownVictims;
@@ -76,6 +77,14 @@ public class UnknownCreatureGameTests {
         return helper.getLevel().getEntitiesOfClass(type, helper.getBounds().inflate(1), Mob::isAlive);
     }
 
+    private static int risen(GameTestHelper helper) {
+        return around(helper, UnknownCreature.class).size() + around(helper, FleshChunk.class).size() + around(helper, FleshWorm.class).size();
+    }
+
+    private static FleshWorm worm(GameTestHelper helper, BlockPos pos) {
+        return AddonEntities.FLESH_WORM.get().spawn(helper.getLevel(), helper.absolutePos(pos), MobSpawnType.SPAWN_EGG);
+    }
+
     private static void kill(Mob victim, Mob killer) { victim.hurt(victim.damageSources().mobAttack(killer), 1000); }
 
     @GameTest(template = EMPTY)
@@ -88,7 +97,7 @@ public class UnknownCreatureGameTests {
         helper.assertTrue(UnknownVictims.canRise(victim), "a mob of another mod does not rise");
         kill(victim, killer);
         helper.assertTrue(victim.isRemoved(), "the body is still there");
-        helper.assertTrue(around(helper, UnknownCreature.class).size() + around(helper, FleshChunk.class).size() == 1, "nothing rose");
+        helper.assertTrue(risen(helper) == 1, "nothing rose");
         for (UnknownCreature creature : around(helper, UnknownCreature.class)) {
             helper.assertTrue(creature.getScale() > 1.2F, "a big victim left a small creature " + creature.getScale());
             helper.assertTrue(creature.getMaxHealth() == 58, "health is " + creature.getMaxHealth());
@@ -102,8 +111,8 @@ public class UnknownCreatureGameTests {
     public static void othersStayDead(GameTestHelper helper) {
         floor(helper);
         Mob killer = spore(helper, new BlockPos(2, 2, 2));
-        // A vanilla mob is left to Spore
-        kill(helper.spawnWithNoFreeWill(EntityType.SPIDER, CENTER), killer);
+        // Nothing to infect in it
+        kill(helper.spawnWithNoFreeWill(EntityType.SKELETON, CENTER), killer);
         // Killed by somebody else, even with the infection in its blood
         Mob victim = victim(helper);
         victim.addEffect(new MobEffectInstance(Seffects.MYCELIUM, 600));
@@ -113,7 +122,7 @@ public class UnknownCreatureGameTests {
         Mob safe = victim(helper);
         kill(safe, killer);
         helper.assertTrue(!safe.isAlive(), "the victim survived");
-        helper.assertTrue(around(helper, UnknownCreature.class).isEmpty() && around(helper, FleshChunk.class).isEmpty(), "something rose");
+        helper.assertTrue(risen(helper) == 0, "something rose");
         helper.killAllEntities();
         helper.succeed();
     }
@@ -124,7 +133,7 @@ public class UnknownCreatureGameTests {
         Mob victim = victim(helper);
         victim.addEffect(new MobEffectInstance(Seffects.MYCELIUM, 600));
         victim.hurt(victim.damageSources().magic(), 1000);
-        helper.assertTrue(around(helper, UnknownCreature.class).size() + around(helper, FleshChunk.class).size() == 1, "nothing rose");
+        helper.assertTrue(risen(helper) == 1, "nothing rose");
         helper.killAllEntities();
         helper.succeed();
     }
@@ -147,9 +156,9 @@ public class UnknownCreatureGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void chunkGrowsIntoANest(GameTestHelper helper) {
         floor(helper);
-        FleshChunk chunk = (FleshChunk) UnknownVictims.rise(helper.getLevel(), victim(helper), true);
+        FleshChunk chunk = (FleshChunk) UnknownVictims.rise(helper.getLevel(), victim(helper), UnknownVictims.Form.CHUNK);
         helper.assertTrue(chunk != null, "no chunk of flesh");
-        helper.assertTrue(UnknownVictims.rise(helper.getLevel(), victim(helper), true) instanceof UnknownCreature, "two chunks next to each other");
+        helper.assertTrue(UnknownVictims.rise(helper.getLevel(), victim(helper), UnknownVictims.Form.CHUNK) instanceof UnknownCreature, "two chunks next to each other");
         around(helper, UnknownCreature.class).forEach(Mob::discard);
         chunk.setGrowth(0.99F);
         helper.succeedWhen(() -> {
@@ -178,6 +187,62 @@ public class UnknownCreatureGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "did not reach its target");
             helper.killAllEntities();
+        });
+    }
+
+    /** Cows have no infected form in Spore. Every third or so leaves a worm, the rest stay dead. */
+    @GameTest(template = EMPTY)
+    public static void vanillaVictimMayLeaveAWorm(GameTestHelper helper) {
+        floor(helper);
+        Mob killer = spore(helper, new BlockPos(1, 2, 1));
+        int worms = 0;
+        for (int i = 0; i < 60; i++) {
+            Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, CENTER);
+            helper.assertTrue(UnknownVictims.canRise(cow), "Spore converts cows itself");
+            kill(cow, killer);
+            helper.assertTrue(around(helper, UnknownCreature.class).isEmpty() && around(helper, FleshChunk.class).isEmpty(), "a cow became something else than a worm");
+            worms += around(helper, FleshWorm.class).size();
+            around(helper, FleshWorm.class).forEach(Mob::discard);
+        }
+        helper.assertTrue(worms > 5 && worms < 45, worms + " worms from 60 cows");
+        helper.killAllEntities();
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void wormHuntsWithItsTentacle(GameTestHelper helper) {
+        floor(helper);
+        FleshWorm worm = worm(helper, new BlockPos(1, 2, 4));
+        Mob friend = spore(helper, new BlockPos(3, 2, 4));
+        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(6, 2, 4));
+        helper.assertTrue(!FleshWorm.isPrey(friend) && FleshWorm.isPrey(cow), "hunts the wrong mobs");
+        float friendHealth = friend.getHealth();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(cow.getHealth() < cow.getMaxHealth(), "the cow is not hurt");
+            helper.assertTrue(cow.hasEffect(Seffects.MYCELIUM), "the cow is not infected");
+            helper.assertTrue(worm.distanceTo(cow) > 2, "it had to come close, " + worm.distanceTo(cow));
+            helper.assertTrue(friend.getHealth() == friendHealth, "an infected in the way was hurt");
+            helper.killAllEntities();
+        });
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void wallAndSidestepSaveFromTheTentacle(GameTestHelper helper) {
+        floor(helper);
+        FleshWorm worm = worm(helper, new BlockPos(1, 2, 2)), other = worm(helper, new BlockPos(1, 2, 7));
+        worm.setNoAi(true);
+        other.setNoAi(true);
+        Mob hidden = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(5, 2, 2)), quick = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(5, 2, 7));
+        for (int y = 2; y < 5; y++) for (int z = 1; z < 4; z++) helper.setBlock(3, y, z, Blocks.STONE);
+        worm.strike(hidden);
+        other.strike(quick);
+        helper.runAfterDelay(5, () -> quick.setPos(quick.position().add(0, 0, -2)));
+        helper.runAfterDelay(FleshWorm.END + 2, () -> {
+            helper.assertTrue(hidden.getHealth() == hidden.getMaxHealth(), "the tentacle went through a wall");
+            helper.assertTrue(quick.getHealth() == quick.getMaxHealth(), "stepping aside does not help");
+            helper.assertTrue(!worm.isStriking(), "the strike never ends");
+            helper.killAllEntities();
+            helper.succeed();
         });
     }
 }

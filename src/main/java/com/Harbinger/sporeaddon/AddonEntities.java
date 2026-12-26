@@ -50,4 +50,11 @@ public class AddonEntities {
                     .sized(0.9f, 0.8f)
                     .clientTrackingRange(8)
                     .build("flesh_chunk"));
+
+    public static final Supplier<EntityType<com.Harbinger.sporeaddon.unknown.FleshWorm>> FLESH_WORM = ENTITIES.register("flesh_worm",
+            () -> EntityType.Builder.<com.Harbinger.sporeaddon.unknown.FleshWorm>of(com.Harbinger.sporeaddon.unknown.FleshWorm::new, MobCategory.MONSTER)
+                    .sized(0.9f, 0.8f)
+                    .eyeHeight(0.5f)
+                    .clientTrackingRange(8)
+                    .build("flesh_worm"));
 }
