@@ -27,6 +27,9 @@ public class SporeAddon {
         AddonCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         AddonEntities.ENTITIES.register(modEventBus);
         AddonAttachments.ATTACHMENTS.register(modEventBus);
+        com.Harbinger.sporeaddon.industry.defence.DefenceContent.register(modEventBus);
+        com.Harbinger.sporeaddon.industry.reactor.ReactorContent.register(modEventBus);
+        com.Harbinger.sporeaddon.industry.living.LivingContent.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.SERVER, AddonConfig.SPEC);
         modEventBus.addListener(SymbiosisNetwork::register);

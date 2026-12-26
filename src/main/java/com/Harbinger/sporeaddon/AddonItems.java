@@ -118,6 +118,9 @@ public class AddonItems {
     public static final Supplier<Item> PURIFYING_BLOCK = ITEMS.register("purifying_block",
             () -> new BlockItem(AddonBlocks.PURIFYING_BLOCK.get(), new Item.Properties().fireResistant()));
 
+    /** Steel grown with biomass, made on Create's machines. Most machines of the infection era need it. */
+    public static final Supplier<Item> ORGANIC_STEEL = ITEMS.register("organic_steel", () -> new Item(new Item.Properties()));
+
     public static final Supplier<Item> PREDATOR_DNA = ITEMS.register("predator_dna",
             () -> new com.Harbinger.sporeaddon.dna.DnaItem(new Item.Properties(), com.Harbinger.sporeaddon.symbiosis.DnaBranch.PREDATOR));
 

@@ -137,7 +137,16 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 def jei_version = "19.25.0.323"
+// Create and the libraries packed into its jar, to compile against
+configurations {
+    createJar { transitive = false }
+}
+
 dependencies {
+    createJar "maven.modrinth:create:${create_version_id}"
+    compileOnly "maven.modrinth:create:${create_version_id}"
+    compileOnly files({ zipTree(configurations.createJar.singleFile).matching { include 'META-INF/jarjar/*.jar' }.files })
+
     // JEI API for compilation
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
