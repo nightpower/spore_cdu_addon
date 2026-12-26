@@ -10,13 +10,13 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /** Finds free ground around a point, on the same floor where possible. */
-final class SpawnSpots {
+public final class SpawnSpots {
     private static final int TRIES = 24;
 
     private SpawnSpots() {}
 
     @Nullable
-    static Vec3 near(ServerLevel level, EntityType<?> type, Vec3 center, double minRadius, double maxRadius, int height) {
+    public static Vec3 near(ServerLevel level, EntityType<?> type, Vec3 center, double minRadius, double maxRadius, int height) {
         RandomSource random = level.random;
         for (int i = 0; i < TRIES; i++) {
             double angle = random.nextDouble() * Mth.TWO_PI;

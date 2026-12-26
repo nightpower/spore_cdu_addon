@@ -23,5 +23,10 @@ public final class AddonAttachments {
             () -> AttachmentType.builder(() -> com.Harbinger.sporeaddon.devourer.DevourerState.NONE)
                     .serialize(com.Harbinger.sporeaddon.devourer.DevourerState.CODEC).build());
 
+    /** Percent of flesh on a Create machine. */
+    public static final Supplier<AttachmentType<Integer>> OVERGROWTH = ATTACHMENTS.register("overgrowth",
+            () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.intRange(0, 100))
+                    .sync(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
+
     private AddonAttachments() {}
 }

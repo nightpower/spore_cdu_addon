@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "sporeaddon:spine_shaft",
+      "required": false
+    },
+    {
+      "id": "sporeaddon:tendon",
+      "required": false
+    },
+    {
+      "id": "sporeaddon:flesh_engine",
+      "required": false
+    },
+    {
+      "id": "sporeaddon:bioreactor",
+      "required": false
+    },
+    {
+      "id": "sporeaddon:spore_filter",
+      "required": false
+    }
+  ]
+}

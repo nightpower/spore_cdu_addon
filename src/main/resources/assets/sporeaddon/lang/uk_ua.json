@@ -293,5 +293,8 @@
     "item.sporeaddon.flesh_worm_spawn_egg": "Яйце виклику черв'яка плоті",
     "entity.sporeaddon.worm_boss": "Праматір черв'яків",
     "item.sporeaddon.worm_boss_spawn_egg": "Яйце виклику праматері черв'яків",
-    "item.sporeaddon.organic_steel": "Органічна сталь"
+    "item.sporeaddon.organic_steel": "Органічна сталь",
+    "tooltip.sporeaddon.overgrowth": "Заросло плоттю: %s%%",
+    "tooltip.sporeaddon.overgrowth.jammed": "Заклинило плоттю",
+    "tooltip.sporeaddon.overgrowth.clean": "Очистити: сокира, дезінфектор, вентилятор із водою або CDU"
 }

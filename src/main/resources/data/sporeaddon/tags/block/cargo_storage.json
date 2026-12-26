@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#c:chests/wooden",
+    "#c:barrels",
+    {
+      "id": "create:item_vault",
+      "required": false
+    }
+  ]
+}

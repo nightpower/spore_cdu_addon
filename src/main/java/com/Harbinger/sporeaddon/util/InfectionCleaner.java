@@ -4,6 +4,7 @@ import com.Harbinger.Spore.ExtremelySusThings.CustomJsonReader.SporeCduConversio
 import com.Harbinger.Spore.ExtremelySusThings.Utilities;
 import com.Harbinger.Spore.core.SConfig;
 import com.Harbinger.Spore.core.Sblocks;
+import com.Harbinger.sporeaddon.industry.MachineInfection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -35,7 +36,7 @@ public final class InfectionCleaner {
     /** Slow, partial cleaning used by the CDU: every block only has a chance to be cleaned per cycle. */
     public static void cleanGradually(Level level, BlockPos pos, RandomSource random) {
         BlockState state = level.getBlockState(pos);
-        if (state.isAir()) return;
+        if (state.isAir() || MachineInfection.clean(level, pos, 10)) return;
 
         if (state.is(REMOVABLE_FOLIAGE) && random.nextFloat() < 0.2F) {
             level.removeBlock(pos, false);
@@ -65,7 +66,7 @@ public final class InfectionCleaner {
      */
     public static void cleanFully(Level level, BlockPos pos, boolean force) {
         BlockState state = level.getBlockState(pos);
-        if (state.isAir()) return;
+        if (state.isAir() || MachineInfection.clean(level, pos, MachineInfection.JAMMED)) return;
 
         // By tag, so that growths of this addon go as well
         BlockState result = state.is(REMOVABLE_FOLIAGE) ? Blocks.AIR.defaultBlockState() : convert(state);

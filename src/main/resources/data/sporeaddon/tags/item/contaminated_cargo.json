@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#spore:body_parts",
+    "#sporeaddon:biomaterial/common",
+    "#sporeaddon:biomaterial/rare",
+    "#spore:biomass"
+  ]
+}

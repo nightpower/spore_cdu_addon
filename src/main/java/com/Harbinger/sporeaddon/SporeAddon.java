@@ -47,6 +47,9 @@ public class SporeAddon {
         NeoForge.EVENT_BUS.register(InfectionDelay.class);
         NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.protection.Protection.class);
         NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.unknown.UnknownVictims.class);
+        NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.industry.MachineInfection.class);
+        NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.industry.FactoryNoise.class);
+        NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.industry.InfectedCargo.class);
         NeoForge.EVENT_BUS.register(SymbiosisEvents.class);
         NeoForge.EVENT_BUS.addListener(SymbiosisCommand::register);
 

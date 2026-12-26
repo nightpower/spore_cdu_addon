@@ -293,5 +293,8 @@
     "item.sporeaddon.flesh_worm_spawn_egg": "Flesh Worm Spawn Egg",
     "entity.sporeaddon.worm_boss": "Mother of Worms",
     "item.sporeaddon.worm_boss_spawn_egg": "Mother of Worms Spawn Egg",
-    "item.sporeaddon.organic_steel": "Organic Steel"
+    "item.sporeaddon.organic_steel": "Organic Steel",
+    "tooltip.sporeaddon.overgrowth": "Overgrown with flesh: %s%%",
+    "tooltip.sporeaddon.overgrowth.jammed": "Jammed by flesh",
+    "tooltip.sporeaddon.overgrowth.clean": "Clean with an axe, a disinfector, a fan with water or a CDU"
 }

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.Harbinger.sporeaddon.industry.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "KineticBlockEntityMixin",
+    "TorquePropagatorAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
