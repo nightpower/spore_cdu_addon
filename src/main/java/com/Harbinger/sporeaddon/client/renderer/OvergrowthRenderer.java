@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -74,6 +75,7 @@ public final class OvergrowthRenderer {
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        float time = level.getGameTime() % 72000 + event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (KineticBlockEntity machine : OVERGROWN) {
             int amount = MachineInfection.overgrowth(machine);
             BlockPos pos = machine.getBlockPos();
@@ -82,11 +84,25 @@ public final class OvergrowthRenderer {
             pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
             VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURES[amount >= MachineInfection.JAMMED ? 2 : amount >= 50 ? 1 : 0]));
             int light = lightAround(level, pos);
-            double skin = 0.01 + 0.03 * amount / MachineInfection.JAMMED;
-            for (AABB box : machine.getBlockState().getShape(level, pos).toAabbs()) box(pose.last(), buffer, tight(box).inflate(skin), light);
+            float grown = amount / (float) MachineInfection.JAMMED, beat = heartbeat(time, pos, amount);
+            double skin = 0.01 + 0.03 * grown + beat * (0.015 + 0.055 * grown);
+            int shade = (int) (255 * (0.8F + 0.2F * beat));
+            for (AABB box : machine.getBlockState().getShape(level, pos).toAabbs()) box(pose.last(), buffer, tight(box).inflate(skin), light, shade);
             pose.popPose();
         }
         for (ResourceLocation texture : TEXTURES) buffers.endBatch(RenderType.entityCutoutNoCull(texture));
+    }
+
+    /** Two short beats and a pause, from 0 to 1. The wave runs along the machines, and the more flesh, the faster the pulse. */
+    private static float heartbeat(float time, BlockPos pos, int amount) {
+        float period = amount >= MachineInfection.JAMMED ? 20 : amount >= 50 ? 30 : 45;
+        float phase = Mth.positiveModulo((time - 2.5F * (pos.getX() + pos.getY() + pos.getZ())) / period, 1);
+        return Math.max(bump(phase, 0.15F), 0.6F * bump(phase, 0.4F));
+    }
+
+    private static float bump(float phase, float at) {
+        float distance = Math.abs(phase - at) / 0.14F;
+        return distance >= 1 ? 0 : 0.5F + 0.5F * Mth.cos(distance * Mth.PI);
     }
 
     /** Inside a solid block it is always dark, so the light comes from the brightest side. */
@@ -108,22 +124,22 @@ public final class OvergrowthRenderer {
         return (x ? 1 : 0) + (y ? 1 : 0) + (z ? 1 : 0) == 2 ? box.deflate(x ? pixel : 0, y ? pixel : 0, z ? pixel : 0) : box;
     }
 
-    private static void box(PoseStack.Pose pose, VertexConsumer buffer, AABB box, int light) {
+    private static void box(PoseStack.Pose pose, VertexConsumer buffer, AABB box, int light, int shade) {
         float x0 = (float) box.minX, y0 = (float) box.minY, z0 = (float) box.minZ, x1 = (float) box.maxX, y1 = (float) box.maxY, z1 = (float) box.maxZ;
-        quad(pose, buffer, light, Direction.NORTH, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
-        quad(pose, buffer, light, Direction.SOUTH, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1);
-        quad(pose, buffer, light, Direction.WEST, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0);
-        quad(pose, buffer, light, Direction.EAST, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
-        quad(pose, buffer, light, Direction.DOWN, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1);
-        quad(pose, buffer, light, Direction.UP, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
+        quad(pose, buffer, light, shade, Direction.NORTH, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
+        quad(pose, buffer, light, shade, Direction.SOUTH, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1);
+        quad(pose, buffer, light, shade, Direction.WEST, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0);
+        quad(pose, buffer, light, shade, Direction.EAST, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
+        quad(pose, buffer, light, shade, Direction.DOWN, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1);
+        quad(pose, buffer, light, shade, Direction.UP, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
     }
 
-    private static void quad(PoseStack.Pose pose, VertexConsumer buffer, int light, Direction side, float... corners) {
+    private static void quad(PoseStack.Pose pose, VertexConsumer buffer, int light, int shade, Direction side, float... corners) {
         for (int i = 0; i < corners.length; i += 3) {
             float x = corners[i], y = corners[i + 1], z = corners[i + 2];
             // The texture lies on the world, so that flesh goes on from box to box
             float u = side.getAxis() == Direction.Axis.X ? z : x, v = side.getAxis() == Direction.Axis.Y ? z : 1 - y;
-            buffer.addVertex(pose, x, y, z).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+            buffer.addVertex(pose, x, y, z).setColor(shade, shade, shade, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
                     .setNormal(pose, side.getStepX(), side.getStepY(), side.getStepZ());
         }
     }
