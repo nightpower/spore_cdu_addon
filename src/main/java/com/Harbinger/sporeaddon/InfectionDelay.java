@@ -27,7 +27,7 @@ public final class InfectionDelay {
         event.setCanceled(true);
     }
 
-    private static boolean wasPlacedOnPurpose(Mob mob) {
+    public static boolean wasPlacedOnPurpose(Mob mob) {
         MobSpawnType type = mob.getSpawnType();
         return type == MobSpawnType.SPAWN_EGG || type == MobSpawnType.COMMAND || type == MobSpawnType.DISPENSER;
     }

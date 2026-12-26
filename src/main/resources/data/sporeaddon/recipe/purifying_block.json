@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BIB",
+    "RPR",
+    "BIB"
+  ],
+  "key": {
+    "B": {
+      "item": "sporeaddon:reinforced_sterile_block"
+    },
+    "I": {
+      "item": "spore:ice_canister"
+    },
+    "R": {
+      "item": "spore:cryogenic_reagent"
+    },
+    "P": {
+      "item": "sporeaddon:reinforced_compound_plate"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:purifying_block",
+    "count": 4
+  }
+}

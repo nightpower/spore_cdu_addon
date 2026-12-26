@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BSB",
+    "SPS",
+    "BSB"
+  ],
+  "key": {
+    "B": {
+      "item": "sporeaddon:sterile_block"
+    },
+    "S": {
+      "item": "create:sturdy_sheet"
+    },
+    "P": {
+      "item": "spore:compound_plate"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:reinforced_sterile_block",
+    "count": 4
+  }
+}

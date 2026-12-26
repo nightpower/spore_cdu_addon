@@ -93,6 +93,8 @@ public final class AddonConfig {
         BUILDER.pop();
         com.Harbinger.sporeaddon.mutation.MutationConfig.define(BUILDER);
 
+        com.Harbinger.sporeaddon.protection.ProtectionConfig.define(BUILDER);
+
         BUILDER.push("freezing_round");
         SNOW_BURST_RADIUS = BUILDER.comment("Radius of the snow burst in blocks").defineInRange("burstRadius", 4, 1, 8);
         CURE_CHANCE = BUILDER.comment("Chance that an infected mob turns back into what it was. Otherwise it dies")

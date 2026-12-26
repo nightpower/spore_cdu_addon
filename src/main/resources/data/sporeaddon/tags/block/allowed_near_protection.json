@@ -1,0 +1,140 @@
+{
+  "values": [
+    {
+      "id": "spore:cabinet",
+      "required": false
+    },
+    {
+      "id": "spore:cdu",
+      "required": false
+    },
+    {
+      "id": "spore:container",
+      "required": false
+    },
+    {
+      "id": "spore:lab_block",
+      "required": false
+    },
+    {
+      "id": "spore:lab_block1",
+      "required": false
+    },
+    {
+      "id": "spore:lab_block2",
+      "required": false
+    },
+    {
+      "id": "spore:lab_block3",
+      "required": false
+    },
+    {
+      "id": "spore:lab_slab",
+      "required": false
+    },
+    {
+      "id": "spore:lab_slab1",
+      "required": false
+    },
+    {
+      "id": "spore:lab_slab2",
+      "required": false
+    },
+    {
+      "id": "spore:lab_slab3",
+      "required": false
+    },
+    {
+      "id": "spore:lab_stair",
+      "required": false
+    },
+    {
+      "id": "spore:laboratory_bed",
+      "required": false
+    },
+    {
+      "id": "spore:iron_ladder",
+      "required": false
+    },
+    {
+      "id": "spore:halogen_light",
+      "required": false
+    },
+    {
+      "id": "spore:halogen_light_on",
+      "required": false
+    },
+    {
+      "id": "spore:broken_halogen_light",
+      "required": false
+    },
+    {
+      "id": "spore:broken_halogen_light_on",
+      "required": false
+    },
+    {
+      "id": "spore:incubator",
+      "required": false
+    },
+    {
+      "id": "spore:zoaholic",
+      "required": false
+    },
+    {
+      "id": "spore:surgery_table",
+      "required": false
+    },
+    {
+      "id": "spore:reinforced_door",
+      "required": false
+    },
+    {
+      "id": "spore:rusted_reinforced_door",
+      "required": false
+    },
+    {
+      "id": "spore:frozen_reinforced_door",
+      "required": false
+    },
+    {
+      "id": "spore:vent_door",
+      "required": false
+    },
+    {
+      "id": "spore:vent_plate",
+      "required": false
+    },
+    {
+      "id": "spore:rusted_vent_plate",
+      "required": false
+    },
+    {
+      "id": "spore:body_bag",
+      "required": false
+    },
+    {
+      "id": "spore:heart_pie",
+      "required": false
+    },
+    {
+      "id": "spore:skull_soup",
+      "required": false
+    },
+    {
+      "id": "spore:cooked_torso",
+      "required": false
+    },
+    {
+      "id": "spore:frozen_remains",
+      "required": false
+    },
+    {
+      "id": "spore:freeze_burned_biomass",
+      "required": false
+    },
+    {
+      "id": "spore:crusted_bile",
+      "required": false
+    }
+  ]
+}

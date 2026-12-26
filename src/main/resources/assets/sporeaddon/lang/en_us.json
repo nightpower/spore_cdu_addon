@@ -262,5 +262,14 @@
     "jei.sporeaddon.info.cleaver_arm": "Not crafted. Grows in the hand of a symbiote with the Cleaver Arm mutation.",
     "jei.sporeaddon.info.mutagen_catalyst": "Not crafted. Drops from the heart of a Super Nest.",
     "jei.sporeaddon.info.hunger_seed": "Not crafted. Drops from Spore calamities, the Proto Hivemind and the heart of a Super Nest.",
-    "jei.sporeaddon.info.devourer_strain": "Take a Hunger Seed in your hand and use it. It drinks %s of your Absorption DNA and becomes the strain. Then infect a melee weapon with it on a smithing table, leaving the template slot empty."
+    "jei.sporeaddon.info.devourer_strain": "Take a Hunger Seed in your hand and use it. It drinks %s of your Absorption DNA and becomes the strain. Then infect a melee weapon with it on a smithing table, leaving the template slot empty.",
+    "block.sporeaddon.sterile_block": "Sterile Block",
+    "block.sporeaddon.reinforced_sterile_block": "Reinforced Sterile Block",
+    "block.sporeaddon.purifying_block": "Purifying Block",
+    "tooltip.sporeaddon.protective.area": "No infection and no Spore spawns within %s to the sides and %s above",
+    "tooltip.sporeaddon.protective.weak": "Explosions can destroy it",
+    "tooltip.sporeaddon.protective.unbreakable": "Withstands explosions and mobs. Only a diamond pickaxe or better removes it",
+    "tooltip.sporeaddon.protective.purifying": "Spore mobs that stand on it die",
+    "death.attack.sporeaddon.purified": "%1$s was purified",
+    "jei.sporeaddon.info.protective": "Keeps the infection away from itself and from everything on and around it: blocks and chests are not infected, nothing grows, Spore mobs do not appear. The better the block, the larger the area. Spore mobs can still walk in from outside."
 }

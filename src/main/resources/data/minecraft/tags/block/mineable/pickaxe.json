@@ -3,6 +3,9 @@
   "values": [
     "sporeaddon:modular_cdu",
     "sporeaddon:spore_radar",
-    "sporeaddon:dna_extractor"
+    "sporeaddon:dna_extractor",
+    "sporeaddon:sterile_block",
+    "sporeaddon:reinforced_sterile_block",
+    "sporeaddon:purifying_block"
   ]
 }

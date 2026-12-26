@@ -58,6 +58,9 @@ public class SporeJeiPlugin implements IModPlugin {
         info(registration, AddonItems.DNA_EXTRACTOR.get(), "dna_extractor");
         info(registration, AddonItems.MODULAR_CDU.get(), "modular_cdu");
         info(registration, AddonItems.SPORE_RADAR.get(), "spore_radar");
+        for (var block : List.of(AddonItems.STERILE_BLOCK, AddonItems.REINFORCED_STERILE_BLOCK, AddonItems.PURIFYING_BLOCK)) {
+            info(registration, block.get(), "protective");
+        }
         info(registration, AddonItems.BIO_SLAG.get(), "bio_slag");
         info(registration, AddonItems.CLEAVER_ARM.get(), "cleaver_arm");
         info(registration, AddonItems.MUTAGEN_CATALYST.get(), "mutagen_catalyst");

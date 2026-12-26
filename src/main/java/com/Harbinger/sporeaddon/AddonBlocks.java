@@ -1,5 +1,6 @@
 package com.Harbinger.sporeaddon;
 
+import com.Harbinger.sporeaddon.protection.ProtectiveBlock;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -23,4 +24,13 @@ public class AddonBlocks {
     public static final Supplier<Block> FUNGAL_SPROUT = BLOCKS.register("fungal_sprout",
             () -> new com.Harbinger.sporeaddon.dna.FungalSproutBlock(BlockBehaviour.Properties.of().instabreak().noCollission().noOcclusion()
                     .sound(net.minecraft.world.level.block.SoundType.FUNGUS).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
+    public static final Supplier<Block> STERILE_BLOCK = BLOCKS.register("sterile_block",
+            () -> new ProtectiveBlock(ProtectiveBlock.Tier.STERILE));
+
+    public static final Supplier<Block> REINFORCED_STERILE_BLOCK = BLOCKS.register("reinforced_sterile_block",
+            () -> new ProtectiveBlock(ProtectiveBlock.Tier.REINFORCED));
+
+    public static final Supplier<Block> PURIFYING_BLOCK = BLOCKS.register("purifying_block",
+            () -> new ProtectiveBlock(ProtectiveBlock.Tier.PURIFYING));
 }

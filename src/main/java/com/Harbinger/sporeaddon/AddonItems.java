@@ -109,6 +109,15 @@ public class AddonItems {
     public static final Supplier<Item> DNA_EXTRACTOR = ITEMS.register("dna_extractor",
             () -> new BlockItem(AddonBlocks.DNA_EXTRACTOR.get(), new Item.Properties()));
 
+    public static final Supplier<Item> STERILE_BLOCK = ITEMS.register("sterile_block",
+            () -> new BlockItem(AddonBlocks.STERILE_BLOCK.get(), new Item.Properties()));
+
+    public static final Supplier<Item> REINFORCED_STERILE_BLOCK = ITEMS.register("reinforced_sterile_block",
+            () -> new BlockItem(AddonBlocks.REINFORCED_STERILE_BLOCK.get(), new Item.Properties()));
+
+    public static final Supplier<Item> PURIFYING_BLOCK = ITEMS.register("purifying_block",
+            () -> new BlockItem(AddonBlocks.PURIFYING_BLOCK.get(), new Item.Properties().fireResistant()));
+
     public static final Supplier<Item> PREDATOR_DNA = ITEMS.register("predator_dna",
             () -> new com.Harbinger.sporeaddon.dna.DnaItem(new Item.Properties(), com.Harbinger.sporeaddon.symbiosis.DnaBranch.PREDATOR));
 

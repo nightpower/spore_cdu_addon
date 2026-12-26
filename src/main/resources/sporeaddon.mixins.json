@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EnchantmentHelperMixin",
+    "FallingBlockEntityMixin",
+    "LevelMixin",
     "LivingEntityMixin",
     "PlayerMixin"
   ],

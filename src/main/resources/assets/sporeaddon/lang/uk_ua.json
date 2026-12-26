@@ -262,5 +262,14 @@
     "jei.sporeaddon.info.cleaver_arm": "Не крафтиться. Виростає в руці симбіонта з мутацією «Рука-Тесак».",
     "jei.sporeaddon.info.mutagen_catalyst": "Не крафтиться. Випадає із серця Супер-Гнізда.",
     "jei.sporeaddon.info.hunger_seed": "Не крафтиться. Випадає з каламіті Spore, Proto Hivemind і серця Супер-Гнізда.",
-    "jei.sporeaddon.info.devourer_strain": "Візьміть Зародок голоду в руку й використайте. Він вип'є %s вашої ДНК Поглинання і стане штамом. Потім заразіть ним холодну зброю в ковальському столі, лишивши місце для шаблону порожнім."
+    "jei.sporeaddon.info.devourer_strain": "Візьміть Зародок голоду в руку й використайте. Він вип'є %s вашої ДНК Поглинання і стане штамом. Потім заразіть ним холодну зброю в ковальському столі, лишивши місце для шаблону порожнім.",
+    "block.sporeaddon.sterile_block": "Стерильний блок",
+    "block.sporeaddon.reinforced_sterile_block": "Посилений стерильний блок",
+    "block.sporeaddon.purifying_block": "Очищувальний блок",
+    "tooltip.sporeaddon.protective.area": "Без зараження і спавну Spore: %s убік і %s вгору",
+    "tooltip.sporeaddon.protective.weak": "Вибух може його зруйнувати",
+    "tooltip.sporeaddon.protective.unbreakable": "Витримує вибухи й мобів. Знімається лише алмазною киркою або кращою",
+    "tooltip.sporeaddon.protective.purifying": "Моби Spore, що стоять на ньому, гинуть",
+    "death.attack.sporeaddon.purified": "%1$s: очищено",
+    "jei.sporeaddon.info.protective": "Захищає від зараження себе й усе на собі та довкола: блоки й сундуки не заражаються, нічого не росте, моби Spore не з'являються. Що кращий блок, то більша область. Зайти ззовні моби Spore однаково можуть."
 }
