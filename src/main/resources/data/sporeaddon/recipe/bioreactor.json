@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OTO",
+    "CAC",
+    "OIO"
+  ],
+  "key": {
+    "O": {
+      "item": "sporeaddon:organic_steel"
+    },
+    "T": {
+      "item": "create:fluid_tank"
+    },
+    "C": {
+      "item": "create:cogwheel"
+    },
+    "A": {
+      "item": "create:andesite_casing"
+    },
+    "I": {
+      "item": "spore:innards"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:bioreactor",
+    "count": 1
+  }
+}

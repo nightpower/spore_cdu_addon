@@ -1,0 +1,73 @@
+{
+  "variants": {
+    "facing=north,mood=fed": {
+      "model": "sporeaddon:block/flesh_engine_fed"
+    },
+    "facing=north,mood=hungry": {
+      "model": "sporeaddon:block/flesh_engine_hungry"
+    },
+    "facing=north,mood=dormant": {
+      "model": "sporeaddon:block/flesh_engine_dormant"
+    },
+    "facing=east,mood=fed": {
+      "model": "sporeaddon:block/flesh_engine_fed",
+      "y": 90
+    },
+    "facing=east,mood=hungry": {
+      "model": "sporeaddon:block/flesh_engine_hungry",
+      "y": 90
+    },
+    "facing=east,mood=dormant": {
+      "model": "sporeaddon:block/flesh_engine_dormant",
+      "y": 90
+    },
+    "facing=south,mood=fed": {
+      "model": "sporeaddon:block/flesh_engine_fed",
+      "y": 180
+    },
+    "facing=south,mood=hungry": {
+      "model": "sporeaddon:block/flesh_engine_hungry",
+      "y": 180
+    },
+    "facing=south,mood=dormant": {
+      "model": "sporeaddon:block/flesh_engine_dormant",
+      "y": 180
+    },
+    "facing=west,mood=fed": {
+      "model": "sporeaddon:block/flesh_engine_fed",
+      "y": 270
+    },
+    "facing=west,mood=hungry": {
+      "model": "sporeaddon:block/flesh_engine_hungry",
+      "y": 270
+    },
+    "facing=west,mood=dormant": {
+      "model": "sporeaddon:block/flesh_engine_dormant",
+      "y": 270
+    },
+    "facing=up,mood=fed": {
+      "model": "sporeaddon:block/flesh_engine_fed",
+      "x": 270
+    },
+    "facing=up,mood=hungry": {
+      "model": "sporeaddon:block/flesh_engine_hungry",
+      "x": 270
+    },
+    "facing=up,mood=dormant": {
+      "model": "sporeaddon:block/flesh_engine_dormant",
+      "x": 270
+    },
+    "facing=down,mood=fed": {
+      "model": "sporeaddon:block/flesh_engine_fed",
+      "x": 90
+    },
+    "facing=down,mood=hungry": {
+      "model": "sporeaddon:block/flesh_engine_hungry",
+      "x": 90
+    },
+    "facing=down,mood=dormant": {
+      "model": "sporeaddon:block/flesh_engine_dormant",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FTF",
+    "OHO",
+    "FSF"
+  ],
+  "key": {
+    "O": {
+      "item": "sporeaddon:organic_steel"
+    },
+    "F": {
+      "item": "spore:mutated_fiber"
+    },
+    "T": {
+      "item": "spore:tendons"
+    },
+    "H": {
+      "item": "spore:mutated_heart"
+    },
+    "S": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:flesh_engine",
+    "count": 1
+  }
+}
