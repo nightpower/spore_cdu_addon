@@ -1,13 +1,15 @@
 package com.Harbinger.sporeaddon.unknown;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec.BooleanValue;
 import net.neoforged.neoforge.common.ModConfigSpec.DoubleValue;
 import net.neoforged.neoforge.common.ModConfigSpec.IntValue;
 
 /** Numbers of what rises from victims that Spore has no infected form for, part of the server config. */
 public final class UnknownConfig {
     public static DoubleValue MUTATE_CHANCE, CHUNK_CHANCE, CROWD_CHANCE, CROWD_BONUS, CROWD_MAX_CHANCE, CROWD_RADIUS, WORM_CHANCE, VANILLA_WORM_CHANCE, WORM_REACH;
-    public static IntValue CROWD_SIZE, MUTANT_LIMIT, CHUNK_GROWTH_SECONDS, CHUNK_SPACING, WORM_COOLDOWN;
+    public static IntValue CROWD_SIZE, MUTANT_LIMIT, CHUNK_GROWTH_SECONDS, CHUNK_SPACING, WORM_COOLDOWN, WORM_KILLS, WORM_BURROW_COOLDOWN, BOSS_BROOD;
+    public static BooleanValue WORM_EATS_BLOCKS, WORM_BURROWS, WORM_BOSS;
 
     private UnknownConfig() {}
 
@@ -31,6 +33,14 @@ public final class UnknownConfig {
                 .defineInRange("vanillaWormChance", 0.35, 0, 1);
         WORM_REACH = builder.comment("Length of the worm's tentacle in blocks").defineInRange("wormReach", 7.0, 2, 16);
         WORM_COOLDOWN = builder.comment("Ticks between two strikes, the strike itself not counted").defineInRange("wormCooldownTicks", 25, 0, 1200);
+        WORM_KILLS = builder.comment("Kills a worm needs for each stage. It has four stages, after them it becomes the Mother of Worms")
+                .defineInRange("wormKillsPerStage", 5, 1, 10000);
+        WORM_BOSS = builder.comment("Whether worms may grow into the boss. There is never more than one within 128 blocks").define("wormBecomesBoss", true);
+        BOSS_BROOD = builder.comment("The boss brings young worms along until there are this many around it").defineInRange("bossBrood", 4, 0, 50);
+        WORM_EATS_BLOCKS = builder.comment("Worms eat blocks in their way, harder ones with every stage. Never chests, machines and what protective blocks cover. Needs the mobGriefing game rule")
+                .define("wormEatsBlocks", true);
+        WORM_BURROWS = builder.comment("Worms crawl to their prey under the ground").define("wormBurrows", true);
+        WORM_BURROW_COOLDOWN = builder.comment("Ticks before a worm can dig in again").defineInRange("wormBurrowCooldownTicks", 200, 0, 72000);
         builder.pop();
     }
 }

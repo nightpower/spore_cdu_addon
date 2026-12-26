@@ -10,12 +10,14 @@ import com.Harbinger.sporeaddon.unknown.FleshWorm;
 import com.Harbinger.sporeaddon.unknown.UnknownConfig;
 import com.Harbinger.sporeaddon.unknown.UnknownCreature;
 import com.Harbinger.sporeaddon.unknown.UnknownVictims;
+import com.Harbinger.sporeaddon.unknown.WormBoss;
 import com.Harbinger.sporeaddon.util.SporeMobs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -25,6 +27,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -243,6 +246,114 @@ public class UnknownCreatureGameTests {
             helper.assertTrue(!worm.isStriking(), "the strike never ends");
             helper.killAllEntities();
             helper.succeed();
+        });
+    }
+
+    /** Five meals for a stage, four stages, then the boss. One boss is enough for the area. */
+    @GameTest(template = EMPTY, batch = "worm_evolution", timeoutTicks = 100)
+    public static void wormGrowsIntoTheBoss(GameTestHelper helper) {
+        floor(helper);
+        FleshWorm worm = worm(helper, CENTER);
+        worm.setNoAi(true);
+        int kills = UnknownConfig.WORM_KILLS.get();
+        for (int stage = 1; stage < FleshWorm.STAGES - 1; stage++) {
+            float width = worm.getBbWidth(), health = worm.getMaxHealth();
+            for (int i = 0; i < kills; i++) {
+                helper.assertTrue(worm.stage() == stage, "stage " + worm.stage() + " after " + i + " kills, expected " + stage);
+                kill(helper.spawnWithNoFreeWill(EntityType.SKELETON, new BlockPos(1, 2, 1)), worm);
+            }
+            helper.assertTrue(worm.stage() == stage + 1, "did not grow after " + kills + " kills");
+            helper.assertTrue(worm.getMaxHealth() > health && worm.getBbWidth() > width, "not bigger at stage " + worm.stage());
+        }
+        // Its stage survives saving
+        FleshWorm copy = AddonEntities.FLESH_WORM.get().create(helper.getLevel());
+        copy.load(worm.saveWithoutId(new CompoundTag()));
+        helper.assertTrue(copy.stage() == worm.stage() && copy.getMaxHealth() == worm.getMaxHealth(), "a loaded worm is of stage " + copy.stage());
+
+        for (int i = 0; i < kills; i++) worm.feed();
+        helper.assertTrue(worm.isRemoved() && around(helper, WormBoss.class).size() == 1, "no boss");
+        WormBoss boss = around(helper, WormBoss.class).get(0);
+        helper.assertTrue(SporeMobs.isSpore(boss) && SporeMobs.isBoss(boss) && boss.getMaxHealth() >= 500, "the boss is not a boss");
+        float health = boss.getHealth();
+        boss.getParts()[2].hurt(helper.getLevel().damageSources().magic(), 10);
+        helper.assertTrue(boss.getHealth() < health, "its body cannot be hit");
+
+        FleshWorm second = worm(helper, CENTER);
+        for (int i = 0; i < kills * 6; i++) second.feed();
+        helper.assertTrue(!second.isRemoved() && second.stage() == FleshWorm.STAGES - 1 && around(helper, WormBoss.class).size() == 1, "a second boss");
+        helper.killAllEntities();
+        helper.succeed();
+    }
+
+    /** Between the worm and its prey is a bedrock wall up to the ceiling. The only way is below. */
+    @GameTest(template = EMPTY, timeoutTicks = 500)
+    public static void wormDigsUnderAWall(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) for (int y = 1; y < 7; y++) for (int z = 0; z < 9; z++) {
+            boolean wall = x == 0 || x == 8 || z == 0 || z == 8 || y == 6 || x == 4 && y > 1;
+            helper.setBlock(x, y, z, wall ? Blocks.BEDROCK : y == 1 ? Blocks.DIRT : Blocks.AIR);
+        }
+        FleshWorm worm = worm(helper, new BlockPos(2, 2, 4));
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 2, 4));
+        boolean[] seen = new boolean[1];
+        helper.onEachTick(() -> {
+            if (worm.isAlive() && !worm.isBurrowing() && !seen[0]) worm.setTarget(pig);
+            if (!worm.isHidden() || seen[0]) return;
+            seen[0] = true;
+            float health = worm.getHealth();
+            worm.hurt(helper.getLevel().damageSources().magic(), 5);
+            helper.assertTrue(worm.getHealth() == health, "can be hit under the ground");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0], "never went under the ground");
+            helper.assertTrue(!worm.isBurrowing(), "still under the ground");
+            helper.assertTrue(worm.getX() > helper.absolutePos(new BlockPos(4, 2, 4)).getX() + 1, "came out on the wrong side");
+            helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "the pig is not hurt");
+            helper.assertBlockPresent(Blocks.BEDROCK, 4, 2, 4);
+            helper.killAllEntities();
+        });
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void wormEatsHarderBlocksWithEveryStage(GameTestHelper helper) {
+        floor(helper);
+        FleshWorm worm = worm(helper, new BlockPos(1, 2, 1));
+        worm.setNoAi(true);
+        BlockPos probe = new BlockPos(6, 2, 6);
+        Block[] food = {Blocks.DIRT, Blocks.STONE, Blocks.DEEPSLATE, Blocks.IRON_BLOCK};
+        for (int stage = 1; stage <= food.length; stage++) {
+            for (int i = 0; i < food.length; i++) {
+                helper.setBlock(probe, food[i]);
+                helper.assertTrue(worm.canEat(helper.getLevel(), helper.absolutePos(probe)) == i < stage, food[i] + " at stage " + stage);
+            }
+            for (Block block : List.of(Blocks.BEDROCK, Blocks.OBSIDIAN, Blocks.CHEST)) {
+                helper.setBlock(probe, block);
+                helper.assertTrue(!worm.canEat(helper.getLevel(), helper.absolutePos(probe)), "eats " + block);
+            }
+            if (stage < food.length) for (int i = 0; i < UnknownConfig.WORM_KILLS.get(); i++) worm.feed();
+        }
+        helper.setBlock(probe, Blocks.DIRT);
+        helper.setBlock(probe.east(), AddonBlocks.STERILE_BLOCK.get());
+        helper.assertTrue(!worm.canEat(helper.getLevel(), helper.absolutePos(probe)), "eats next to a protective block");
+        helper.setBlock(probe.east(), Blocks.AIR);
+        helper.killAllEntities();
+        helper.succeed();
+    }
+
+    /** A plank box around the prey, no digging in from the bedrock floor. */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    public static void wormBreaksIntoAHouse(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) helper.setBlock(x, 1, z, Blocks.BEDROCK);
+        for (int x = 5; x < 9; x++) for (int y = 2; y < 6; y++) for (int z = 2; z < 7; z++) {
+            boolean inside = x > 5 && x < 8 && y < 5 && z > 2 && z < 6;
+            if (!inside) helper.setBlock(x, y, z, Blocks.OAK_PLANKS);
+        }
+        FleshWorm worm = worm(helper, new BlockPos(2, 2, 4));
+        for (int i = 0; i < UnknownConfig.WORM_KILLS.get(); i++) worm.feed();
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 2, 4));
+        helper.onEachTick(() -> { if (pig.isAlive()) worm.setTarget(pig); });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "the pig is safe behind planks");
+            helper.killAllEntities();
         });
     }
 }

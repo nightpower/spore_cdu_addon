@@ -290,5 +290,7 @@
     "item.sporeaddon.unknown_creature_spawn_egg": "Яйце виклику невідомої істоти",
     "item.sporeaddon.flesh_chunk_spawn_egg": "Яйце виклику шматка плоті",
     "entity.sporeaddon.flesh_worm": "Черв'як плоті",
-    "item.sporeaddon.flesh_worm_spawn_egg": "Яйце виклику черв'яка плоті"
+    "item.sporeaddon.flesh_worm_spawn_egg": "Яйце виклику черв'яка плоті",
+    "entity.sporeaddon.worm_boss": "Праматір черв'яків",
+    "item.sporeaddon.worm_boss_spawn_egg": "Яйце виклику праматері черв'яків"
 }

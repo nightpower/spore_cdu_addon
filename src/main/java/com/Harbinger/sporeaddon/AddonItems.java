@@ -167,4 +167,7 @@ public class AddonItems {
 
     public static final Supplier<Item> FLESH_WORM_SPAWN_EGG = ITEMS.register("flesh_worm_spawn_egg",
             () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(AddonEntities.FLESH_WORM, 0xC79F88, 0x7A211C, new Item.Properties()));
+
+    public static final Supplier<Item> WORM_BOSS_SPAWN_EGG = ITEMS.register("worm_boss_spawn_egg",
+            () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(AddonEntities.WORM_BOSS, 0x2A2020, 0xA32A20, new Item.Properties()));
 }

@@ -18,14 +18,14 @@ public final class BlockRules {
     private BlockRules() {}
 
     /** Unbreakable blocks, blocks harder than the limit, tagged blocks and anything outside the world stay. */
-    static boolean isBreakable(ServerLevel level, BlockPos pos, BlockState state, double maxHardness) {
+    public static boolean isBreakable(ServerLevel level, BlockPos pos, BlockState state, double maxHardness) {
         float hardness = state.getDestroySpeed(level, pos);
         return hardness >= 0 && hardness <= maxHardness && !state.is(PROTECTED)
                 && !level.isOutsideBuildHeight(pos) && level.getWorldBorder().isWithinBounds(pos);
     }
 
     /** Chests, machines and everything else that stores data. */
-    static boolean hasData(ServerLevel level, BlockPos pos, BlockState state) {
+    public static boolean hasData(ServerLevel level, BlockPos pos, BlockState state) {
         return state.hasBlockEntity() || level.getBlockEntity(pos) != null;
     }
 }

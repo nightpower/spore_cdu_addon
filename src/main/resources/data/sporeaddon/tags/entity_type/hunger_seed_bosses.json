@@ -40,6 +40,7 @@
       "id": "spore:proto",
       "required": false
     },
-    "sporeaddon:super_nest_heart"
+    "sporeaddon:super_nest_heart",
+    "sporeaddon:worm_boss"
   ]
 }

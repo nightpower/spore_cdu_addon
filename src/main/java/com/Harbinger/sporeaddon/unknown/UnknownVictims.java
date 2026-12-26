@@ -64,6 +64,7 @@ public final class UnknownVictims {
     /** After Spore, which removes a victim that it converts itself, and after mods that save a mob from death. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
+        feedWorm(event);
         if (!(event.getEntity() instanceof Mob victim) || victim.isRemoved() || !(victim.level() instanceof ServerLevel level)) return;
         Entity killer = event.getSource().getEntity();
         // Without a killer it is the infection in its blood that finished it
@@ -71,6 +72,14 @@ public final class UnknownVictims {
         if (!infected || !canRise(victim) || level.random.nextDouble() >= UnknownConfig.MUTATE_CHANCE.get()) return;
         Form form = pickForm(level, victim);
         if (form != null) rise(level, victim, form);
+    }
+
+    /** Also when Spore converted the victim, or when it died later of the infection from a bite. */
+    private static void feedWorm(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide || !FleshWorm.isPrey(victim)) return;
+        Entity killer = event.getSource().getEntity() != null ? event.getSource().getEntity() : victim.getKillCredit();
+        if (killer instanceof FleshWorm worm) worm.feed();
     }
 
     /** Null when the victim stays dead. */

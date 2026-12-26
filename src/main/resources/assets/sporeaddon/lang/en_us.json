@@ -290,5 +290,7 @@
     "item.sporeaddon.unknown_creature_spawn_egg": "Unknown Creature Spawn Egg",
     "item.sporeaddon.flesh_chunk_spawn_egg": "Chunk of Flesh Spawn Egg",
     "entity.sporeaddon.flesh_worm": "Flesh Worm",
-    "item.sporeaddon.flesh_worm_spawn_egg": "Flesh Worm Spawn Egg"
+    "item.sporeaddon.flesh_worm_spawn_egg": "Flesh Worm Spawn Egg",
+    "entity.sporeaddon.worm_boss": "Mother of Worms",
+    "item.sporeaddon.worm_boss_spawn_egg": "Mother of Worms Spawn Egg"
 }

@@ -5,6 +5,7 @@ import com.Harbinger.sporeaddon.SporeAddon;
 import com.Harbinger.sporeaddon.unknown.FleshChunk;
 import com.Harbinger.sporeaddon.unknown.FleshWorm;
 import com.Harbinger.sporeaddon.unknown.UnknownCreature;
+import com.Harbinger.sporeaddon.unknown.WormBoss;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -45,13 +46,15 @@ public final class UnknownRenderers {
     private static final ModelLayerLocation CHUNK_LAYER = new ModelLayerLocation(id("flesh_chunk"), "main");
 
     private static final ModelLayerLocation WORM_LAYER = new ModelLayerLocation(id("flesh_worm"), "main");
+    private static final ModelLayerLocation BOSS_LAYER = new ModelLayerLocation(id("worm_boss"), "main");
     private static final ModelLayerLocation TENTACLE_LAYER = new ModelLayerLocation(id("flesh_worm"), "tentacle");
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AddonEntities.UNKNOWN_CREATURE.get(), CreatureRenderer::new);
         event.registerEntityRenderer(AddonEntities.FLESH_CHUNK.get(), ChunkRenderer::new);
-        event.registerEntityRenderer(AddonEntities.FLESH_WORM.get(), WormRenderer::new);
+        event.registerEntityRenderer(AddonEntities.FLESH_WORM.get(), context -> new WormRenderer(context, WORM_LAYER, 1));
+        event.registerEntityRenderer(AddonEntities.WORM_BOSS.get(), context -> new WormRenderer(context, BOSS_LAYER, WormBoss.SIZE / 2));
     }
 
     @SubscribeEvent
@@ -62,6 +65,7 @@ public final class UnknownRenderers {
         }
         event.registerLayerDefinition(CHUNK_LAYER, FleshShapes::chunk);
         event.registerLayerDefinition(WORM_LAYER, FleshShapes::worm);
+        event.registerLayerDefinition(BOSS_LAYER, FleshShapes::boss);
         event.registerLayerDefinition(TENTACLE_LAYER, FleshShapes::tentacle);
     }
 
@@ -108,9 +112,15 @@ public final class UnknownRenderers {
         private static final float LINK = 4 / 16F;
         private static final int LINKS = 24;
         private final ModelPart link, tip;
+        private final float modelScale;
 
-        WormRenderer(EntityRendererProvider.Context context) {
-            super(context, new WormModel(context.bakeLayer(WORM_LAYER)), 0.6F);
+        WormRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, float modelScale) {
+            super(context, new WormModel(context.bakeLayer(layer)), 0.6F * modelScale);
+            this.modelScale = modelScale;
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() { return EYES; }
+            });
             ModelPart tentacle = context.bakeLayer(TENTACLE_LAYER);
             link = tentacle.getChild("link");
             tip = tentacle.getChild("tip");
@@ -118,20 +128,43 @@ public final class UnknownRenderers {
 
         @Override
         public void render(FleshWorm worm, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+            if (worm.isHidden()) return;
             super.render(worm, yaw, partialTick, pose, buffers, light);
             float out = FleshWorm.reachOut(worm.strikeTime(partialTick));
             if (out <= 0) return;
-            Vec3 from = worm.throat(Mth.rotLerp(partialTick, worm.yBodyRotO, worm.yBodyRot)), way = worm.aim().subtract(from);
+            Vec3 from = worm.throat(Mth.rotLerp(partialTick, worm.yBodyRotO, worm.yBodyRot));
             VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
             float age = worm.tickCount + partialTick;
+            for (Vec3 aim : worm.aims()) drawTentacle(worm, from, aim.subtract(from), out, age, pose, buffer, light);
+        }
+
+        @Override
+        protected void scale(FleshWorm worm, PoseStack pose, float partialTick) { pose.scale(modelScale, modelScale, modelScale); }
+
+        @Override
+        protected float getShadowRadius(FleshWorm worm) { return worm.isHidden() ? 0 : super.getShadowRadius(worm); }
+
+        /** Goes into the ground head first and comes out of it head first. */
+        @Override
+        protected void setupRotations(FleshWorm worm, PoseStack pose, float bob, float bodyYaw, float partialTick, float scale) {
+            super.setupRotations(worm, pose, bob, bodyYaw, partialTick, scale);
+            float sunk = worm.sunk(partialTick);
+            if (sunk <= 0) return;
+            // Already inside the scale of the entity
+            float depth = worm.size() / worm.getScale() * (worm.isDiggingIn() ? 3 : 1.6F);
+            pose.translate(0, -depth * sunk, 0);
+            pose.mulPose(Axis.XP.rotationDegrees((worm.isDiggingIn() ? -65 : 80) * Mth.sqrt(sunk)));
+        }
+
+        private void drawTentacle(FleshWorm worm, Vec3 from, Vec3 way, float out, float age, PoseStack pose, VertexConsumer buffer, int light) {
             Vec3 side = way.cross(new Vec3(0, 1, 0)).normalize();
             Vec3 at = from;
             for (int i = 1; i <= LINKS; i++) {
                 Vec3 next = point(from, way, side, out, (float) i / LINKS, age);
                 boolean last = i == LINKS;
-                float thickness = worm.getScale() * (0.5F + 1.1F * (1 - (float) i / LINKS));
+                float thickness = worm.size() * (0.5F + 1.1F * (1 - (float) i / LINKS));
                 drawAlong(link, at, next, thickness, (float) at.distanceTo(next) / LINK * 1.1F, pose, buffer, light);
-                if (last) drawAlong(tip, next, next.add(next.subtract(at)), worm.getScale() * 0.8F, worm.getScale() * 0.8F, pose, buffer, light);
+                if (last) drawAlong(tip, next, next.add(next.subtract(at)), worm.size() * 0.8F, worm.size() * 0.8F, pose, buffer, light);
                 at = next;
             }
         }
@@ -169,7 +202,7 @@ public final class UnknownRenderers {
                 part = part.getChild("segment" + segments.size());
                 segments.add(part);
             }
-            for (int i = 0; i < 4; i++) jaws.add(segments.get(0).getChild("side" + i).getChild("jaw"));
+            while (segments.get(0).hasChild("side" + jaws.size())) jaws.add(segments.get(0).getChild("side" + jaws.size()).getChild("jaw"));
         }
 
         @Override

@@ -40,6 +40,13 @@ final class FleshShapes {
         return LayerDefinition.create(mesh, TEXTURE, TEXTURE);
     }
 
+    /** Twice as detailed as the ordinary worm. */
+    static LayerDefinition boss() {
+        MeshDefinition mesh = new MeshDefinition();
+        new FleshShapes(33).boss(mesh.getRoot());
+        return LayerDefinition.create(mesh, TEXTURE, TEXTURE);
+    }
+
     /** One link of the tentacle, 4 long, and its clawed tip. Both start at the origin and point to +z. */
     static LayerDefinition tentacle() {
         MeshDefinition mesh = new MeshDefinition();
@@ -162,6 +169,61 @@ final class FleshShapes {
             for (int tooth = 0; tooth < 2; tooth++) cube(jaw, BONE, -1.7F + tooth * 2.3F, 0.7F, -3.5F, 1, 2, 1);
             side.addOrReplaceChild("jaw", jaw, PartPose.offset(0, -4, 0));
         }
+    }
+
+    private void boss(PartDefinition root) {
+        int[] sizes = {18, 20, 20, 19, 18, 17, 16, 14, 11, 8, 5};
+        int[] kinds = {3, 0, 3, 4, 3, 0, 3, 4, 3, 0, 3};
+        PartDefinition parent = root;
+        for (int i = 0; i < sizes.length; i++) {
+            int size = sizes[i];
+            CubeListBuilder segment = cube(CubeListBuilder.create(), kinds[i], -size / 2F, -size / 2F, 0, size, size - 1, 12);
+            float drop = i == 0 ? GROUND - 14 : i == 1 ? 4 : (sizes[i - 1] - size) / 2F;
+            PartDefinition next = parent.addOrReplaceChild("segment" + i, segment, PartPose.offset(0, drop, i == 0 ? -14 : 11));
+            float top = -size / 2F;
+            if (i > 0 && i < sizes.length - 1) {
+                // A crest of bones, plates of dead hide and open flesh between them
+                for (int j = 0; j < 3; j++) {
+                    int length = Math.max(4, size / 2 + (j == 1 ? 3 : -2));
+                    next.addOrReplaceChild("spike" + j, cube(CubeListBuilder.create(), BONE, -1, -length, -1, 2, length, 2),
+                            PartPose.offsetAndRotation((j - 1) * size * 0.32F, top + 1, 6 + between(-2, 2), between(-0.9, -0.5), 0, (j - 1) * 0.5F));
+                }
+                next.addOrReplaceChild("plate", lump(i % 2 == 0 ? 0 : 3, size - 4, 4, 9), PartPose.offsetAndRotation(0, top, 6, between(-0.15, 0.05), between(-0.1, 0.1), 0));
+                for (int side = -1; side <= 1; side += 2) {
+                    next.addOrReplaceChild(side < 0 ? "soreLeft" : "soreRight", lump(whole(0, 1) * 4, 4, whole(5, 8), whole(5, 8)),
+                            PartPose.offsetAndRotation(side * size / 2F, between(-3, 2), 6, between(-0.4, 0.4), 0, between(-0.3, 0.3)));
+                    PartDefinition claw = next.addOrReplaceChild(side < 0 ? "clawLeft" : "clawRight", cube(CubeListBuilder.create(), 3, -1.5F, 0, -1.5F, 3, 7, 3),
+                            PartPose.offsetAndRotation(side * (size / 2F - 1), size / 2F - 6, 5, -0.3F, 0, -side * 1.0F));
+                    claw.addOrReplaceChild("tip", cube(CubeListBuilder.create(), BONE, -1, 0, -1, 2, 7, 2), PartPose.offsetAndRotation(0, 6, 0, 0, 0, side * 0.8F));
+                }
+            }
+            parent = next;
+        }
+        PartDefinition head = root.getChild("segment0");
+        head.addOrReplaceChild("throat", CubeListBuilder.create().texOffs(PATCH_WIDTH + 2, DETAIL / 2 * PATCH_HEIGHT + 4).addBox(-7, -8, -1, 14, 14, 1), PartPose.ZERO);
+        // Four big jaws, and four narrow ones between them that stand further back
+        for (int i = 0; i < 8; i++) {
+            boolean big = i < 4;
+            PartDefinition side = head.addOrReplaceChild("side" + i, CubeListBuilder.create(),
+                    PartPose.offsetAndRotation(0, -1, big ? 1 : 3, 0, 0, Mth.HALF_PI * i + (big ? 0 : Mth.HALF_PI / 2)));
+            int width = big ? 13 : 6, length = big ? 15 : 13;
+            CubeListBuilder jaw = cube(CubeListBuilder.create(), big ? (i % 2 == 0 ? 3 : 0) : 4, -width / 2F, -2, -length, width, big ? 4 : 3, length);
+            for (int row = 0; row < 3; row++) {
+                for (int tooth = 0; tooth < (big ? 4 : 1); tooth++) {
+                    cube(jaw, BONE, big ? -5.6F + tooth * 3.2F + row % 2 * 0.8F : -0.7F, 1, -length + 0.5F + row * 4, 1, row == 0 ? 5 : 3, 1);
+                }
+            }
+            side.addOrReplaceChild("jaw", jaw, PartPose.offset(0, big ? -8 : -10, 0));
+        }
+        // Eyes of everything it has eaten, all over the front
+        CubeListBuilder eyes = CubeListBuilder.create();
+        for (int side = -1; side <= 1; side += 2) {
+            for (int i = 0; i < 5; i++) {
+                eyes.texOffs(PATCH_WIDTH + 8 * random.nextInt(4), DETAIL / 2 * PATCH_HEIGHT);
+                eyes.addBox(-1 + side * between(3, 7), -9.6F + between(-0.2, 0.2), 3 + i * 1.8F, 2, 2, 1);
+            }
+        }
+        head.addOrReplaceChild("eyes", eyes, PartPose.ZERO);
     }
 
     private void chunk(PartDefinition root) {
