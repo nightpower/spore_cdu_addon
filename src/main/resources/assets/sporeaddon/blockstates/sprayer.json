@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sporeaddon:block/sprayer"
+    },
+    "facing=south": {
+      "model": "sporeaddon:block/sprayer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sporeaddon:block/sprayer",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "sporeaddon:block/sprayer",
+      "y": 90
+    },
+    "facing=down": {
+      "model": "sporeaddon:block/sprayer",
+      "x": 90
+    },
+    "facing=up": {
+      "model": "sporeaddon:block/sprayer",
+      "x": 270
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "sporeaddon:block/defence_casing",
+    "north": "sporeaddon:block/sprayer_front",
+    "south": "sporeaddon:block/sprayer_side",
+    "east": "sporeaddon:block/sprayer_side",
+    "west": "sporeaddon:block/sprayer_side",
+    "up": "sporeaddon:block/sprayer_side",
+    "down": "sporeaddon:block/sprayer_side"
+  }
+}
