@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "RKR",
+    "OTO"
+  ],
+  "key": {
+    "C": {
+      "item": "sporeaddon:antigen_casing"
+    },
+    "R": {
+      "item": "spore:cryogenic_reagent"
+    },
+    "K": {
+      "item": "sporeaddon:antibody_culture"
+    },
+    "O": {
+      "item": "sporeaddon:organic_steel"
+    },
+    "T": {
+      "item": "sporeaddon:antigen_stabilizer"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:antigen",
+    "count": 1
+  }
+}

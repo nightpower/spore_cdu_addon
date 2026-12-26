@@ -8,7 +8,8 @@
     "FallingBlockEntityMixin",
     "LevelMixin",
     "LivingEntityMixin",
-    "PlayerMixin"
+    "PlayerMixin",
+    "WorldGenRegionMixin"
   ],
   "client": [
     "ItemRendererMixin",

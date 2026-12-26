@@ -1,6 +1,7 @@
 package com.Harbinger.sporeaddon.industry.defence.client;
 
 import com.Harbinger.sporeaddon.SporeAddon;
+import com.Harbinger.sporeaddon.antigen.AntigenContent;
 import com.Harbinger.sporeaddon.industry.defence.DefenceContent;
 import com.Harbinger.sporeaddon.industry.defence.SporeFilterBlock;
 import com.Harbinger.sporeaddon.industry.defence.SporeFilterBlockEntity;
@@ -37,13 +38,20 @@ public final class DefenceClient {
         event.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(DefenceContent.ANTISEPTIC.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(DefenceContent.FLOWING_ANTISEPTIC.get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(AntigenContent.SOLUTION.get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(AntigenContent.FLOWING_SOLUTION.get(), RenderType.translucent());
         });
     }
 
-    /** Water with a milky tint. */
+    /** Water with a milky tint, and with a tint of raw flesh. */
     @SubscribeEvent
     public static void fluids(RegisterClientExtensionsEvent event) {
-        event.registerFluidType(new IClientFluidTypeExtensions() {
+        event.registerFluidType(tinted(0xE6E4F2EC), DefenceContent.ANTISEPTIC_TYPE.get());
+        event.registerFluidType(tinted(0xE6E86A4E), AntigenContent.SOLUTION_TYPE.get());
+    }
+
+    private static IClientFluidTypeExtensions tinted(int color) {
+        return new IClientFluidTypeExtensions() {
             @Override
             public ResourceLocation getStillTexture() { return ResourceLocation.withDefaultNamespace("block/water_still"); }
 
@@ -54,8 +62,8 @@ public final class DefenceClient {
             public ResourceLocation getOverlayTexture() { return ResourceLocation.withDefaultNamespace("block/water_overlay"); }
 
             @Override
-            public int getTintColor() { return 0xE6E4F2EC; }
-        }, DefenceContent.ANTISEPTIC_TYPE.get());
+            public int getTintColor() { return color; }
+        };
     }
 
     /** Only the half of the shaft that sticks out at the back. */

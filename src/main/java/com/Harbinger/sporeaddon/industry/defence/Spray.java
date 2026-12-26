@@ -1,6 +1,9 @@
 package com.Harbinger.sporeaddon.industry.defence;
 
 import com.Harbinger.Spore.core.Sfluids;
+import com.Harbinger.sporeaddon.antigen.AntigenConfig;
+import com.Harbinger.sporeaddon.antigen.AntigenContent;
+import com.Harbinger.sporeaddon.antigen.PurificationEffect;
 import com.Harbinger.sporeaddon.protection.Protection;
 import com.Harbinger.sporeaddon.util.InfectionCleaner;
 import net.minecraft.core.BlockPos;
@@ -26,6 +29,7 @@ import org.joml.Vector3f;
 
 /** What one portion of fluid does in the cone in front of a nozzle. */
 public enum Spray {
+    ANTIGEN(new DustParticleOptions(new Vector3f(0.95F, 0.45F, 0.3F), 1.3F)),
     ANTISEPTIC(new DustParticleOptions(new Vector3f(0.85F, 0.95F, 0.93F), 1.2F)),
     BILE(new DustParticleOptions(new Vector3f(0.55F, 0.5F, 0.12F), 1.2F)),
     WATER(ParticleTypes.SPLASH);
@@ -40,6 +44,7 @@ public enum Spray {
     public static Spray of(FluidStack stack) {
         if (stack.isEmpty()) return null;
         Fluid fluid = stack.getFluid();
+        if (fluid.isSame(AntigenContent.SOLUTION.get())) return ANTIGEN;
         if (fluid.isSame(DefenceContent.ANTISEPTIC.get())) return ANTISEPTIC;
         if (fluid.getFluidType() == Sfluids.BILE_FLUID_TYPE) return BILE;
         return fluid.is(FluidTags.WATER) ? WATER : null;
@@ -52,7 +57,7 @@ public enum Spray {
      * @return how many blocks were cleaned or mobs hurt
      */
     public int release(ServerLevel level, Vec3 nozzle, Vec3 direction, int blocks) {
-        int range = DefenceConfig.SPRAYER_RANGE.get();
+        int range = this == ANTIGEN ? DefenceConfig.SPRAYER_RANGE.get() * 3 / 2 : DefenceConfig.SPRAYER_RANGE.get();
         AABB area = new AABB(nozzle, nozzle.add(direction.scale(range))).inflate(NOZZLE_WIDTH + SPREAD * range);
         for (int i = 1; i <= 3; i++) {
             Vec3 at = nozzle.add(direction.scale(i * range / 4.0));
@@ -62,6 +67,7 @@ public enum Spray {
         }
         level.playSound(null, BlockPos.containing(nozzle), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.15F, 1.6F);
         return switch (this) {
+            case ANTIGEN -> clean(level, nozzle, direction, area, range, blocks * AntigenConfig.SPRAY_FACTOR.get()) + treat(level, nozzle, direction, area, range);
             case ANTISEPTIC -> clean(level, nozzle, direction, area, range, blocks);
             case WATER -> level.random.nextDouble() < DefenceConfig.WATER_CHANCE.get() ? clean(level, nozzle, direction, area, range, 1) : 0;
             case BILE -> burn(level, nozzle, direction, area, range);
@@ -76,12 +82,23 @@ public enum Spray {
             // Machines may be overgrown without being an infected block themselves
             if (state.isAir() || !Protection.isInfection(state) && !state.hasBlockEntity() || !isExposed(level, nozzle, pos)) continue;
             BlockPos target = pos.immutable();
-            if (this == WATER) InfectionCleaner.cleanGradually(level, target, level.random);
+            if (this == ANTIGEN) InfectionCleaner.eradicate(level, target, state);
+            else if (this == WATER) InfectionCleaner.cleanGradually(level, target, level.random);
             else InfectionCleaner.cleanFully(level, target, false);
             // With water a try counts as well, it is meant to be slow
             if ((this == WATER || level.getBlockState(target) != state) && ++cleaned >= limit) break;
         }
         return cleaned;
+    }
+
+    private static int treat(ServerLevel level, Vec3 nozzle, Vec3 direction, AABB area, int range) {
+        int treated = 0;
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, area, LivingEntity::isAlive)) {
+            Vec3 body = entity.getBoundingBox().getCenter();
+            if (inCone(nozzle, direction, body, range + entity.getBbWidth() / 2) && isClear(level, nozzle, body)
+                    && PurificationEffect.treat(level, entity)) treated++;
+        }
+        return treated;
     }
 
     private int burn(ServerLevel level, Vec3 nozzle, Vec3 direction, AABB area, int range) {

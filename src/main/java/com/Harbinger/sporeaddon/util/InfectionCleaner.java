@@ -5,6 +5,7 @@ import com.Harbinger.Spore.ExtremelySusThings.Utilities;
 import com.Harbinger.Spore.core.SConfig;
 import com.Harbinger.Spore.core.Sblocks;
 import com.Harbinger.sporeaddon.industry.MachineInfection;
+import com.Harbinger.sporeaddon.protection.Protection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -79,6 +80,20 @@ public final class InfectionCleaner {
         } else {
             level.setBlock(pos, result, Block.UPDATE_ALL);
         }
+    }
+
+    /**
+     * What the antigen does: like {@link #cleanFully}, but flesh and bile are gone instead of frozen, and nothing of Spore is spared.
+     *
+     * @return whether the block changed
+     */
+    public static boolean eradicate(Level level, BlockPos pos, BlockState state) {
+        if (state.isAir()) return false;
+        if (MachineInfection.clean(level, pos, MachineInfection.JAMMED)) return true;
+        if (!Protection.isInfection(state) && !state.is(REMOVABLE_FOLIAGE)) return false;
+        if (convert(state) == null && freeze(state) != null) return level.removeBlock(pos, false);
+        cleanFully(level, pos, true);
+        return level.getBlockState(pos) != state;
     }
 
     @Nullable

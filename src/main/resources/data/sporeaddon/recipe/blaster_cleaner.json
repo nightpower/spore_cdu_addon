@@ -6,19 +6,19 @@
     "PTE"
   ],
   "key": {
-    "I": { 
+    "I": {
       "item": "spore:pci"
     },
     "P": {
       "item": "sporeaddon:reinforced_compound_plate"
     },
-    "E": { 
-      "item": "minecraft:echo_shard"
+    "E": {
+      "item": "sporeaddon:antigen"
     },
-    "S": { 
+    "S": {
       "item": "spore:cdu"
     },
-    "T": { 
+    "T": {
       "item": "spore:circuit_board"
     }
   },

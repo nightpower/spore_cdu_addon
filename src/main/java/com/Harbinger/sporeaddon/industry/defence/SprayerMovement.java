@@ -27,7 +27,8 @@ public class SprayerMovement implements MovementBehaviour {
         if (!(context.world instanceof ServerLevel level) || context.position == null || !isActive(context)) return;
         IFluidHandler tanks = context.contraption.getStorage().getFluids();
         if (tanks == null) return;
-        Spray spray = drain(tanks, DefenceContent.ANTISEPTIC.get()) ? Spray.ANTISEPTIC : drain(tanks, Fluids.WATER) ? Spray.WATER : null;
+        Spray spray = drain(tanks, com.Harbinger.sporeaddon.antigen.AntigenContent.SOLUTION.get()) ? Spray.ANTIGEN
+                : drain(tanks, DefenceContent.ANTISEPTIC.get()) ? Spray.ANTISEPTIC : drain(tanks, Fluids.WATER) ? Spray.WATER : null;
         if (spray == null) return;
         Vec3 direction = context.rotation.apply(facing(context)).normalize();
         // The position is that of the active area, which is one block ahead
