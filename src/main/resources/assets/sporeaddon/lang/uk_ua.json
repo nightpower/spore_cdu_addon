@@ -316,5 +316,22 @@
     "goggles.sporeaddon.flesh_engine.fed": "Ситий",
     "goggles.sporeaddon.flesh_engine.hungry": "Голодний, кличе заражених",
     "goggles.sporeaddon.flesh_engine.dormant": "Спить, нагодуй, щоб розбудити",
-    "goggles.sporeaddon.flesh_engine.satiety": "Ситість: %s%% (приблизно %s хв)"
+    "goggles.sporeaddon.flesh_engine.satiety": "Ситість: %s%% (приблизно %s хв)",
+    "block.sporeaddon.spore_filter": "Споровий фільтр",
+    "tooltip.sporeaddon.spore_filter.1": "Поки вал ззаду обертає його, повітря перед ним чисте: механізми й вантаж там не заражаються",
+    "tooltip.sporeaddon.spore_filter.2": "Закриту кімнату чистить повністю, відкрите місце лише поруч. Вал зупинився: захисту немає",
+    "block.sporeaddon.sprayer": "Розпилювач",
+    "tooltip.sporeaddon.sprayer.1": "Розпилює рідину з труб: антисептик чистить зараження, вода робить це слабо, жовч ранить усе живе. Сигнал редстоуну вимикає",
+    "tooltip.sporeaddon.sprayer.2": "На потязі чи іншій рухомій конструкції чистить землю дорогою, беручи антисептик або воду з баків на борту",
+    "block.sporeaddon.seismic_sensor": "Сейсмодатчик",
+    "tooltip.sporeaddon.seismic_sensor.1": "Дає сигнал редстоуну, поки неподалік під землею риє черв'як",
+    "tooltip.sporeaddon.seismic_sensor.2": "Що ближче черв'як, то сильніший сигнал",
+    "item.sporeaddon.antiseptic_bucket": "Відро антисептика",
+    "block.sporeaddon.antiseptic": "Антисептик",
+    "fluid_type.sporeaddon.antiseptic": "Антисептик",
+    "goggles.sporeaddon.spore_filter": "Споровий фільтр:",
+    "goggles.sporeaddon.spore_filter.stopped": "Не працює, треба щонайменше %s об/хв",
+    "goggles.sporeaddon.spore_filter.overstressed": "Не працює, мережа перевантажена",
+    "goggles.sporeaddon.spore_filter.closed": "Закрита кімната, чистого повітря: %s блоків",
+    "goggles.sporeaddon.spore_filter.open": "Кімната відкрита, чистить лише на %s блоки навколо"
 }

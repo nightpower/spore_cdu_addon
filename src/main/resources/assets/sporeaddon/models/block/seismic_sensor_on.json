@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "particle": "sporeaddon:block/defence_casing",
+    "bottom": "sporeaddon:block/defence_casing",
+    "top": "sporeaddon:block/seismic_sensor_top_on",
+    "side": "sporeaddon:block/seismic_sensor_side"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OCO",
+    "CFC",
+    "OSO"
+  ],
+  "key": {
+    "O": {
+      "item": "sporeaddon:organic_steel"
+    },
+    "C": {
+      "item": "minecraft:charcoal"
+    },
+    "F": {
+      "item": "create:encased_fan"
+    },
+    "S": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:spore_filter",
+    "count": 1
+  }
+}

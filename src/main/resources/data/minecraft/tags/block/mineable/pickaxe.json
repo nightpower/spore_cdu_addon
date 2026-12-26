@@ -20,6 +20,9 @@
     "sporeaddon:reinforced_sterile_stairs",
     "sporeaddon:purifying_stairs",
     "sporeaddon:bioreactor",
-    "sporeaddon:flesh_engine"
+    "sporeaddon:flesh_engine",
+    "sporeaddon:spore_filter",
+    "sporeaddon:sprayer",
+    "sporeaddon:seismic_sensor"
   ]
 }

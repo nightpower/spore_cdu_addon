@@ -316,5 +316,22 @@
     "goggles.sporeaddon.flesh_engine.fed": "Fed",
     "goggles.sporeaddon.flesh_engine.hungry": "Hungry, calls infected",
     "goggles.sporeaddon.flesh_engine.dormant": "Asleep, feed it to wake it",
-    "goggles.sporeaddon.flesh_engine.satiety": "Satiety: %s%% (about %s min)"
+    "goggles.sporeaddon.flesh_engine.satiety": "Satiety: %s%% (about %s min)",
+    "block.sporeaddon.spore_filter": "Spore Filter",
+    "tooltip.sporeaddon.spore_filter.1": "Turned by a shaft at the back, it keeps the air in front clean: machines and cargo there are not infected",
+    "tooltip.sporeaddon.spore_filter.2": "A closed room is cleaned whole, an open place only close by. If the shaft stops, the protection is gone",
+    "block.sporeaddon.sprayer": "Sprayer",
+    "tooltip.sporeaddon.sprayer.1": "Sprays the fluid from pipes: antiseptic cleans the infection, water does it poorly, bile hurts everything alive. A redstone signal turns it off",
+    "tooltip.sporeaddon.sprayer.2": "On a train or another contraption it cleans the ground on the way with antiseptic or water from the tanks on board",
+    "block.sporeaddon.seismic_sensor": "Seismic Sensor",
+    "tooltip.sporeaddon.seismic_sensor.1": "Gives a redstone signal while a worm digs under the ground nearby",
+    "tooltip.sporeaddon.seismic_sensor.2": "The closer the worm, the stronger the signal",
+    "item.sporeaddon.antiseptic_bucket": "Antiseptic Bucket",
+    "block.sporeaddon.antiseptic": "Antiseptic",
+    "fluid_type.sporeaddon.antiseptic": "Antiseptic",
+    "goggles.sporeaddon.spore_filter": "Spore Filter:",
+    "goggles.sporeaddon.spore_filter.stopped": "Not working, needs at least %s RPM",
+    "goggles.sporeaddon.spore_filter.overstressed": "Not working, the network is overstressed",
+    "goggles.sporeaddon.spore_filter.closed": "Closed room, %s blocks of clean air",
+    "goggles.sporeaddon.spore_filter.open": "The room is open, cleans only %s blocks around"
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " N ",
+    "OTO",
+    " P "
+  ],
+  "key": {
+    "N": {
+      "item": "create:spout"
+    },
+    "O": {
+      "item": "sporeaddon:organic_steel"
+    },
+    "T": {
+      "item": "create:fluid_tank"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:sprayer",
+    "count": 1
+  }
+}
