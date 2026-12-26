@@ -285,8 +285,8 @@ public class UnknownCreatureGameTests {
         helper.succeed();
     }
 
-    /** Between the worm and its prey is a bedrock wall up to the ceiling. The only way is below. */
-    @GameTest(template = EMPTY, timeoutTicks = 500)
+    /** Alone in its batch, because the worm would feel the mobs of other tests. Between the worm and its prey is a bedrock wall up to the ceiling. The only way is below. */
+    @GameTest(template = EMPTY, batch = "worm_wall", timeoutTicks = 500)
     public static void wormDigsUnderAWall(GameTestHelper helper) {
         for (int x = 0; x < 9; x++) for (int y = 1; y < 7; y++) for (int z = 0; z < 9; z++) {
             boolean wall = x == 0 || x == 8 || z == 0 || z == 8 || y == 6 || x == 4 && y > 1;
@@ -296,7 +296,6 @@ public class UnknownCreatureGameTests {
         Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 2, 4));
         boolean[] seen = new boolean[1];
         helper.onEachTick(() -> {
-            if (worm.isAlive() && !worm.isBurrowing() && !seen[0]) worm.setTarget(pig);
             if (!worm.isHidden() || seen[0]) return;
             seen[0] = true;
             float health = worm.getHealth();
@@ -340,7 +339,7 @@ public class UnknownCreatureGameTests {
     }
 
     /** A plank box around the prey, no digging in from the bedrock floor. */
-    @GameTest(template = EMPTY, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = "worm_house", timeoutTicks = 300)
     public static void wormBreaksIntoAHouse(GameTestHelper helper) {
         for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) helper.setBlock(x, 1, z, Blocks.BEDROCK);
         for (int x = 5; x < 9; x++) for (int y = 2; y < 6; y++) for (int z = 2; z < 7; z++) {
@@ -350,7 +349,6 @@ public class UnknownCreatureGameTests {
         FleshWorm worm = worm(helper, new BlockPos(2, 2, 4));
         for (int i = 0; i < UnknownConfig.WORM_KILLS.get(); i++) worm.feed();
         Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 2, 4));
-        helper.onEachTick(() -> { if (pig.isAlive()) worm.setTarget(pig); });
         helper.succeedWhen(() -> {
             helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "the pig is safe behind planks");
             helper.killAllEntities();

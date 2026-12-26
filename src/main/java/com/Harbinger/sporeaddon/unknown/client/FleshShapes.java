@@ -142,8 +142,8 @@ final class FleshShapes {
 
     /** Segments hang one on another from the head to the tail, so that turning one carries the rest along. */
     private void worm(PartDefinition root) {
-        int[] sizes = {9, 10, 9, 9, 8, 7, 5, 3};
-        int[] kinds = {1, 4, 1, 2, 4, 1, 4, 0};
+        int[] sizes = {9, 10, 10, 9, 9, 9, 8, 8, 7, 6, 4, 3};
+        int[] kinds = {1, 4, 1, 2, 4, 1, 4, 1, 2, 4, 1, 0};
         float length = 5.5F;
         PartDefinition parent = root;
         for (int i = 0; i < sizes.length; i++) {
@@ -152,7 +152,7 @@ final class FleshShapes {
             // The first one hangs in the air, the others lie on the ground
             float drop = i == 0 ? GROUND - 7 : i == 1 ? 1.5F : (sizes[i - 1] - size) / 2F;
             PartDefinition next = parent.addOrReplaceChild("segment" + i, segment, PartPose.offset(0, drop, i == 0 ? -7 : length));
-            if (i > 0 && i < 7) {
+            if (i > 0 && i < sizes.length - 1) {
                 next.addOrReplaceChild("spike", cube(CubeListBuilder.create(), BONE, -0.5F, -whole(3, 5), -0.5F, 1, 5, 1),
                         PartPose.offsetAndRotation(between(-1, 1), -size / 2F + 0.5F, 3, between(-0.9F, -0.4F), 0, between(-0.3, 0.3)));
                 next.addOrReplaceChild("sore", lump(0, size - 3, 3, 4), PartPose.offsetAndRotation(between(-2, 2), -size / 2F + 1, 3, 0, between(-0.4, 0.4), between(-0.3, 0.3)));
@@ -172,8 +172,8 @@ final class FleshShapes {
     }
 
     private void boss(PartDefinition root) {
-        int[] sizes = {18, 20, 20, 19, 18, 17, 16, 14, 11, 8, 5};
-        int[] kinds = {3, 0, 3, 4, 3, 0, 3, 4, 3, 0, 3};
+        int[] sizes = {18, 20, 20, 20, 19, 19, 18, 17, 16, 15, 13, 11, 9, 7, 5};
+        int[] kinds = {3, 0, 3, 4, 3, 0, 3, 4, 3, 0, 3, 4, 3, 0, 3};
         PartDefinition parent = root;
         for (int i = 0; i < sizes.length; i++) {
             int size = sizes[i];

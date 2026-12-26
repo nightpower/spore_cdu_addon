@@ -151,7 +151,7 @@ public final class UnknownRenderers {
             float sunk = worm.sunk(partialTick);
             if (sunk <= 0) return;
             // Already inside the scale of the entity
-            float depth = worm.size() / worm.getScale() * (worm.isDiggingIn() ? 3 : 1.6F);
+            float depth = worm.size() / worm.getScale() * (worm.isDiggingIn() ? 5 : 1.6F);
             pose.translate(0, -depth * sunk, 0);
             pose.mulPose(Axis.XP.rotationDegrees((worm.isDiggingIn() ? -65 : 80) * Mth.sqrt(sunk)));
         }

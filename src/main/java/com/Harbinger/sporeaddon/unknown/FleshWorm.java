@@ -34,6 +34,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -55,7 +56,7 @@ public class FleshWorm extends Infected {
     public static final int OPEN = 10, HIT = 14, HOLD = 18, END = 28;
     private static final double TENTACLE_RADIUS = 0.35;
     /** Ticks of turning that the client remembers, so that the body follows the head. */
-    private static final int TRAIL = 40;
+    private static final int TRAIL = 48;
     /** The last stage is the boss, which is a mob of its own. */
     public static final int STAGES = 5;
     /** What every worm reaches at the last stage before the boss, whatever it crawled out of. */
@@ -102,7 +103,7 @@ public class FleshWorm extends Infected {
         goalSelector.addGoal(5, new RandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         // Everything alive that is not infected yet, whatever Spore's own lists say
-        targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 5, true, false, FleshWorm::isPrey));
+        targetSelector.addGoal(0, new SenseGoal());
         super.registerGoals();
     }
 
@@ -294,6 +295,9 @@ public class FleshWorm extends Infected {
         burrow.load(tag);
     }
 
+    /** Feels steps through walls and the ground nearby, the further the bigger it is. Beyond that it has to see. */
+    private boolean notices(LivingEntity prey) { return distanceTo(prey) < 8 + 4 * stage() || hasLineOfSight(prey); }
+
     public Vec3 mouth() { return position().add(throat(yBodyRot)); }
 
     /** The root of the tentacle deep in the throat of the model, from the position of the worm. */
@@ -373,6 +377,15 @@ public class FleshWorm extends Infected {
         }
     }
 
+    /** The ordinary goal looks for line of sight even when told that it is not needed. */
+    private class SenseGoal extends NearestAttackableTargetGoal<LivingEntity> {
+        SenseGoal() {
+            super(FleshWorm.this, LivingEntity.class, 5, false, false, null);
+            targetConditions = TargetingConditions.forCombat().range(getFollowDistance()).ignoreLineOfSight()
+                    .selector(prey -> isPrey(prey) && notices(prey));
+        }
+    }
+
     /** Comes close enough for the tentacle and strikes, but does not walk into its prey. */
     private class StrikeGoal extends Goal {
         private int pathDelay, cooldown, outOfReach;
@@ -434,7 +447,7 @@ public class FleshWorm extends Infected {
 
     /** The tentacle reaches far out of the body. */
     @Override
-    public AABB getBoundingBoxForCulling() { return super.getBoundingBoxForCulling().inflate(3 * size() + (isStriking() ? reach() : 0)); }
+    public AABB getBoundingBoxForCulling() { return super.getBoundingBoxForCulling().inflate(6 * size() + (isStriking() ? reach() : 0)); }
 
     @Override
     public List<? extends String> getDropList() { return DROPS; }

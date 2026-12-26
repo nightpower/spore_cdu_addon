@@ -28,7 +28,7 @@ import java.util.List;
 public class WormBoss extends FleshWorm {
     /** Times bigger than an ordinary worm. */
     public static final float SIZE = 5;
-    private static final int PARTS = 5;
+    private static final int PARTS = 8;
     private static final double BROOD_RANGE = 32;
     private static final List<String> DROPS = List.of("spore:mutated_heart|100|3|5", "spore:mutated_fiber|100|16|32",
             "spore:spine_fragment|100|4|8");
@@ -39,7 +39,7 @@ public class WormBoss extends FleshWorm {
     public WormBoss(EntityType<? extends WormBoss> type, Level level) {
         super(type, level);
         xpReward = 500;
-        for (int i = 0; i < PARTS; i++) parts[i] = new BodyPart(this, 3.6F - i * 0.5F);
+        for (int i = 0; i < PARTS; i++) parts[i] = new BodyPart(this, 3.6F - i * 0.3F);
         setId(ENTITY_COUNTER.getAndAdd(PARTS + 1) + 1);
     }
 
@@ -89,7 +89,7 @@ public class WormBoss extends FleshWorm {
         // The body lies behind the head in the same curve as in the model
         Vec3 at = position();
         for (int i = 0; i < PARTS; i++) {
-            float yaw = yBodyRot + turnedSince((i + 1) * 6);
+            float yaw = yBodyRot + turnedSince((i + 1) * 5);
             at = at.subtract(Vec3.directionFromRotation(0, yaw).scale((i == 0 ? 3.4 : 2.7) * getScale()));
             BodyPart part = parts[i];
             Vec3 old = part.position();
