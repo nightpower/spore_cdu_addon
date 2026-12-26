@@ -4,11 +4,13 @@ import com.Harbinger.sporeaddon.SporeAddon;
 import com.Harbinger.sporeaddon.industry.defence.DefenceContent;
 import com.Harbinger.sporeaddon.industry.defence.SporeFilterBlock;
 import com.Harbinger.sporeaddon.industry.defence.SporeFilterBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -59,6 +61,13 @@ public final class DefenceClient {
     /** Only the half of the shaft that sticks out at the back. */
     private static class FilterRenderer extends KineticBlockEntityRenderer<SporeFilterBlockEntity> {
         FilterRenderer(BlockEntityRendererProvider.Context context) { super(context); }
+
+        /** Create's renderer leaves the shaft to Flywheel where it runs, and there is no Flywheel visual here. */
+        @Override
+        protected void renderSafe(SporeFilterBlockEntity filter, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+            BlockState state = getRenderedBlockState(filter);
+            renderRotatingBuffer(filter, getRotatedModel(filter, state), pose, buffers.getBuffer(RenderType.solid()), light);
+        }
 
         @Override
         protected SuperByteBuffer getRotatedModel(SporeFilterBlockEntity filter, BlockState state) {

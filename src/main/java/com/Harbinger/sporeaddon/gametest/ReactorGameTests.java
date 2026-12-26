@@ -106,6 +106,32 @@ public class ReactorGameTests {
     }
 
     @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void bioreactorAgainstAMotorOne(GameTestHelper helper) { againstMotor(helper, 64); }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void bioreactorAgainstAMotorOther(GameTestHelper helper) { againstMotor(helper, -64); }
+
+    /** Create breaks a generator that is turned against its will. It must not come back while its item drops. */
+    private static void againstMotor(GameTestHelper helper, int speed) {
+        BioreactorBlockEntity reactor = reactor(helper, 1);
+        BlockPos out = SHAFT.offset(SHAFT.subtract(MACHINE));
+        Direction toShaft = Direction.fromDelta(MACHINE.getX() - SHAFT.getX(), 0, MACHINE.getZ() - SHAFT.getZ());
+        helper.setBlock(out, com.simibubi.create.AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, toShaft));
+        com.simibubi.create.content.kinetics.base.KineticBlockEntity motor = helper.getBlockEntity(out);
+        motor.getBehaviour(com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.TYPE).setValue(speed);
+        fill(helper, 4000);
+        helper.runAfterDelay(20, () -> reactor.swallow(biomass(1), 5));
+        helper.runAfterDelay(100, () -> {
+            int dropped = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(2),
+                    item -> item.getItem().is(ReactorContent.BIOREACTOR.get().asItem())).size();
+            boolean stands = helper.getBlockState(MACHINE).is(ReactorContent.BIOREACTOR.get());
+            helper.assertTrue(dropped + (stands ? 1 : 0) == 1, "stands " + stands + ", dropped " + dropped);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void bioreactorStopsWhenEmpty(GameTestHelper helper) {
         BioreactorBlockEntity reactor = reactor(helper, 1);
         fill(helper, 4000);

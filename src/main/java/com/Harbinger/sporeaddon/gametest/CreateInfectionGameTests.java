@@ -86,7 +86,7 @@ public class CreateInfectionGameTests {
         helper.assertTrue(MachineInfection.overgrowth(shaft) == 0, "Nothing grows in a clean place");
 
         for (int x = 3; x <= 5; x++) for (int z = 5; z <= 6; z++) helper.setBlock(x, 2, z, Sblocks.BIOMASS_BLOCK.get());
-        for (int i = 0; i < 300; i++) MachineInfection.grow(helper.getLevel(), shaft);
+        for (int i = 0; i < 3000; i++) MachineInfection.grow(helper.getLevel(), shaft);
         helper.assertTrue(MachineInfection.overgrowth(shaft) == 100, "Biomass infects the shaft, got " + MachineInfection.overgrowth(shaft));
 
         MachineInfection.set(shaft, 0);

@@ -104,6 +104,8 @@ public class BioreactorBlockEntity extends GeneratingKineticBlockEntity {
         limit = Math.max(1, size) * ReactorConfig.REACTOR_MASS_PER_TANK.get();
         status = digest(server.hasNeighborSignal(worldPosition));
         if (old != status || oldTanks != tanks) updateGeneratedRotation();
+        // Create breaks a generator that something turns the other way
+        if (level.getBlockEntity(worldPosition) != this) return;
 
         boolean active = isRunning(status);
         if (active && server.random.nextInt(3) == 0) {
