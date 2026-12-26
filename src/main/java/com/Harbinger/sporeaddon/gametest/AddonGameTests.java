@@ -62,6 +62,18 @@ public class AddonGameTests {
         helper.succeed();
     }
 
+    /** A recipe that Create cannot read is dropped with nothing but a line in the log. */
+    @GameTest(template = EMPTY)
+    public static void createGrindsBioSlag(GameTestHelper helper) {
+        for (String machine : new String[]{"milling", "crushing"}) {
+            var recipe = helper.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("sporeaddon", machine + "/bio_slag"));
+            helper.assertTrue(recipe.isPresent(), "no " + machine + " recipe for bio slag");
+            helper.assertTrue(recipe.get().value().getResultItem(helper.getLevel().registryAccess()).is(net.minecraft.world.item.Items.BONE_MEAL),
+                    machine + " of bio slag has to give bone meal");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY)
     public static void snowBurstCleansAndLaysSnow(GameTestHelper helper) {
         floor(helper, Sblocks.INFESTED_DIRT.get());

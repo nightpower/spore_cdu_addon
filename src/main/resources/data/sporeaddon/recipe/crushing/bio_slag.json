@@ -1,0 +1,19 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "item": "sporeaddon:bio_slag"
+    }
+  ],
+  "processing_time": 150,
+  "results": [
+    {
+      "count": 2,
+      "id": "minecraft:bone_meal"
+    },
+    {
+      "chance": 0.25,
+      "id": "minecraft:bone_meal"
+    }
+  ]
+}
