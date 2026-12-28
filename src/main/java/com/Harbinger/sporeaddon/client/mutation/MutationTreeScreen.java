@@ -43,20 +43,22 @@ import java.util.Locale;
  */
 public final class MutationTreeScreen extends Screen {
     private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "textures/gui/mutation_tree.png");
-    private static final int WIDTH = 320;
+    private static final int WIDTH = 354;
     private static final int HEIGHT = 226;
     /** The background sheet has room around the panel for the mushrooms that grow out of its sides. */
     private static final int BORDER_X = 16;
     private static final int BORDER_Y = 8;
-    private static final int GRAPH_X = 55;
+    private static final int GRAPH_X = 89;
     private static final int GRAPH_Y = 20;
     private static final int GRAPH_WIDTH = 254;
     private static final int GRAPH_HEIGHT = 135;
-    private static final int BUTTON_X = 226;
+    private static final int BUTTON_X = 260;
     private static final int BUTTON_WIDTH = 80;
     private static final int BUTTON_HEIGHT = 15;
-    private static final int TEXT_WIDTH = 206;
+    private static final int TEXT_WIDTH = 240;
     private static final int DESCRIPTION_LINES = 3;
+    /** Room for the name of a branch. */
+    private static final int NAME_WIDTH = 64;
     private static final ResourceLocation NODE = ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "textures/gui/mutation_node.png");
     private static final int NODE_SIZE = 32;
 
@@ -67,6 +69,8 @@ public final class MutationTreeScreen extends Screen {
 
     private static Mutation selected = Mutation.CLAWS;
 
+    /** The window grows with the screen. Everything in here, the mouse too, counts in units of this size. */
+    private float scale = 1;
     private int left;
     private int top;
     private Button unlock;
@@ -147,10 +151,17 @@ public final class MutationTreeScreen extends Screen {
         PacketDistributor.sendToServer(new TreeRequest(action, id, times));
     }
 
+    /** As large as fits, but in whole pixels of the monitor, or the letters would be uneven. */
+    static float scale(int width, int height, double guiScale) {
+        double fits = Math.min((double) width / (WIDTH + 2 * BORDER_X), (double) height / (HEIGHT + 2 * BORDER_Y));
+        return (float) (Math.max(1, Math.floor(fits * guiScale)) / guiScale);
+    }
+
     @Override
     protected void init() {
-        left = (width - WIDTH) / 2;
-        top = (height - HEIGHT) / 2;
+        scale = scale(width, height, minecraft.getWindow().getGuiScale());
+        left = Math.round((width / scale - WIDTH) / 2);
+        top = Math.round((height / scale - HEIGHT) / 2);
         int x = left + BUTTON_X;
         int y = top + 163;
         unlock = addRenderableWidget(new FleshButton(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.EMPTY,
@@ -222,14 +233,17 @@ public final class MutationTreeScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderTransparentBackground(graphics);
         graphics.blit(BACKGROUND, left - BORDER_X, top - BORDER_Y, 0, 0, WIDTH + 2 * BORDER_X, HEIGHT + 2 * BORDER_Y, 512, 256);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void render(GuiGraphics graphics, int screenMouseX, int screenMouseY, float partialTick) {
         if (minecraft == null || minecraft.player == null) return;
+        renderTransparentBackground(graphics);
+        int mouseX = Mth.floor(screenMouseX / scale), mouseY = Mth.floor(screenMouseY / scale);
+        graphics.pose().pushPose();
+        graphics.pose().scale(scale, scale, 1);
+        super.render(graphics, mouseX, mouseY, partialTick);
         Player player = minecraft.player;
         SymbiosisData data = Symbiosis.get(player);
         graphics.drawCenteredString(font, title, left + WIDTH / 2, top + 4, 0xFFFFE6CF);
@@ -241,8 +255,8 @@ public final class MutationTreeScreen extends Screen {
             Component name = branchName(branch);
             graphics.pose().pushPose();
             graphics.pose().translate(left + 19, y, 0);
-            float scale = Math.min(0.75F, 30F / font.width(name));
-            graphics.pose().scale(scale, scale, 1);
+            float shrink = Math.min(1, (float) NAME_WIDTH / font.width(name));
+            graphics.pose().scale(shrink, shrink, 1);
             graphics.drawString(font, name, 0, 1, 0xFFD9B3A2);
             graphics.pose().popPose();
             graphics.drawString(font, shorten(data.dna(branch)), left + 19, y + 10, 0xFFFFFFFF);
@@ -256,12 +270,16 @@ public final class MutationTreeScreen extends Screen {
         int hovered = pressedNode >= 0 ? pressedNode : panning ? -1 : VIEW.nodeAt(GRAPH, mouseX, mouseY);
         graph(graphics, data, Mutations.state(player), hovered);
         details(graphics, player, data);
-        if (hovered == 0) graphics.renderTooltip(font, Component.translatable("gui.sporeaddon.mutation.core"), mouseX, mouseY);
-        else if (hovered > 0 && GRAPH.held() < 0) graphics.renderComponentTooltip(font, tooltip(player, data, mutation(hovered)), mouseX, mouseY);
+        graphics.pose().popPose();
+        // Tooltips keep the size they have everywhere
+        if (hovered == 0) graphics.renderTooltip(font, Component.translatable("gui.sporeaddon.mutation.core"), screenMouseX, screenMouseY);
+        else if (hovered > 0 && GRAPH.held() < 0) graphics.renderComponentTooltip(font, tooltip(player, data, mutation(hovered)), screenMouseX, screenMouseY);
     }
 
     private void graph(GuiGraphics graphics, SymbiosisData data, MutationState state, int hovered) {
-        graphics.enableScissor(left + GRAPH_X, top + GRAPH_Y, left + GRAPH_X + GRAPH_WIDTH, top + GRAPH_Y + GRAPH_HEIGHT);
+        // The only thing that does not follow the pose
+        graphics.enableScissor(Mth.floor((left + GRAPH_X) * scale), Mth.floor((top + GRAPH_Y) * scale),
+                Mth.ceil((left + GRAPH_X + GRAPH_WIDTH) * scale), Mth.ceil((top + GRAPH_Y + GRAPH_HEIGHT) * scale));
         for (Mutation mutation : Mutation.values()) {
             int node = index(mutation);
             boolean lit = hovered < 0 || hovered == node || hovered == GRAPH.parent(node);
@@ -392,6 +410,10 @@ public final class MutationTreeScreen extends Screen {
             graphics.drawString(font, lines.get(i), x, y + 10 + i * 9, 0xFFE8CFC0);
         }
         graphics.drawString(font, status(player, data, selected), x, y + 39, 0xFFFFFFFF);
+        if (Mutations.check(data, selected) == Mutations.Result.OK || Mutations.check(data, selected) == Mutations.Result.NOT_ENOUGH_DNA) return;
+        // The price tells how much there is, the other states do not
+        Component stock = Component.translatable("gui.sporeaddon.mutation.stock", branchName(selected.branch), data.dna(selected.branch));
+        graphics.drawString(font, stock, left + BUTTON_X + BUTTON_WIDTH - font.width(stock), y + 39, colour(selected.branch));
     }
 
     private static Component status(Player player, SymbiosisData data, Mutation mutation) {
@@ -407,7 +429,8 @@ public final class MutationTreeScreen extends Screen {
             return Component.translatable("gui.sporeaddon.mutation.needs", missing.title(),
                     missing == mutation.parent ? mutation.parentLevel() : missing.maxLevel).withColor(0xFF8A6E);
         }
-        return Component.translatable("gui.sporeaddon.mutation.cost", mutation.cost(data.mutationLevel(mutation.id) + 1), branchName(mutation.branch))
+        return Component.translatable("gui.sporeaddon.mutation.cost", mutation.cost(data.mutationLevel(mutation.id) + 1), branchName(mutation.branch),
+                        data.dna(mutation.branch))
                 .withColor(result == Mutations.Result.OK ? 0xA8E070 : 0xFF8A6E);
     }
 
@@ -430,7 +453,7 @@ public final class MutationTreeScreen extends Screen {
             case VIBRATION_SENSE -> new Object[]{MutationConfig.VIBRATION_RADIUS.get()};
             case PHEROMONES -> new Object[]{MutationClient.PHEROMONES.getTranslatedKeyMessage(), seconds(MutationConfig.PHEROMONES_DURATION.get()),
                     seconds(MutationConfig.PHEROMONES_COOLDOWN.get())};
-            case TENTACLE -> new Object[]{number(MutationConfig.TENTACLE_MAX_HEALTH.get())};
+            case TENTACLE -> new Object[]{number(MutationConfig.TENTACLE_MAX_HEALTH.get()), number(MutationConfig.TENTACLE_LOOT_LEVEL.get())};
             case DEVOURER -> new Object[]{MutationClient.DEVOUR.getTranslatedKeyMessage(), number(DevourerConfig.FULL_MINUTES.get())};
             case GRIP -> new Object[]{steps(level, value -> DevourerConfig.threshold(value) * 100)};
             case WEAPON_REPAIR -> new Object[]{steps(level, value -> DevourerConfig.weaponRepair(value) * 100)};
@@ -462,7 +485,8 @@ public final class MutationTreeScreen extends Screen {
     private static String seconds(int ticks) { return number(ticks / 20.0); }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(double screenX, double screenY, int button) {
+        double mouseX = screenX / scale, mouseY = screenY / scale;
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
         if (pressedNode >= 0 || panning || !VIEW.contains(mouseX, mouseY)) return false;
         pressedNode = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? VIEW.nodeAt(GRAPH, mouseX, mouseY) : -1;
@@ -476,7 +500,8 @@ public final class MutationTreeScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(double screenX, double screenY, int button, double screenDX, double screenDY) {
+        double mouseX = screenX / scale, mouseY = screenY / scale, dragX = screenDX / scale, dragY = screenDY / scale;
         if (pressedNode < 0 && !panning) return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
         if (!VIEW.move(mouseX, mouseY)) return true;
         if (panning) {
@@ -492,7 +517,8 @@ public final class MutationTreeScreen extends Screen {
 
     /** Only a press and release in one place selects. A drag just lets go. */
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(double screenX, double screenY, int button) {
+        double mouseX = screenX / scale, mouseY = screenY / scale;
         if (pressedNode < 0 && !panning) return super.mouseReleased(mouseX, mouseY, button);
         Mutation clicked = mutation(pressedNode);
         if (VIEW.release(mouseX, mouseY) && clicked != null) {
@@ -506,7 +532,8 @@ public final class MutationTreeScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double screenX, double screenY, double scrollX, double scrollY) {
+        double mouseX = screenX / scale, mouseY = screenY / scale;
         if (!VIEW.contains(mouseX, mouseY)) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         VIEW.zoomAt(mouseX, mouseY, scrollY);
         return true;

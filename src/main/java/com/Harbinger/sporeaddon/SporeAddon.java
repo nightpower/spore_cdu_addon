@@ -31,6 +31,8 @@ public class SporeAddon {
         com.Harbinger.sporeaddon.industry.reactor.ReactorContent.register(modEventBus);
         com.Harbinger.sporeaddon.industry.living.LivingContent.register(modEventBus);
         com.Harbinger.sporeaddon.antigen.AntigenContent.register(modEventBus);
+        com.Harbinger.sporeaddon.disinfection.DisinfectionContent.register(modEventBus);
+        if (com.Harbinger.sporeaddon.backpack.Backpacks.isInstalled()) com.Harbinger.sporeaddon.backpack.SurgeryUpgrade.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.SERVER, AddonConfig.SPEC);
         modEventBus.addListener(SymbiosisNetwork::register);
@@ -42,6 +44,7 @@ public class SporeAddon {
         NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.mutation.MutationEvents.class);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             modContainer.registerConfig(ModConfig.Type.CLIENT, com.Harbinger.sporeaddon.client.mutation.MutationClientConfig.SPEC);
+            com.Harbinger.sporeaddon.client.AddonSettingsScreen.register(modContainer);
         }
 
         NeoForge.EVENT_BUS.register(AddonEvents.class);

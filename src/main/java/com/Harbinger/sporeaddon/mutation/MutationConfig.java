@@ -40,7 +40,7 @@ public final class MutationConfig {
     public static IntValue PHEROMONES_DURATION, PHEROMONES_COOLDOWN;
 
     public static DoubleValue TENTACLE_RANGE, TENTACLE_MAX_HEALTH, TENTACLE_DNA_CHANCE, TENTACLE_BRANCH_CHANCE;
-    public static IntValue TENTACLE_COOLDOWN, TENTACLE_PULL, TENTACLE_DNA;
+    public static IntValue TENTACLE_COOLDOWN, TENTACLE_PULL, TENTACLE_DNA, TENTACLE_LOOT_LEVEL;
     public static BooleanValue TENTACLE_SNEAK_FOR_PEACEFUL;
 
     private MutationConfig() {}
@@ -126,6 +126,8 @@ public final class MutationConfig {
         TENTACLE_BRANCH_CHANCE = builder.comment("Chance of absorption DNA").defineInRange("tentacleAbsorptionChance", 0.1, 0, 1);
         TENTACLE_DNA_CHANCE = builder.comment("Chance of DNA of another branch").defineInRange("tentacleDnaChance", 0.35, 0, 1);
         TENTACLE_DNA = builder.comment("How much DNA of another branch one mob gives").defineInRange("tentacleDna", 1, 1, 1000);
+        TENTACLE_LOOT_LEVEL = builder.comment("From this level on an absorbed mob gives the loot and experience of a killed one. More than the highest level turns it off")
+                .defineInRange("tentacleLootLevel", 3, 1, 100);
         TENTACLE_SNEAK_FOR_PEACEFUL = builder.comment("Hold sneak to absorb peaceful mobs, so that trading and riding still work")
                 .define("tentacleSneakForPeaceful", true);
         builder.pop();

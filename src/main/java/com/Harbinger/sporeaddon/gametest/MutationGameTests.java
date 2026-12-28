@@ -413,6 +413,36 @@ public class MutationGameTests {
     }
 
     @GameTest(template = EMPTY, batch = "absorption")
+    public static void absorbingGivesLootAndExperience(GameTestHelper helper) {
+        FakePlayer player = symbiote(helper, new BlockPos(4, 2, 1));
+        player.getInventory().clearContent();
+        grow(player, Mutation.TENTACLE, 2);
+        Mob early = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 4));
+        early.tickCount = 100;
+        Tentacle.absorb(player, early, player.getRandom());
+        helper.assertTrue(early.isRemoved() && player.getInventory().isEmpty(), "loot before the third level");
+        helper.assertEntityNotPresent(EntityType.EXPERIENCE_ORB);
+
+        grow(player, Mutation.TENTACLE, 3);
+        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 4));
+        // The game takes the age of a mob for the time of the last blow
+        cow.tickCount = 100;
+        Tentacle.absorb(player, cow, player.getRandom());
+        helper.assertTrue(cow.isRemoved(), "the cow is still there");
+        helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.BEEF) > 0, "no beef in the inventory");
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "the loot blocks the hand");
+        helper.assertItemEntityNotPresent(net.minecraft.world.item.Items.BEEF, new BlockPos(4, 2, 4), 4);
+        helper.assertEntityPresent(EntityType.EXPERIENCE_ORB);
+
+        // A full inventory loses nothing
+        for (int slot = 0; slot < 36; slot++) player.getInventory().setItem(slot, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 64));
+        Tentacle.absorb(player, helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 4)), player.getRandom());
+        helper.assertItemEntityPresent(net.minecraft.world.item.Items.BEEF, new BlockPos(4, 2, 4), 4);
+        player.getInventory().clearContent();
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "absorption")
     public static void absorbingGivesDna(GameTestHelper helper) {
         FakePlayer player = symbiote(helper, new BlockPos(4, 2, 1));
         grow(player, Mutation.TENTACLE, 10);

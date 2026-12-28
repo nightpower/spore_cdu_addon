@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "IDI",
+    "APA"
+  ],
+  "key": {
+    "A": {
+      "item": "spore:compound_plate"
+    },
+    "C": {
+      "item": "spore:ice_canister"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "D": {
+      "item": "sporeaddon:disinfector"
+    },
+    "P": {
+      "item": "sporeaddon:reinforced_compound_plate"
+    }
+  },
+  "result": {
+    "id": "sporeaddon:disinfection_station",
+    "count": 1
+  }
+}

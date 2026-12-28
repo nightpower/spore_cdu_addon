@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "sporeaddon:surgery_upgrade",
+      "required": false
+    }
+  ]
+}

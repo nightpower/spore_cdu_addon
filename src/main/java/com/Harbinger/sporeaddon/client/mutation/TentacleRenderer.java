@@ -25,6 +25,8 @@ import java.util.List;
 public final class TentacleRenderer {
     private static final float SHOOT_TICKS = 3;
     private static final int RETRACT_TICKS = 8;
+    /** The jaws in the chest close behind the tentacles and chew. */
+    private static final int CHEW_TICKS = 9;
     /** Which ones are drawn when there are fewer than six: the middle pair first, so that they stay spread out. */
     private static final int[] ORDER = {2, 3, 0, 5, 1, 4};
     private static final int REACH_POINTS = 16;
@@ -87,7 +89,7 @@ public final class TentacleRenderer {
                 shot.age++;
                 if (shot.feet != null && shot.age < shot.hold && level.getEntity(shot.target) == null) shot.hold = shot.age;
             }
-            SHOTS.removeIf(shot -> shot.age > shot.hold + RETRACT_TICKS);
+            SHOTS.removeIf(shot -> shot.age > shot.hold + RETRACT_TICKS + CHEW_TICKS);
         }
         var self = minecraft.player;
         TentacleCamera.tick(minecraft, self != null && self.isAlive() && SHOTS.stream().anyMatch(shot -> shot.player == self.getId()));
@@ -95,6 +97,24 @@ public final class TentacleRenderer {
 
     /** Whether the player's tentacles are out, on their way back included. */
     static boolean isBusy(Player player) { return SHOTS.stream().anyMatch(shot -> shot.player == player.getId() && shot.age < shot.hold); }
+
+    /** How far the mouth has grown out of the chest and how wide it is open, both 0 to 1. */
+    record Maw(float grown, float open) {}
+
+    /** Null while there is nothing to see. */
+    @Nullable
+    static Maw maw(Player player, float partialTick) {
+        float grown = 0, open = 0;
+        for (Shot shot : SHOTS) {
+            if (shot.player != player.getId()) continue;
+            float time = shot.age + partialTick, closing = time - shot.hold - RETRACT_TICKS + 2;
+            grown = Math.max(grown, Mth.clamp(Math.min(time / 2, (RETRACT_TICKS + CHEW_TICKS + shot.hold - time) / 2), 0, 1));
+            open = Math.max(open, closing < 0 ? Mth.sin(Math.min(1, time / SHOOT_TICKS) * Mth.HALF_PI) * (0.92F + 0.08F * Mth.sin(time * 0.9F))
+                    : closing < 2 ? 1 - closing / 2
+                    : shot.released ? 0 : 0.3F * Mth.abs(Mth.sin((closing - 2) / 3 * Mth.PI)));
+        }
+        return grown <= 0 ? null : new Maw(grown, open);
+    }
 
     /** The mob shrinks into the chest. {@link #afterMob} takes the pose back. */
     static void beforeMob(RenderLivingEvent.Pre<?, ?> event) {

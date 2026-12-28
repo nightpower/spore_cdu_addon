@@ -72,7 +72,7 @@ config="${mod_id}.create.mixins.json"
     # Optional field describing why the dependency is required or why it is incompatible
     # reason="..."
     # The version range of the dependency
-    versionRange="[${neo_version},)" #mandatory
+    versionRange="[${neo_minimum_version},)" #mandatory
     # An ordering relationship for the dependency.
     # BEFORE - This mod is loaded BEFORE the dependency
     # AFTER - This mod is loaded AFTER the dependency
@@ -125,6 +125,13 @@ config="${mod_id}.create.mixins.json"
 # Create: Radars, only used when it is installed
 [[dependencies.${mod_id}]]
     modId="create_radar"
+    type="optional"
+    ordering="AFTER"
+    side="BOTH"
+
+# Sophisticated Backpacks, only used when it is installed
+[[dependencies.${mod_id}]]
+    modId="sophisticatedbackpacks"
     type="optional"
     ordering="AFTER"
     side="BOTH"

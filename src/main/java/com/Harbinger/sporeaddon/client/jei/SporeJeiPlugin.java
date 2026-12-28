@@ -1,10 +1,15 @@
 package com.Harbinger.sporeaddon.client.jei;
 
+import com.Harbinger.Spore.Compat.GraftingCraftingCategory;
+import com.Harbinger.Spore.Compat.SurgeryCraftingCategory;
 import com.Harbinger.sporeaddon.AddonItems;
 import com.Harbinger.sporeaddon.AddonMenus;
 import com.Harbinger.sporeaddon.SporeAddon;
+import com.Harbinger.sporeaddon.backpack.Backpacks;
+import com.Harbinger.sporeaddon.backpack.SurgeryUpgrade;
 import com.Harbinger.sporeaddon.devourer.DevourerConfig;
 import com.Harbinger.sporeaddon.devourer.Infection;
+import com.Harbinger.sporeaddon.disinfection.DisinfectionContent;
 import com.Harbinger.sporeaddon.dna.DnaExtractorBlockEntity;
 import com.Harbinger.sporeaddon.dna.DnaExtractorMenu;
 import com.Harbinger.sporeaddon.dna.DnaExtractorScreen;
@@ -59,6 +64,8 @@ public class SporeJeiPlugin implements IModPlugin {
         info(registration, AddonItems.DNA_EXTRACTOR.get(), "dna_extractor");
         info(registration, AddonItems.MODULAR_CDU.get(), "modular_cdu");
         info(registration, AddonItems.SPORE_RADAR.get(), "spore_radar");
+        info(registration, DisinfectionContent.STATION_ITEM.get(), "disinfection_station", DisinfectionContent.treatmentsPerSet());
+        if (Backpacks.isInstalled()) info(registration, SurgeryUpgrade.ITEM.get(), "surgery_upgrade");
         for (var block : List.of(AddonItems.STERILE_BLOCK, AddonItems.REINFORCED_STERILE_BLOCK, AddonItems.PURIFYING_BLOCK)) {
             info(registration, block.get(), "protective");
         }
@@ -79,12 +86,19 @@ public class SporeJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalyst(AddonItems.DNA_EXTRACTOR.get(), ExtractionCategory.TYPE);
+        if (Backpacks.isInstalled()) {
+            registration.addRecipeCatalyst(SurgeryUpgrade.ITEM.get(), SurgeryCraftingCategory.SURGERY_TYPE, GraftingCraftingCategory.GRAFTING_TYPE);
+        }
     }
 
     @Override
     public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
         registration.addRecipeTransferHandler(DnaExtractorMenu.class, AddonMenus.DNA_EXTRACTOR_MENU.get(), ExtractionCategory.TYPE,
                 DnaExtractorBlockEntity.SLOT_BIOMATERIAL, 2, DnaExtractorBlockEntity.SLOTS, 36);
+        if (Backpacks.isInstalled()) {
+            SurgeryTransferHandler.register(registration, SurgeryCraftingCategory.SURGERY_TYPE);
+            SurgeryTransferHandler.register(registration, GraftingCraftingCategory.GRAFTING_TYPE);
+        }
     }
 
     @Override

@@ -67,6 +67,9 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             wings(models, body, pose, buffers, light, overlay, GrowthAnimation.wings(player, partialTick), age);
         }
 
+        TentacleRenderer.Maw maw = TentacleRenderer.maw(player, partialTick);
+        if (maw != null) maw(models, body, pose, buffers, light, overlay, player, maw);
+
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
         pose.pushPose();
         (right ? body.rightArm : body.leftArm).translateAndRotate(pose);
@@ -120,6 +123,22 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             attach(body.rightLeg, models.growths.getChild("leg"), texture, pose, buffers, light, overlay, false);
             attach(body.leftLeg, models.growths.getChild("leg"), texture, pose, buffers, light, overlay, true);
         }
+    }
+
+    /** The mouth that the absorbing tentacles come out of. */
+    private static void maw(MutationModels models, PlayerModel<?> body, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                            Player player, TentacleRenderer.Maw maw) {
+        boolean covered = !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
+        float out = covered ? 1.15F : Mutations.has(player, Mutation.CHITIN) ? 0.8F : 0;
+        models.maw.getChild("left").yRot = -maw.open() * 1.95F;
+        models.maw.getChild("right").yRot = maw.open() * 1.95F;
+        pose.pushPose();
+        body.body.translateAndRotate(pose);
+        pose.translate(0, 5.3F / 16, (-2.05F - out) / 16);
+        // Tears open from a slit
+        pose.scale(0.25F + 0.75F * maw.grown(), maw.grown(), maw.grown());
+        draw(models.maw, MutationModels.MAW_TEXTURE, pose, buffers, light, overlay);
+        pose.popPose();
     }
 
     private static void attach(ModelPart to, ModelPart part, ResourceLocation texture, PoseStack pose, MultiBufferSource buffers,

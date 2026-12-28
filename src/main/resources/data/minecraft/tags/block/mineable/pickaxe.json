@@ -24,6 +24,7 @@
     "sporeaddon:spore_filter",
     "sporeaddon:sprayer",
     "sporeaddon:seismic_sensor",
-    "sporeaddon:spine_shaft"
+    "sporeaddon:spine_shaft",
+    "sporeaddon:disinfection_station"
   ]
 }

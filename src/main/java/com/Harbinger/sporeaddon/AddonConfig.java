@@ -98,6 +98,7 @@ public final class AddonConfig {
         com.Harbinger.sporeaddon.industry.IndustryConfig.define(BUILDER);
         com.Harbinger.sporeaddon.industry.defence.DefenceContent.defineConfig(BUILDER);
         com.Harbinger.sporeaddon.antigen.AntigenContent.defineConfig(BUILDER);
+        com.Harbinger.sporeaddon.disinfection.DisinfectionContent.defineConfig(BUILDER);
         com.Harbinger.sporeaddon.industry.reactor.ReactorContent.defineConfig(BUILDER);
         com.Harbinger.sporeaddon.industry.living.LivingContent.defineConfig(BUILDER);
 

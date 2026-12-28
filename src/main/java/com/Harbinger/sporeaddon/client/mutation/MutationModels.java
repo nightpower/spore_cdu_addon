@@ -25,11 +25,15 @@ public final class MutationModels {
     public static final ResourceLocation TENTACLE_TEXTURE = texture("tentacle");
     public static final ResourceLocation VEINS_TEXTURE = texture("veins");
 
+    public static final ResourceLocation MAW_TEXTURE = texture("maw");
+
     private static final ModelLayerLocation CLEAVER = layer("cleaver");
     private static final ModelLayerLocation CLAWS = layer("claws");
     private static final ModelLayerLocation GROWTHS = layer("growths");
     private static final ModelLayerLocation WING = layer("wing");
     private static final ModelLayerLocation TENTACLE = layer("tentacle");
+
+    private static final ModelLayerLocation MAW = layer("maw");
 
     /** Baked shapes, replaced on every resource reload. Null until the first one. */
     static MutationModels baked;
@@ -39,6 +43,7 @@ public final class MutationModels {
     final ModelPart growths;
     final ModelPart wing;
     final ModelPart tentacle;
+    final ModelPart maw;
 
     private MutationModels(EntityModelSet models) {
         cleaver = models.bakeLayer(CLEAVER);
@@ -46,6 +51,7 @@ public final class MutationModels {
         growths = models.bakeLayer(GROWTHS);
         wing = models.bakeLayer(WING);
         tentacle = models.bakeLayer(TENTACLE);
+        maw = models.bakeLayer(MAW);
     }
 
     static void bake(EntityModelSet models) { baked = new MutationModels(models); }
@@ -56,6 +62,7 @@ public final class MutationModels {
         event.registerLayerDefinition(GROWTHS, MutationModels::growths);
         event.registerLayerDefinition(WING, MutationModels::wing);
         event.registerLayerDefinition(TENTACLE, MutationModels::tentacle);
+        event.registerLayerDefinition(MAW, MutationModels::maw);
     }
 
     private static ResourceLocation texture(String name) {
@@ -213,6 +220,32 @@ public final class MutationModels {
         outer.addOrReplaceChild("hook", CubeListBuilder.create()
                 .texOffs(28, 15).addBox(0F, -0.4F, -0.4F, 3.2F, 0.8F, 0.8F), PartPose.offsetAndRotation(11.3F, 0F, 0F, 0F, 0F, 0.6109F));
         return LayerDefinition.create(mesh, 64, 32);
+    }
+
+    /** A mouth in the chest that opens sideways like a trap. Its middle is the origin, the jaws are closed at rest. */
+    public static LayerDefinition maw() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        root.addOrReplaceChild("throat", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-3F, -3F, -0.15F, 6F, 6F, 1F)
+                .texOffs(0, 7).addBox(-2F, -4.5F, -0.15F, 4F, 1.5F, 1F)
+                .texOffs(0, 7).addBox(-2F, 3F, -0.15F, 4F, 1.5F, 1F), PartPose.ZERO);
+        for (int side : new int[]{1, -1}) {
+            int u = side > 0 ? 14 : 22;
+            CubeListBuilder jaw = CubeListBuilder.create()
+                    .texOffs(u, 0).addBox(side > 0 ? -3F : 0F, -3F, -1.1F, 3F, 6F, 1F)
+                    .texOffs(u, 7).addBox(side > 0 ? -3F : 1F, -4.5F, -1.1F, 2F, 1.5F, 1F)
+                    .texOffs(u, 7).addBox(side > 0 ? -3F : 1F, 3F, -1.1F, 2F, 1.5F, 1F);
+            // The fangs of one side close over the lip of the other, between its own
+            for (int i = 0; i < 4; i++) {
+                float y = (side > 0 ? -3.9F : -2.9F) + i * 2F;
+                float length = i == 0 && side > 0 || i == 3 && side < 0 ? 0.7F : 1.1F;
+                jaw.texOffs(0, 12).addBox(side > 0 ? -3F - length : 2.4F, y, -1.6F, length + 0.6F, 0.9F, 0.8F);
+                jaw.texOffs(8, 12).addBox(side > 0 ? -3F - length * 1.8F : 3F + length, y + 0.25F, -1.45F, length * 0.8F, 0.4F, 0.5F);
+            }
+            root.addOrReplaceChild(side > 0 ? "left" : "right", jaw, PartPose.offset(side * 3F, 0F, 0F));
+        }
+        return LayerDefinition.create(mesh, 32, 16);
     }
 
     public static LayerDefinition tentacle() {

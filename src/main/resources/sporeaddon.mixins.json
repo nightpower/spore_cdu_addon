@@ -9,7 +9,8 @@
     "LevelMixin",
     "LivingEntityMixin",
     "PlayerMixin",
-    "WorldGenRegionMixin"
+    "WorldGenRegionMixin",
+    "DeathLootInvoker"
   ],
   "client": [
     "ItemRendererMixin",

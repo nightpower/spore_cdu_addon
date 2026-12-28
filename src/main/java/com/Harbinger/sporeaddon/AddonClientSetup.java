@@ -13,6 +13,8 @@ public class AddonClientSetup {
         event.register(AddonMenus.MODULAR_CDU_MENU.get(), ModularCDUScreen::new);
         event.register(AddonMenus.SPORE_RADAR_MENU.get(), SporeRadarScreen::new);
         event.register(AddonMenus.DNA_EXTRACTOR_MENU.get(), com.Harbinger.sporeaddon.dna.DnaExtractorScreen::new);
+        event.register(com.Harbinger.sporeaddon.disinfection.DisinfectionContent.STATION_MENU.get(),
+                com.Harbinger.sporeaddon.disinfection.DisinfectionStationScreen::new);
     }
 
     @SubscribeEvent

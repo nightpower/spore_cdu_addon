@@ -3,6 +3,7 @@ package com.Harbinger.sporeaddon.mutation;
 import com.Harbinger.sporeaddon.devourer.Devourer;
 import com.Harbinger.sporeaddon.devourer.DevourerConfig;
 import com.Harbinger.sporeaddon.devourer.Food;
+import com.Harbinger.sporeaddon.mutation.mixin.DeathLootInvoker;
 import com.Harbinger.sporeaddon.symbiosis.DnaBranch;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
@@ -17,14 +18,17 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,6 +39,12 @@ import java.util.WeakHashMap;
 
 /** The absorbing tentacles: grab the mob in front of a player with empty hands, drag it in and turn it into DNA. */
 public final class Tentacle {
+    /** Set while the loot of an absorbed mob is worked out. */
+    @Nullable
+    private static ServerPlayer eater;
+    @Nullable
+    private static LivingEntity eaten;
+
     private static final class Grab {
         final Mob target;
         /** Food of a devourer instead of a source of DNA only. */
@@ -177,13 +187,49 @@ public final class Tentacle {
 
     static void forget(ServerPlayer player) { GRABS.remove(player); }
 
-    /** Removes the mob without loot and rolls the reward. */
+    /** Removes the mob, gives what it would have dropped and rolls for DNA. */
     public static void absorb(ServerPlayer player, LivingEntity target, RandomSource random) {
+        if (Mutations.level(player, Mutation.TENTACLE) >= MutationConfig.TENTACLE_LOOT_LEVEL.get()) loot(player, target);
         remove(player, target);
         reward(player, random, MutationConfig.TENTACLE_BRANCH_CHANCE.get(), MutationConfig.TENTACLE_DNA_CHANCE.get());
     }
 
-    /** A meal of a devourer: everything {@link #absorb} does, and it feeds. */
+    private static void loot(ServerPlayer player, LivingEntity target) {
+        // Experience and some of the loot are only for a mob that a player has killed
+        target.setLastHurtByPlayer(player);
+        eater = player;
+        eaten = target;
+        try {
+            ((DeathLootInvoker) target).sporeaddon$dropAllDeathLoot(player.serverLevel(), player.damageSources().playerAttack(player));
+        } finally {
+            eater = null;
+            eaten = null;
+        }
+    }
+
+    /** The loot of an absorbed mob goes right into the inventory. What does not fit falls to the ground. */
+    static void onDrops(LivingDropsEvent event) {
+        ServerPlayer player = eater;
+        if (player == null || event.getEntity() != eaten) return;
+        event.getDrops().removeIf(drop -> {
+            ItemStack stack = drop.getItem();
+            store(player.getInventory(), stack);
+            return stack.isEmpty();
+        });
+    }
+
+    /** Never into the hand: the tentacles need it empty for the next mob. */
+    private static void store(Inventory inventory, ItemStack stack) {
+        while (!stack.isEmpty()) {
+            int slot = inventory.getSlotWithRemainingSpace(stack);
+            for (int i = 0; slot < 0 && i < inventory.items.size(); i++) {
+                if (i != inventory.selected && inventory.items.get(i).isEmpty()) slot = i;
+            }
+            if (slot < 0 || !inventory.add(slot, stack)) return;
+        }
+    }
+
+    /** A meal of a devourer: it feeds and may give DNA, but the mob is gone with everything it had. */
     public static void swallow(ServerPlayer player, Mob target, RandomSource random) {
         Devourer.eat(player, target);
         remove(player, target);
@@ -194,6 +240,7 @@ public final class Tentacle {
     private static void remove(ServerPlayer player, LivingEntity target) {
         player.serverLevel().sendParticles(ParticleTypes.CRIMSON_SPORE, target.getX(), target.getY(0.5), target.getZ(), 30, 0.4, 0.5, 0.4, 0.02);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 1, 0.6F);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.7F, 0.7F);
         // Whoever rode on it or was led by it stays behind
         target.ejectPassengers();
         target.discard();

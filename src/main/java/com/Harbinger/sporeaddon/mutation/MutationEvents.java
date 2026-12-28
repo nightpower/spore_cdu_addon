@@ -66,6 +66,10 @@ public final class MutationEvents {
 
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, path); }
 
+    /** After everyone who changes loot. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onAbsorbedLoot(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) { Tentacle.onDrops(event); }
+
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;

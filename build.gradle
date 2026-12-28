@@ -136,7 +136,7 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
-def jei_version = "19.25.0.323"
+def jei_version = "19.76.1.484"
 // Create and the libraries packed into its jar, to compile against
 configurations {
     createJar { transitive = false }
@@ -184,6 +184,12 @@ dependencies {
     localRuntime "maven.modrinth:sable:${sable_version_id}"
     localRuntime "maven.modrinth:create-radars:${create_radars_version_id}"
 
+    // Optional integration: the surgery table upgrade for backpacks
+    compileOnly "maven.modrinth:sophisticated-core:${sophisticated_core_version_id}"
+    compileOnly "maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_version_id}"
+    localRuntime "maven.modrinth:sophisticated-core:${sophisticated_core_version_id}"
+    localRuntime "maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_version_id}"
+
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
@@ -195,7 +201,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     var replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
+            neo_minimum_version    : neo_minimum_version,
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
