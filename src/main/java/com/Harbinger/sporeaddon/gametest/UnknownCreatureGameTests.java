@@ -5,6 +5,7 @@ import com.Harbinger.Spore.core.Seffects;
 import com.Harbinger.sporeaddon.AddonBlocks;
 import com.Harbinger.sporeaddon.AddonEntities;
 import com.Harbinger.sporeaddon.SporeAddon;
+import com.Harbinger.sporeaddon.unknown.NetherBlight;
 import com.Harbinger.sporeaddon.unknown.FleshChunk;
 import com.Harbinger.sporeaddon.unknown.FleshWorm;
 import com.Harbinger.sporeaddon.unknown.UnknownConfig;
@@ -153,6 +154,35 @@ public class UnknownCreatureGameTests {
         for (int i = 0; i < 7; i++) spore(helper, new BlockPos(1 + i, 2, 1));
         helper.assertTrue(UnknownVictims.chunkChance(helper.getLevel(), victim) > alone, "a real crowd is not counted");
         helper.killAllEntities();
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "nether_blight")
+    public static void blightInfectsNetherGround(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) {
+            helper.setBlock(x, 1, z, x < 3 ? Blocks.NETHERRACK : x < 6 ? Blocks.BLACKSTONE : Blocks.CRIMSON_NYLIUM);
+        }
+        helper.setBlock(4, 1, 5, Blocks.ANCIENT_DEBRIS);
+        FleshWorm worm = helper.spawnWithNoFreeWill(AddonEntities.FLESH_WORM.get(), CENTER);
+        int radius = UnknownConfig.NETHER_BLIGHT_RADIUS.get();
+        // The neighbouring tests stay clean
+        UnknownConfig.NETHER_BLIGHT_RADIUS.set(4);
+        try {
+            NetherBlight blight = new NetherBlight(worm);
+            for (int i = 0; i < 20; i++) {
+                // Each call is a tick with a limit of its own
+                NetherBlight.resetLimit(helper.getLevel());
+                blight.spread(helper.getLevel());
+            }
+        } finally {
+            UnknownConfig.NETHER_BLIGHT_RADIUS.set(radius);
+        }
+        for (int x = 2; x < 7; x++) for (int z = 2; z < 7; z++) {
+            if (x == 4 && z == 5) continue;
+            helper.assertBlockPresent(com.Harbinger.Spore.core.Sblocks.INFESTED_NETHERRACK.get(), new BlockPos(x, 1, z));
+        }
+        helper.assertBlockPresent(Blocks.ANCIENT_DEBRIS, new BlockPos(4, 1, 5));
+        worm.discard();
         helper.succeed();
     }
 
@@ -353,5 +383,71 @@ public class UnknownCreatureGameTests {
             helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "the pig is safe behind planks");
             helper.killAllEntities();
         });
+    }
+
+    /** A portal at one end of a bedrock floor and a worm at the other, with a plank wall between them. */
+    private static FleshWorm wormAndPortal(GameTestHelper helper, int stage) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) helper.setBlock(x, 1, z, Blocks.BEDROCK);
+        for (int z = 0; z < 9; z++) for (int y = 2; y < 6; y++) helper.setBlock(5, y, z, Blocks.OAK_PLANKS);
+        for (int z = 2; z < 6; z++) for (int y = 2; y < 7; y++) {
+            boolean frame = z == 2 || z == 5 || y == 2 || y == 6;
+            if (frame) helper.setBlock(7, y, z, Blocks.OBSIDIAN);
+        }
+        for (int z = 3; z < 5; z++) for (int y = 3; y < 6; y++) {
+            helper.getLevel().setBlock(helper.absolutePos(new BlockPos(7, y, z)), Blocks.NETHER_PORTAL.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.NetherPortalBlock.AXIS, helper.getTestRotation() == net.minecraft.world.level.block.Rotation.NONE
+                            ? net.minecraft.core.Direction.Axis.Z : net.minecraft.core.Direction.Axis.X), 18);
+        }
+        FleshWorm worm = worm(helper, new BlockPos(2, 2, 4));
+        for (int i = 1; i < stage; i++) for (int k = 0; k < UnknownConfig.WORM_KILLS.get(); k++) worm.feed();
+        return worm;
+    }
+
+    @GameTest(template = EMPTY, batch = "worm_portal", timeoutTicks = 500)
+    public static void grownWormBreaksThroughToThePortal(GameTestHelper helper) {
+        FleshWorm worm = wormAndPortal(helper, 3);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(worm.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION, "still here, at " + helper.relativePos(worm.blockPosition()));
+            for (net.minecraft.world.entity.Entity entity : helper.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER).getAllEntities()) {
+                if (entity instanceof FleshWorm there) {
+                    helper.assertTrue(there.stage() == 3, "lost its stage on the way");
+                    there.discard();
+                }
+            }
+            clearPortal(helper);
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "worm_portal_prey", timeoutTicks = 200)
+    public static void preyLuresAndProtectionComeBeforeThePortal(GameTestHelper helper) {
+        FleshWorm worm = wormAndPortal(helper, 3);
+        worm.setNoAi(true);
+        helper.assertTrue(worm.wantsPortal(), "no wish for the portal");
+        worm.lure();
+        helper.assertTrue(!worm.wantsPortal(), "a lure does not help");
+        worm.discard();
+
+        FleshWorm hungry = worm(helper, new BlockPos(2, 2, 4));
+        for (int k = 0; k < 2 * UnknownConfig.WORM_KILLS.get(); k++) hungry.feed();
+        hungry.setNoAi(true);
+        hungry.setTarget(helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 2, 7)));
+        helper.assertTrue(!hungry.wantsPortal(), "leaves its prey for the portal");
+        hungry.setTarget(null);
+        helper.setBlock(8, 3, 3, AddonBlocks.STERILE_BLOCK.get());
+        helper.assertTrue(!hungry.wantsPortal(), "goes for a protected portal");
+        helper.setBlock(8, 3, 3, Blocks.AIR);
+        helper.assertTrue(hungry.wantsPortal(), "no wish for the free portal");
+        helper.killAllEntities();
+
+        FleshWorm young = worm(helper, new BlockPos(2, 2, 4));
+        for (int k = 0; k < UnknownConfig.WORM_KILLS.get(); k++) young.feed();
+        helper.assertTrue(!young.wantsPortal(), "too young");
+        helper.killAllEntities();
+        clearPortal(helper);
+        helper.succeed();
+    }
+
+    private static void clearPortal(GameTestHelper helper) {
+        for (int z = 2; z < 6; z++) for (int y = 2; y < 7; y++) helper.setBlock(7, y, z, Blocks.AIR);
     }
 }

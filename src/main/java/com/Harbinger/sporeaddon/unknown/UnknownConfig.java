@@ -8,8 +8,8 @@ import net.neoforged.neoforge.common.ModConfigSpec.IntValue;
 /** Numbers of what rises from victims that Spore has no infected form for, part of the server config. */
 public final class UnknownConfig {
     public static DoubleValue MUTATE_CHANCE, CHUNK_CHANCE, CROWD_CHANCE, CROWD_BONUS, CROWD_MAX_CHANCE, CROWD_RADIUS, WORM_CHANCE, VANILLA_WORM_CHANCE, WORM_REACH;
-    public static IntValue CROWD_SIZE, MUTANT_LIMIT, CHUNK_GROWTH_SECONDS, CHUNK_SPACING, WORM_COOLDOWN, WORM_KILLS, WORM_BURROW_COOLDOWN, BOSS_BROOD;
-    public static BooleanValue WORM_EATS_BLOCKS, WORM_BURROWS, WORM_BOSS;
+    public static IntValue CROWD_SIZE, MUTANT_LIMIT, CHUNK_GROWTH_SECONDS, CHUNK_SPACING, WORM_COOLDOWN, WORM_KILLS, WORM_BURROW_COOLDOWN, BOSS_BROOD, NETHER_BLIGHT_STAGE, NETHER_BLIGHT_SPEED, NETHER_BLIGHT_RADIUS, PORTAL_RANGE;
+    public static BooleanValue WORM_EATS_BLOCKS, WORM_BURROWS, WORM_BOSS, WORM_SEEKS_PORTALS;
 
     private UnknownConfig() {}
 
@@ -41,6 +41,13 @@ public final class UnknownConfig {
                 .define("wormEatsBlocks", true);
         WORM_BURROWS = builder.comment("Worms crawl to their prey under the ground").define("wormBurrows", true);
         WORM_BURROW_COOLDOWN = builder.comment("Ticks before a worm can dig in again").defineInRange("wormBurrowCooldownTicks", 200, 0, 72000);
+        NETHER_BLIGHT_STAGE = builder.comment("From this stage on a worm in the Nether infects everything around it. The boss is stage 5, 6 turns it off. Needs the mobGriefing game rule")
+                .defineInRange("netherBlightStage", 3, 1, 6);
+        NETHER_BLIGHT_SPEED = builder.comment("Blocks infected in each tick, for all worms of the Nether together").defineInRange("netherBlightBlocksPerTick", 24, 0, 1000);
+        NETHER_BLIGHT_RADIUS = builder.comment("How far from the worm, in blocks").defineInRange("netherBlightRadius", 96, 1, 256);
+        WORM_SEEKS_PORTALS = builder.comment("Worms from netherBlightStage on go for a Nether portal when there is neither prey nor a lure. Protective blocks near the portal keep them out")
+                .define("wormSeeksPortals", true);
+        PORTAL_RANGE = builder.comment("How far they feel a portal, in blocks").defineInRange("wormPortalRange", 64, 1, 128);
         builder.pop();
     }
 }

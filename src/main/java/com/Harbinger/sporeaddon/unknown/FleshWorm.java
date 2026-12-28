@@ -67,6 +67,7 @@ public class FleshWorm extends Infected {
     private static final float TENTACLE_SPREAD = 22;
     private static final int BITE_INTERVAL = 10;
     private static final double BOSS_SPACING = 128;
+    private static final int LURE_TICKS = 600;
 
     /** Where the tentacle goes, from the position of the worm. */
     private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(FleshWorm.class, EntityDataSerializers.VECTOR3);
@@ -77,7 +78,8 @@ public class FleshWorm extends Infected {
 
     private final float[] trail = new float[TRAIL];
     private final WormBurrow burrow = new WormBurrow(this);
-    private int strikeTicks, meals;
+    private final NetherBlight blight = new NetherBlight(this);
+    private int strikeTicks, meals, luredUntil;
     /** Since the last change of the phase, for the animation. */
     private int burrowTicks;
 
@@ -100,6 +102,7 @@ public class FleshWorm extends Infected {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(1, new StrikeGoal());
+        goalSelector.addGoal(2, new PortalGoal(this));
         goalSelector.addGoal(5, new RandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         // Everything alive that is not infected yet, whatever Spore's own lists say
@@ -121,6 +124,14 @@ public class FleshWorm extends Infected {
 
     /** Digs in now and then even when it could simply strike. */
     protected boolean ambushes() { return false; }
+
+    /** Called away by a device. For a while it forgets about portals. */
+    public void lure() { luredUntil = tickCount + LURE_TICKS; }
+
+    /** Whether it would go for a portal nearby right now. */
+    public boolean wantsPortal() { return new PortalGoal(this).canUse(); }
+
+    boolean isLured() { return tickCount < luredUntil; }
 
     /** Something it killed, itself or with the infection, goes into its growth. */
     public void feed() {
@@ -206,8 +217,8 @@ public class FleshWorm extends Infected {
     }
 
     /** Eats what stands between it and the prey. */
-    private void biteThrough(LivingEntity target) {
-        Vec3 way = target.position().subtract(position());
+    void biteThrough(Vec3 to) {
+        Vec3 way = to.subtract(position());
         double distance = way.horizontalDistance();
         AABB box = getBoundingBox();
         // It climbs when the prey is higher, otherwise it would eat its own stairs
@@ -351,7 +362,10 @@ public class FleshWorm extends Infected {
         trail[0] = yBodyRot;
         if (tickCount < 2) java.util.Arrays.fill(trail, yBodyRot);
         burrowTicks++;
-        if (level() instanceof ServerLevel server && isAlive()) burrow.tick(server);
+        if (level() instanceof ServerLevel server && isAlive()) {
+            burrow.tick(server);
+            blight.tick(server);
+        }
         if (!isStriking() || !isAlive()) {
             strikeTicks = 0;
             return;
@@ -441,7 +455,7 @@ public class FleshWorm extends Infected {
             boolean blocked = horizontalCollision || path == null || path.isDone() || !path.canReach();
             // Without a path it still pushes on in a straight line
             if (getNavigation().isDone()) getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.3);
-            if (blocked && tickCount % BITE_INTERVAL == 0) biteThrough(target);
+            if (blocked && tickCount % BITE_INTERVAL == 0) biteThrough(target.position());
         }
     }
 

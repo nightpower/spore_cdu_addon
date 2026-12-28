@@ -1,5 +1,6 @@
 package com.Harbinger.sporeaddon.industry;
 
+import com.Harbinger.sporeaddon.unknown.FleshWorm;
 import com.Harbinger.sporeaddon.util.SporeMobs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,7 +23,10 @@ public final class InfectedCall {
                 mob -> SporeMobs.isSpore(mob) && mob.isAlive() && mob.getTarget() == null && !mob.isNoAi());
         int called = 0;
         for (Mob mob : mobs) {
-            if (mob.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.1)) called++;
+            if (mob.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.1)) {
+                called++;
+                if (mob instanceof FleshWorm worm) worm.lure();
+            }
         }
         return called;
     }
