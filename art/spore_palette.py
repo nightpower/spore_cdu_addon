@@ -16,13 +16,15 @@ RAMPS = {
     'thread': [(109, 47, 47), (124, 66, 63), (140, 93, 83), (171, 130, 105), (206, 155, 126)],   # mycelium_roots, mycelium_growths
     'bone': [(177, 173, 173), (226, 223, 223)],                                                  # calcified_biomass
     'bile': [(145, 81, 70), (199, 124, 32), (210, 138, 41), (227, 150, 52), (237, 168, 83)],     # gastric_biomass
+    'plate': [(93, 0, 29), (192, 117, 98), (212, 134, 115), (230, 169, 154), (243, 196, 176), (255, 220, 196), (253, 241, 236)],  # cleaver: bone
+    'blood': [(93, 0, 29), (142, 0, 44), (173, 0, 54)],                                          # cleaver: flesh
 }
 
 
 def snap(picture, *ramps):
     """Every pixel gets the nearest colour of these ramps (all of them if none is named). Alpha stays."""
     picture = np.array(picture)
-    colours = np.array([c for name in (ramps or RAMPS) for c in RAMPS[name]], float)
+    colours = np.array([c for name in (ramps or [name for name in RAMPS if name not in ('plate', 'blood')]) for c in RAMPS[name]], float)
     solid = picture[..., 3] > 0
     pixels = picture[solid][:, :3].astype(float)
     weights = np.array([.3, .59, .11]) ** .5

@@ -41,9 +41,32 @@ def ramp(stops,t):
     t=min(max(t,0),1)*(len(stops)-1); i=min(int(t),len(stops)-2); f=t-i
     return np.array(stops[i])*(1-f)+np.array(stops[i+1])*f
 def put(im,x,y,c,a=255): im[y,x]=[*np.clip(c,0,255).astype(int),a]
-CH=RAMPS['flesh']
+def splinter(n,a,b,w):
+    """Which piece of bone covers that place on the front of the body: the chitin level it comes with, and 0 to 1 from its middle to its edge."""
+    m=a-w/2; best=None
+    if n=='body':
+        side=m>0; m=abs(m)
+        # a broken breastbone and ribs of different length, none of them meets the other side
+        bones=[(1,.2,2.6,0,.62),(2,3,5,.1,.5),(3,5.3,6.6,-.1,.36)]
+        for lv,top,low,at,wide in bones:
+            if top<=b<low: e=abs((a-w/2)-at)/(wide*(1-.45*((b-top)/(low-top))**2)); best=(lv,e) if e<1 else best
+        for lv,y0,long,thick in (((1,1.3,3.7,.62),(1,3.2,3.1,.55),(2,5.1,3.6,.55),(3,7,2.5,.5)) if not side else ((1,1.5,2.7,.55),(2,3.3,3.8,.62),(2,5.3,2.6,.5),(3,7.1,3.4,.55))):
+            if .95<=m<long:
+                e=abs(b-(y0+.09*(m-1)**2))/(thick*(1 if m<long-.8 else .6)); best=(lv,e) if e<1 else best
+        # what is left of the hips
+        for lv,x0,y0,x1,y1,thick in ((2,1.1,10.9,3.6,9.1,.75),) if side else ((3,.9,11.1,3.3,9.5,.65),):
+            t=min(max(((m-x0)*(x1-x0)+(b-y0)*(y1-y0))/((x1-x0)**2+(y1-y0)**2),0),1); e=np.hypot(m-x0-t*(x1-x0),b-y0-t*(y1-y0))/thick; best=(lv,e) if e<1 else best
+        return best
+    # level, from, to (the pointed end), where it starts and ends across the limb, width
+    for lv,b0,b1,x0,x1,wide in {'leg':((1,6.9,11.6,-.3,.2,1.15),(2,4.5,6.4,.1,.1,1.1),(3,4.1,.4,-.7,-.2,.7),(3,3.6,1.2,.95,.7,.45))}.get(n,((1,.2,4.4,-.4,.1,1.25),(2,11.4,7.9,.2,-.3,.95),(3,7.4,4.9,.5,.2,.55))):
+        t=(b-b0)/(b1-b0)
+        if 0<=t<1:
+            e=abs(m-x0-t*(x1-x0))/(wide*(1-.75*t**1.6)); best=(lv,e) if e<1 else best
+    return best
+CH=RAMPS['plate']      # the chitin is the bone of Spore's cleaver, with its dark red flesh in between
+BL=RAMPS['blood']
 FL=RAMPS['flesh'][:6]   # the same flesh, only deeper in the shade
-chitin=np.zeros((128,128,4),np.uint8); flesh=chitin.copy(); glow=chitin.copy(); field=np.ones((128,128))*9; patch=np.ones((128,128))*-9; root=np.zeros((128,128)); rootc=np.zeros((128,128,3)); gap=np.zeros((128,128)); high=np.zeros((128,128)); pauldron=high.copy(); room=high.copy()
+chitin=np.zeros((128,128,4),np.uint8); flesh=chitin.copy(); glow=chitin.copy(); field=np.ones((128,128))*9; patch=np.ones((128,128))*-9; skull=np.zeros((128,128),bool); root=np.zeros((128,128)); rootc=np.zeros((128,128,3)); gap=np.zeros((128,128)); high=np.zeros((128,128)); pauldron=high.copy(); room=high.copy()
 for n,f,x,y,p,s,r,(w,h,d),a,b in pixels():
     # overlapping scutes: each row hangs over the next, seams shifted by half
     flat=f in('up','down')
@@ -53,40 +76,49 @@ for n,f,x,y,p,s,r,(w,h,d),a,b in pixels():
     fy=(yy/H-row)+arch; 
     if fy>=1: fy-=1; row+=1; cx=(s+(row%2)*W/2)/W; fx=cx-np.floor(cx)
     edge=abs(fx-.5)*2
-    t=.30+.42*fy+ (noise(p,1.9,3)-.5)*.42
-    if fy<.16: t=.02+.1*noise(p,2,4)
-    elif fy>.84: t=.86+(noise(p,2,5)-.5)*.3
+    t=.10+.62*fy+ (noise(p,1.9,3)-.5)*.3
+    if fy<.16: t=0
+    elif fy>.84: t=.92+(noise(p,2,5)-.5)*.2
     if fy<.16: gap[y,x]=max(gap[y,x],.5*(noise(p,.9,9)>.25))
     if edge>.88 and fy>.16: t*=.45
-    c=ramp(CH,t)
-    if fy<.16 and noise(p,1.1,6)>.63: c=np.array(RAMPS['cap'][2],float); gap[y,x]=1   # raw flesh shines through
+    c=ramp(CH,t) if fy>=.16 else ramp(BL,.15+noise(p,2,4)*.8)
+    if fy<.16 and noise(p,1.1,6)>.63: c=np.array(BL[2],float); gap[y,x]=1   # raw flesh shines through
     if f=='down': c*=.75
-    face=n=='head' and f=='front'
-    if face:
-        if 3.5<=b<5.0 and (1<=a<3.2 or 4.8<=a<7): c=None           # the eyes stay free
-        elif 3.0<=b<5.5 and (.5<=a<3.7 or 4.3<=a<7.5): c=ramp(CH,.04+.1*noise(p,2,8))
-        if b>6 and int(a*K)%3==0: c=ramp(CH,.95) if b<7 else ramp(CH,.1)  # mandibles
+    face=n=='head' and f=='front'; bone=None
+    if n=='head':
+        # no armor there: the infection has eaten deep into the head, the eyes are all that it spares
+        k=noise(p,1.1,71); vein=abs(noise(p+noise(p,.9,72)*1.5,.8,73)-.5)
+        c=ramp(BL,1.5*k-.25+(noise(p,2.6,78)-.5)*.5); gap[y,x]=0
+        if vein<.035: c=ramp(BL,1); gap[y,x]=.5
+        elif noise(p,1.5,74)>.68: c=ramp(CH,.12+.35*noise(p,2.6,79))      # festering spots
+        if face and 3.5<=b<5 and (1<=a<3.2 or 4.8<=a<7): c=None
+    elif f=='front':
+        bone=splinter(n,a,b,w); gap[y,x]=0
+        c=ramp(CH,.98-.62*bone[1]+(noise(p,2.1,75)-.5)*.16) if bone else ramp(BL,.05+.6*noise(p,1.5,76))
     if c is not None: put(chitin,x,y,c)
     # the chitin sits in patches: one shoulder and the chest below it, the spine, the outside of the arms, the shins
     spots={'head':[((-4,-6.5,1.5),3.4),((1,-8,3),3),((3.6,-1,2.5),2.2)],'body':[((-3,2,-2),3.6),((2.4,7.5,-2),2.5),((0,4,2),3.6),((-2,10.5,1.5),2.3),((4,1,0),2.2),((3,2.4,-2),2),((-.5,10.6,-2),1.9)],
       'arm':[((-7.5,1,0),3.7),((-8,7.5,.5),2.7),((-5,10.6,-2),1.6)],'slim':[((-6.5,1,0),3.7),((-7,7.5,.5),2.7),((-5,10.6,-2),1.6)],'leg':[((-4,14.5,-.5),2.8),((-2.6,20.5,-1.6),3),((-1.5,17,2),2),((-1.6,14,-2),1.7)]}[n]
     near=max(R-np.linalg.norm(p-np.array(c0)) for c0,R in spots)
     patch[y,x]=near+(noise(p,.55,31)-.5)*3+(noise(p,1.7,32)-.5)*1.1
-    if face:
-        # a mask that closes level by level: a cheek and a temple, then that half with the brow and the jaw, in the end all but the eyes and a cheek
-        ja,jb=a+(noise(p,.9,61)-.5)*1.8,b+(noise(p,.9,62)-.5)*1.6
-        one=ja<2.1 and jb>4.9 or ja<2.6 and jb<1.5
-        two=ja<3.7 or jb<1.9 and ja<6.6 or jb>6.7
-        three=not(ja>5 and 5.1<jb<6.5)
-        patch[y,x]=2 if one else .3 if two else -.16 if three else -1.4
-        if c is None: patch[y,x]=-9
-    root[y,x]=abs(noise(p+noise(p,.8,34)*1.2,.75,33)-.5); rootc[y,x]=ramp(RAMPS['thread'],noise(p,1.5,35)*1.1)
+    if n=='head':
+        skull[y,x]=True
+        # from behind one ear over the whole head
+        away=np.linalg.norm(p-np.array((-4,-2.5,.5)))+(noise(p,.6,77)-.5)*5
+        patch[y,x]=-9 if c is None else np.interp(away,(0,2.6,5.6,8,12),(1.6,.55,-.15,-.55,-1.4))
+        if noise(p,.95,80)>.66 and away>2.6: patch[y,x]-=.7     # some skin is left
+    elif bone: patch[y,x]=(2,.3,-.16)[bone[0]-1]
+    elif f=='front': patch[y,x]-=.35     # flesh between the bones
+    root[y,x]=abs(noise(p+noise(p,.8,34)*1.2,.75,33)-.5); rootc[y,x]=ramp(BL,noise(p,1.5,35)*1.1)
     # how far the scutes stand out, in units of the model: they rise towards the lower edge, which hangs over the next row
     hi=.12 if fy<.16 else .28+.62*fy-.28*edge**2+(noise(p,1.5,41)-.5)*.1
     if n in('arm','slim'): pauldron[y,x]=max(0,1-np.linalg.norm(p-np.array((-8 if n=='arm' else -7,.5,0)))/3.6)   # a pauldron
     # where parts of the body touch there is no room
     tight={('body','right'):.2,('body','left'):.2,('body','down'):.12,('arm','left'):.2,('slim','left'):.2,('arm','down'):.3,('slim','down'):.3,('leg','left'):.1,('leg','up'):.1,('leg','down'):.1,('head','down'):.1}
-    if face: hi=.12 if 3<=b<5.5 and .5<=a<7.5 else hi+(.25 if 2.2<=b<3 else 0)   # the sockets lie deep below the brow
+    if n=='head': hi=.08
+    elif f=='front':
+        hi=.72-.3*bone[1] if bone else .1
+        pauldron[y,x]*=.6 if bone else 0
     high[y,x]=max(hi,.12); room[y,x]=tight.get((n,f),2 if n in('arm','slim') else 1 if face else 1.4)
     # braided muscle, strands run down and twist
     q=p+np.array([(noise(p,.45,11)-.5)*3.4,(noise(p,.3,12)-.5)*3,(noise(p,.45,13)-.5)*3.4])
@@ -105,13 +137,13 @@ levels=[]
 THICK={1:(.42,.12,.08),2:(.95,.5,.15),3:(1.55,1,.15)}
 for lv,lim in((1,.55),(2,-.15),(3,-.55)):
     o=chitin.copy(); on=(patch>lim)&(chitin[...,3]>0); o[~on]=0
-    rim=(patch>lim)&(patch<lim+.38)&on; o[rim,:3]=(o[rim,:3]*.35).astype(np.uint8)
+    rim=(patch>lim)&(patch<lim+np.where(skull,.1,.38))&on; o[rim,:3]=(o[rim,:3]*.35).astype(np.uint8)
     web=~on&(patch>lim-1.5)&(root<.085*(1+(patch-lim)/1.5*.85)); o[web,:3]=rootc[web]; o[web,3]=255
     print('level',lv,'covers',round(on.sum()/(chitin[...,3]>0).sum(),2)); levels.append(o)
-    o=snap(o,'flesh','cap','thread'); levels[-1]=o
+    o=snap(o,'plate','blood'); levels[-1]=o
     Image.fromarray(o).save(T+f'chitin_skin_{lv}.png')
     # what lights up with the heartbeat: the flesh between the scutes
-    lit=np.zeros_like(o); m2=on&~rim&(gap>0); lit[m2,:3]=np.where(gap[m2][:,None]>.9,RAMPS['thread'][4],RAMPS['cap'][2]); lit[m2,3]=np.where(gap[m2]>.9,255,190)
+    lit=np.zeros_like(o); m2=on&~rim&(gap>0); lit[m2,:3]=np.where(gap[m2][:,None]>.9,RAMPS['plate'][2],BL[2]); lit[m2,3]=np.where(gap[m2]>.9,255,190)
     hm=np.zeros_like(o); thick,shoulder,step=THICK[lv]; hv=np.minimum(high*thick+pauldron*shoulder,room); hv=np.where(rim,hv*.5,hv); hv=np.where(web,.1,hv)
     hm[...,0]=np.maximum(np.round(hv/step)*step*100,8); hm[...,3]=o[...,3]   # red: height in hundredths
     Image.fromarray(hm).save(T+f'chitin_height_{lv}.png')
@@ -124,18 +156,18 @@ def box(u,v,w,h,d,top,side,under):
             for i in range(int(fw*K)):
                 col=(top if f=='up' else under if f=='down' else side)(i/(fw*K-1 or 1),j/(fh*K-1 or 1),f)
                 q=rng.rand(); F[int(fv*K)+j,int(fu*K)+i]=[*np.clip(np.array(col)*(.9+.2*q),0,255).astype(int),255]
-red=RAMPS['cap']; pale=RAMPS['mycelium']; flesh2=RAMPS['stalk']
+red=BL; pale=CH[2:6]; flesh2=CH[1:4]
 dist=lambda a,b:min(1,np.hypot(a-.5,b-.5)*2)
 box(0,0,1,2,1,lambda a,b,f:flesh2[1],lambda a,b,f:ramp(flesh2,1-b*.8),lambda a,b,f:flesh2[0])
 box(4,0,1,2,1,lambda a,b,f:pale[1],lambda a,b,f:ramp(pale,.9-b*.7),lambda a,b,f:pale[0])
-box(8,0,2,2,2,lambda a,b,f:ramp(red,.75-.3*a),lambda a,b,f:ramp(RAMPS['bulb'],.9-b*.8-.2*a),lambda a,b,f:RAMPS['bulb'][0])
+box(8,0,2,2,2,lambda a,b,f:ramp(red,.75-.3*a),lambda a,b,f:ramp(BL,.9-b*.8-.2*a),lambda a,b,f:BL[0])
 box(0,4,3,1,3,lambda a,b,f:ramp(red,1-.75*dist(a,b)),lambda a,b,f:ramp(red,.45-.4*b),lambda a,b,f:flesh2[2] if int(a*5)%2 else flesh2[0])
 box(12,4,2,1,2,lambda a,b,f:ramp(red,1-.3*a),lambda a,b,f:ramp(red,.75-.4*b),lambda a,b,f:flesh2[0])
 shelf=lambda a,b,f:pale[3] if b<.3 else ramp(red,.85) if b<.6 else ramp(red,.25)     # the outer edge is pale
 edge=lambda a,b,f:pale[3] if b<.5 else pale[1]
 gill=lambda a,b,f:pale[2] if int(a*7)%2 else pale[0]
 box(0,9,4,1,2,shelf,edge,gill); box(12,9,3,1,2,shelf,edge,gill)
-F=snap(F,'cap','mycelium','stalk','bulb')
+F=snap(F,'plate','blood')
 Image.fromarray(F).save(T+'fungi.png')
 m=field<8; field[m]=(field[m]-field[m].min())/(field[m].max()-field[m].min())
 def frame(i,mask):
@@ -155,10 +187,10 @@ for y in range(A.shape[0]):
         if not A[y,x,3]: continue
         p=np.array([x*.5,y*.5,3.]); tip=x>=40
         t=.12+.4*noise(p,.9,21)+(.22 if (y+x//3)%4==0 else 0)
-        c=ramp(FL,t) if not tip else ramp([RAMPS['flesh'][1],RAMPS['flesh'][5],RAMPS['stalk'][2]],noise(p,1.2,22)+.1)
+        c=ramp(BL,t*1.5) if not tip else ramp([BL[1],CH[1],CH[3]],noise(p,1.2,22)+.1)
         out[y,x]=[*c.astype(int),255]
-        if not tip and noise(p,.5,23)>.66: gl[y,x]=[*RAMPS['cap' if noise(p,1.2,24)<.6 else 'thread'][2 if noise(p,1.2,24)<.6 else 3],230]
-out=snap(out,'flesh','stalk')
+        if not tip and noise(p,.5,23)>.66: gl[y,x]=[*(BL[2] if noise(p,1.2,24)<.6 else CH[1]),230]
+out=snap(out,'plate','blood')
 Image.fromarray(out).save(T+'burst_tentacle.png'); Image.fromarray(gl).save(T+'burst_tentacle_glow.png')
 # the heart in the chest: lobes and brim of a mushroom above, a fleshy body below. 64x16 units
 H=np.zeros((32,128,4),np.uint8); HG=H.copy()
@@ -168,22 +200,28 @@ def organ(u,v,w,h,d,kind):
             for x in range(int(round(fu*K)),int(np.ceil((fu+fw)*K))):
                 b=(y+.5-fv*K)/(fh*K); q=np.array([x*.5,y*.5,3+u*.37]); k=noise(q,1.3,51); crack=abs(noise(q,.85,52)-.5)
                 side=f not in('up','down'); lit=None
-                if kind=='lobe': c=ramp(RAMPS['cap'],(1-.55*b if side else 1 if f=='up' else .1)*(.55+.6*k)); lit=crack<.05
+                if kind=='lobe': c=ramp(BL,(1-.7*b if side else .9 if f=='up' else .1)*(.1+.55*k)); lit=crack<.05
                 elif kind=='brim':
-                    c=ramp(RAMPS['cap'],.25+.5*k) if f!='down' else RAMPS['stalk'][2 if x%2 else 0]
-                    if side and b>.5: c=RAMPS['stalk'][1+(x%2)]
+                    c=ramp(BL,.25+.5*k) if f!='down' else CH[1:4][2 if x%2 else 0]
+                    if side and b>.5: c=CH[1:4][1+(x%2)]
                     lit=(f=='down' or side and b>.5) and x%2==1
-                elif kind=='body': c=ramp(RAMPS['flesh'],(.85-.55*b if side else .2)+(k-.5)*.5+(.2 if (x+int(noise(q,.7,53)*4))%4==0 else 0)); lit=crack<.065
-                elif kind=='tube': c=ramp(RAMPS['stalk'],.85-.6*b if side else 0)
-                else: c=ramp(RAMPS['thread'],.1+.6*k+(.2 if x%2 else 0)); lit=k>.62
+                elif kind=='body': c=ramp(BL,(.6-.5*b if side else .1)+(k-.5)*.5+(.2 if (x+int(noise(q,.7,53)*4))%4==0 else 0)); lit=crack<.065
+                elif kind=='tube': c=ramp(CH[1:4],.85-.6*b if side else 0)
+                else: c=ramp(CH[:5],.1+.6*k+(.2 if x%2 else 0)); lit=k>.62
                 H[y,x]=[*np.array(c).astype(int),255]
-                if lit: HG[y,x]=[*RAMPS['thread'][4 if k>.45 else 3],255]
+                if lit: HG[y,x]=[*BL[2],255]
 for a in((0,0,3,2.2,2.4,'lobe'),(12,0,2.8,2,2.2,'lobe'),(0,5,6.6,1,3,'brim'),(24,0,2,.8,1.6,'lobe'),(20,5,4,2,2.4,'body'),(34,5,2.8,1.6,1.8,'body'),
           (44,5,1.4,1.4,1.2,'body'),(34,0,1,1.6,1,'tube'),(40,0,1.8,.8,1.8,'lobe'),(50,5,.7,4,.5,'root')): organ(*a)
-Image.fromarray(snap(H,'cap','flesh','stalk','thread')).save(T+'heart.png'); Image.fromarray(HG).save(T+'heart_glow.png')
+Image.fromarray(snap(H,'plate','blood')).save(T+'heart.png'); Image.fromarray(HG).save(T+'heart_glow.png')
 # older pictures that stand next to these
-for name,ramps in(('growths',('flesh','cap','stalk','bone')),('tentacle',('flesh','cap','stalk','bone')),('../../gui/burst_bar',('flesh','bile','stalk'))):
+for name,ramps in(('tentacle',('flesh','cap','stalk','bone')),('../../gui/burst_bar',('flesh','bile','stalk'))):
     Image.fromarray(snap(Image.open(T+name+'.png').convert('RGBA'),*ramps)).save(T+name+'.png')
+# what grows out of the chitin has its colours: the darkest part is flesh, the rest bone
+grown=Image.open(T+'growths.png').convert('RGBA'); grown=np.array(grown); solid=grown[...,3]>0
+if not {tuple(c) for c in grown[solid][:,:3].tolist()}<=set(RAMPS['plate']+BL):
+    light=grown[solid][:,:3]@np.array([.3,.59,.11]); rank=(np.searchsorted(np.unique(light),light))/max(1,len(np.unique(light))-1)
+    grown[solid,:3]=[(ramp(BL,r/.3) if r<.3 else ramp(CH,.2+(r-.3)*1.1)).astype(int) for r in rank]
+    Image.fromarray(snap(grown,'plate','blood')).save(T+'growths.png')
 # preview: front and back of a flat figure
 def fig(t,slim=False):
     t=Image.fromarray(t) if isinstance(t,np.ndarray) else t; c=Image.new('RGBA',(72,64),(96,100,104,255))
