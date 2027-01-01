@@ -164,11 +164,11 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
                               AbstractClientPlayer player, float age) {
         if (!player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) return;
         float beat = heartbeat(HeartPace.time(player, age) + 1);
-        float size = 0.72F + 0.1F * Mutations.level(player, Mutation.CHITIN);
+        float size = 0.44F + 0.04F * Mutations.level(player, Mutation.CHITIN);
         pose.pushPose();
         body.body.translateAndRotate(pose);
-        pose.translate(0, 5.9F / 16, (-2F - 0.4F * MutationModels.thickness(Mutations.level(player, Mutation.CHITIN))) / 16);
-        pose.scale(size * (1 + 0.16F * beat), size * (1 + 0.09F * beat), size * (1 + 0.28F * beat));
+        pose.translate(0, 5.5F / 16, (-2F - 0.4F * MutationModels.thickness(Mutations.level(player, Mutation.CHITIN))) / 16);
+        pose.scale(size * (1 + 0.16F * beat), size * (1 + 0.09F * beat), size * (0.7F + 0.3F * beat));
         // The cap lifts with the beat like that of a mushroom that lets its spores go
         models.heart.getChild("cap").y = -0.35F * beat;
         models.heart.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MutationModels.HEART_TEXTURE)), light, overlay);

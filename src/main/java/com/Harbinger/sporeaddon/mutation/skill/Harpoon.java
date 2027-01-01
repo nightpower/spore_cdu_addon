@@ -31,6 +31,8 @@ public final class Harpoon {
     private static final int LONGEST = 50;
     /** Close enough to let go. */
     public static final double ARRIVED = 1.7;
+    /** The client climbs over the edge and then says that it is there. Only if it never does, the server lets go after that many ticks. */
+    public static final int WAIT = 8;
 
     private static final class Hook {
         /** In the coordinates of the block: on a flying ship that is far away from where it is seen. */
@@ -38,7 +40,7 @@ public final class Harpoon {
         @Nullable
         final LivingEntity target;
         final boolean pullsTarget;
-        int left = LONGEST;
+        int left = LONGEST, near;
 
         Hook(Vec3 anchor, @Nullable LivingEntity target, boolean pullsTarget) {
             this.anchor = anchor;
@@ -108,6 +110,7 @@ public final class Harpoon {
         Hook hook = HOOKS.get(player);
         if (hook == null) return;
         boolean lost = hook.target != null && (!hook.target.isAlive() || hook.target.level() != player.level());
+        lost |= hook.target == null && ShipSpace.isLost(player.level(), hook.anchor);
         if (--hook.left <= 0 || lost || !player.isAlive() || player.isPassenger() || !Mutations.has(player, Mutation.HARPOON)) {
             stop(player);
             return;
@@ -127,7 +130,7 @@ public final class Harpoon {
         // The client moves its own player, here only the fall is taken away
         player.resetFallDistance();
         Vec3 anchor = hook.target != null ? hook.target.getBoundingBox().getCenter() : ShipSpace.toWorld(player.level(), hook.anchor);
-        if (middle.distanceTo(anchor) < ARRIVED) stop(player);
+        if (middle.distanceTo(anchor) < ARRIVED && (hook.target != null || ++hook.near > WAIT)) stop(player);
     }
 
     /** Speed along the tentacle, slower at the very end. */

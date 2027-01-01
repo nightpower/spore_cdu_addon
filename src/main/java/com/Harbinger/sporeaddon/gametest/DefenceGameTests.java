@@ -222,6 +222,19 @@ public class DefenceGameTests {
         helper.succeed();
     }
 
+    /** Makes a ship of Sable out of all blocks between the two corners. */
+    static Object assemble(GameTestHelper helper, BlockPos from, BlockPos to) throws ReflectiveOperationException {
+        BlockPos low = helper.absolutePos(from), high = helper.absolutePos(to);
+        Class<?> box = Class.forName("dev.ryanhcode.sable.companion.math.BoundingBox3i"), boxView = Class.forName("dev.ryanhcode.sable.companion.math.BoundingBox3ic");
+        Object bounds = box.getConstructor(int.class, int.class, int.class, int.class, int.class, int.class)
+                .newInstance(low.getX(), low.getY(), low.getZ(), high.getX(), high.getY(), high.getZ());
+        java.util.List<BlockPos> blocks = new java.util.ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(low, high)) blocks.add(pos.immutable());
+        return Class.forName("dev.ryanhcode.sable.api.SubLevelAssemblyHelper")
+                .getMethod("assembleBlocks", net.minecraft.server.level.ServerLevel.class, BlockPos.class, Iterable.class, boxView)
+                .invoke(null, helper.getLevel(), low, blocks, bounds);
+    }
+
     /** A real flying ship of Sable: its blocks stand in a far-away plot and still clean the ground under the ship. */
     @GameTest(template = EMPTY, timeoutTicks = 200, batch = "ship")
     public static void sprayerCleansFromFlyingShip(GameTestHelper helper) throws ReflectiveOperationException {
@@ -232,13 +245,7 @@ public class DefenceGameTests {
         IFluidHandler tank = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, helper.absolutePos(nozzle), Direction.UP);
         tank.fill(new FluidStack(DefenceContent.ANTISEPTIC.get(), 4000), IFluidHandler.FluidAction.EXECUTE);
 
-        BlockPos low = helper.absolutePos(nozzle), high = helper.absolutePos(nozzle.above());
-        Class<?> box = Class.forName("dev.ryanhcode.sable.companion.math.BoundingBox3i"), boxView = Class.forName("dev.ryanhcode.sable.companion.math.BoundingBox3ic");
-        Object bounds = box.getConstructor(int.class, int.class, int.class, int.class, int.class, int.class)
-                .newInstance(low.getX(), low.getY(), low.getZ(), high.getX(), high.getY(), high.getZ());
-        Class.forName("dev.ryanhcode.sable.api.SubLevelAssemblyHelper")
-                .getMethod("assembleBlocks", net.minecraft.server.level.ServerLevel.class, BlockPos.class, Iterable.class, boxView)
-                .invoke(null, helper.getLevel(), low, java.util.List.of(low, high), bounds);
+        assemble(helper, nozzle, nozzle.above());
         helper.assertBlockPresent(Blocks.AIR, nozzle);
         // The ship falls and may tip over, so any of the ground will do
         helper.succeedWhen(() -> {

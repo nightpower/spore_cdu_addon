@@ -5,6 +5,8 @@ import com.Harbinger.sporeaddon.industry.defence.ShipSpace;
 import com.Harbinger.sporeaddon.mutation.Mutation;
 import com.Harbinger.sporeaddon.mutation.Mutations;
 import com.Harbinger.sporeaddon.mutation.skill.GroundSlam;
+import com.Harbinger.sporeaddon.mutation.MutationMovement;
+import com.Harbinger.sporeaddon.mutation.MutationNetwork;
 import com.Harbinger.sporeaddon.mutation.skill.Harpoon;
 import com.Harbinger.sporeaddon.mutation.skill.Heartbeat;
 import com.Harbinger.sporeaddon.mutation.skill.SkillConfig;
@@ -71,13 +73,23 @@ public final class SkillEffects {
         /** Null if the mob has never been seen here. */
         @Nullable
         Vec3 anchor(ClientLevel level, float partialTick) {
-            if (target < 0) return anchor = ShipSpace.toWorld(level, pos);
+            if (target < 0) return isLost(level) ? anchor : (anchor = ShipSpace.toScreen(level, pos, partialTick));
             Entity mob = level.getEntity(target);
             if (mob != null) anchor = mob.getPosition(partialTick).add(0, mob.getBbHeight() * 0.55, 0);
             return anchor;
         }
 
+        boolean isLost(ClientLevel level) { return target < 0 && ShipSpace.isLost(level, pos); }
+
         void end() { if (endedAt < 0) endedAt = age; }
+    }
+
+    /** Over the side of a ship, which may fly and turn meanwhile. Both places are in the coordinates of the ship. */
+    private static final class Climb {
+        final Vec3 goal;
+        int left = 24;
+
+        Climb(Vec3 goal) { this.goal = goal; }
     }
 
     static final class Shell {
@@ -184,6 +196,8 @@ public final class SkillEffects {
     private static final RandomSource RANDOM = RandomSource.create();
     @Nullable
     private static ClientLevel level;
+    @Nullable
+    private static Climb climb;
 
     private SkillEffects() {}
 
@@ -238,6 +252,7 @@ public final class SkillEffects {
 
     private static void clear(@Nullable ClientLevel now) {
         level = now;
+        climb = null;
         HOOKS.clear();
         SHELLS.clear();
         SPIKES.clear();
@@ -255,7 +270,7 @@ public final class SkillEffects {
 
         for (Hook hook : HOOKS) {
             hook.age++;
-            if (isGone(hook.player) || hook.target >= 0 && level.getEntity(hook.target) == null) hook.end();
+            if (isGone(hook.player) || hook.target >= 0 && level.getEntity(hook.target) == null || hook.isLost(level)) hook.end();
         }
         HOOKS.removeIf(hook -> hook.age > Hook.LONGEST || hook.endedAt >= 0 && hook.age - hook.endedAt > Hook.RETRACT);
 
@@ -312,6 +327,7 @@ public final class SkillEffects {
     /** Before the player moves. */
     @SubscribeEvent
     public static void onTickStart(ClientTickEvent.Pre event) {
+        MutationMovement.carried = null;
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (player == null || player.level() != level || minecraft.isPaused()) return;
@@ -319,10 +335,18 @@ public final class SkillEffects {
             player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
             return;
         }
+        if (climb != null) {
+            climb(player);
+            return;
+        }
         Hook hook = hook(player);
         if (hook == null || hook.pullsTarget || hook.arrived || player.isPassenger() || !player.isAlive()) return;
-        Vec3 anchor = hook.anchor(level, 1);
+        boolean ship = hook.target < 0 && ShipSpace.isPlot(level, hook.pos);
+        if (ship && hook.isLost(level)) return;
+        Vec3 anchor = ship ? ShipSpace.toWorld(level, hook.pos) : hook.anchor(level, 1);
         if (anchor == null) return;
+        // A flying ship takes along whoever hangs on it
+        Vec3 drift = ship ? ShipSpace.speed(level, hook.pos) : Vec3.ZERO;
         Vec3 way = anchor.subtract(player.getBoundingBox().getCenter());
         double distance = way.length();
         // It has to get there first
@@ -330,11 +354,61 @@ public final class SkillEffects {
         if (player.onGround() && way.y > -0.5) player.setOnGround(false);
         player.resetFallDistance();
         if (distance >= Harpoon.ARRIVED) {
-            player.setDeltaMovement(Harpoon.pull(way, SkillConfig.HARPOON_SPEED.get()));
+            MutationMovement.carried = player;
+            player.setDeltaMovement(Harpoon.pull(way, SkillConfig.HARPOON_SPEED.get()).add(drift));
             return;
         }
         hook.arrived = true;
+        // The server sees the player and the ship a little later and waits for this
+        MutationClient.ask(MutationNetwork.Ability.HARPOON_STOP, 0, 0);
+        if (ship) {
+            Vec3 goal = deck(player, hook.pos, anchor, way);
+            if (goal != null) {
+                climb = new Climb(goal);
+                climb(player);
+            } else player.setDeltaMovement(way.scale(0.15).add(drift));
+            return;
+        }
         player.setDeltaMovement(hook.target >= 0 ? player.getDeltaMovement().scale(0.3) : landing(player, anchor, way));
+    }
+
+    /** Where to stand right above the anchor, in the coordinates of the ship. Null if there is nothing. */
+    @Nullable
+    private static Vec3 deck(LocalPlayer player, Vec3 pos, Vec3 anchor, Vec3 way) {
+        Vec3 flat = way.multiply(1, 0, 1);
+        // Pressed against the side there is hardly any way left
+        if (flat.length() < 0.05) return null;
+        Vec3 onto = anchor.add(flat.normalize().scale(0.45));
+        for (double rise = 0; rise <= 3; rise += 0.1) {
+            Vec3 feet = ShipSpace.toShip(player.level(), pos, new Vec3(onto.x, player.getY() + rise, onto.z));
+            Vec3 below = ShipSpace.toShip(player.level(), pos, player.position().add(0, rise, 0));
+            // Under the hull there is no way up
+            if (feet == null || below == null || !isFree(player, below, 0.2)) return null;
+            if (isFree(player, feet, 0)) return feet;
+        }
+        return null;
+    }
+
+    private static boolean isFree(LocalPlayer player, Vec3 feet, double less) {
+        return !level.getBlockCollisions(null, player.getDimensions(player.getPose()).makeBoundingBox(feet).deflate(less)).iterator().hasNext();
+    }
+
+    /** First up along the side, then over the edge. */
+    private static void climb(LocalPlayer player) {
+        if (--climb.left < 0 || ShipSpace.isLost(level, climb.goal) || player.isShiftKeyDown() || player.isPassenger() || !player.isAlive()) {
+            climb = null;
+            return;
+        }
+        Vec3 drift = ShipSpace.speed(level, climb.goal), way = ShipSpace.toWorld(level, climb.goal).subtract(player.position());
+        Vec3 flat = way.multiply(1, 0, 1);
+        player.resetFallDistance();
+        MutationMovement.carried = player;
+        if (way.y > 0.08) player.setDeltaMovement(drift.add(0, Math.min(0.42, way.y + 0.05), 0));
+        else if (flat.length() > 0.15) player.setDeltaMovement(drift.add(flat.scale(Math.min(1, 0.32 / flat.length()))));
+        else {
+            player.setDeltaMovement(0, -0.1, 0);
+            climb = null;
+        }
     }
 
     /** Over the edge if there is one to stand on right above the anchor, otherwise it just stops. */

@@ -78,7 +78,7 @@ public class SkillGameTests {
         ticks(player, 5);
         helper.assertTrue(Harpoon.isHooked(player), "let go at once");
         player.moveTo(helper.absoluteVec(new Vec3(4.5, 3.6, 7.2)));
-        ticks(player, 1);
+        ticks(player, Harpoon.WAIT + 1);
         helper.assertTrue(!Harpoon.isHooked(player), "does not let go at the wall");
 
         FakePlayer owner = player(helper, new BlockPos(1, 2, 1), Mutation.HARPOON);
@@ -92,6 +92,34 @@ public class SkillGameTests {
         Mob golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(7, 2, 4));
         helper.assertTrue(!Harpoon.isLight(golem), "a golem is light");
         helper.succeed();
+    }
+
+    /** The blocks of a ship stand far away, the tentacle has to hold where they are seen and let go if the ship is no more. */
+    @GameTest(template = EMPTY, batch = "ship")
+    public static void harpoonHoldsOnShips(GameTestHelper helper) throws ReflectiveOperationException {
+        FakePlayer player = player(helper, new BlockPos(4, 2, 1), Mutation.HARPOON);
+        for (BlockPos pos : BlockPos.betweenClosed(3, 2, 7, 5, 4, 7)) helper.setBlock(pos, Blocks.STONE);
+        Object ship = DefenceGameTests.assemble(helper, new BlockPos(3, 2, 7), new BlockPos(5, 4, 7));
+        helper.runAfterDelay(3, () -> {
+            look(player, helper.absoluteVec(new Vec3(4.5, 3.2, 7)));
+            helper.assertTrue(Harpoon.fire(player), "no hold on a ship");
+            ticks(player, 3);
+            helper.assertTrue(Harpoon.isHooked(player), "let go of the ship at once");
+            try {
+                Class<?> reason = Class.forName("dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason"), type = Class.forName("dev.ryanhcode.sable.api.sublevel.SubLevelContainer");
+                // Not getMethod: it would look at all methods, and some of them exist only on the client
+                var lookup = java.lang.invoke.MethodHandles.publicLookup();
+                Object container = lookup.findStatic(type, "getContainer", java.lang.invoke.MethodType.methodType(type, net.minecraft.world.level.Level.class))
+                        .invoke((net.minecraft.world.level.Level) helper.getLevel());
+                lookup.findVirtual(type, "removeSubLevel", java.lang.invoke.MethodType.methodType(void.class, Class.forName("dev.ryanhcode.sable.sublevel.SubLevel"), reason))
+                        .invoke(container, ship, reason.getField("REMOVED").get(null));
+            } catch (Throwable e) {
+                throw new IllegalStateException(e);
+            }
+            ticks(player, 1);
+            helper.assertTrue(!Harpoon.isHooked(player), "still holds a ship that is gone");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = EMPTY)
