@@ -173,8 +173,13 @@ final class SkillWheel {
         graphics.pose().popPose();
         if (selected != null) {
             int y = Math.round((OUTER + 4) * scale) + 5;
-            graphics.drawCenteredString(minecraft.font, title(selected, state), 0, y, 0xFF000000 | MutationTreeScreen.colour(selected.mutation));
-            graphics.drawCenteredString(minecraft.font, hint(player, state, selected), 0, y + 11, 0xFFE8CFC0);
+            Component title = title(selected, state), hint = hint(player, state, selected);
+            // The hotbar lies right behind it
+            int half = Math.max(minecraft.font.width(title), minecraft.font.width(hint)) / 2 + 4;
+            graphics.pose().translate(0, 0, 250);
+            graphics.fill(-half, y - 3, half, y + 21, 0xF01D1010);
+            graphics.drawCenteredString(minecraft.font, title, 0, y, 0xFF000000 | MutationTreeScreen.colour(selected.mutation));
+            graphics.drawCenteredString(minecraft.font, hint, 0, y + 11, 0xFFE8CFC0);
         }
         graphics.pose().popPose();
     }

@@ -64,7 +64,7 @@ final class SkillRenderer {
         Vec3 anchor = hook.anchor(level, partialTick);
         if (anchor == null) return;
         Minecraft minecraft = Minecraft.getInstance();
-        boolean ownEyes = player == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
+        boolean ownEyes = player == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson();
         int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         float yaw = (ownEyes ? player.getViewYRot(partialTick) : Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot)) * Mth.DEG_TO_RAD;
         Vec3 forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), right = forward.cross(UP);

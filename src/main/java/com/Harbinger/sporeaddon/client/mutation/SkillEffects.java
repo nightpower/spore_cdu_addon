@@ -393,7 +393,7 @@ public final class SkillEffects {
 
     /** Whether the player's last heartbeat has reached it and still shows it. */
     static boolean revealsByHeart(Player player, Entity entity) {
-        if (PULSES.isEmpty() || entity == player || !(entity instanceof LivingEntity) || entity instanceof ArmorStand) return false;
+        if (PULSES.isEmpty() || entity == player || !(entity instanceof LivingEntity living) || living.isDeadOrDying() || entity instanceof ArmorStand) return false;
         for (Pulse pulse : PULSES) {
             if (pulse.player != player.getId() || pulse.age > pulse.ticks) continue;
             double reach = Math.min(pulse.radius, pulse.age * Pulse.SPEED);
