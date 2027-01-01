@@ -95,7 +95,7 @@ public final class TentacleRenderer {
             SHOTS.removeIf(shot -> shot.age > shot.hold + RETRACT_TICKS + CHEW_TICKS);
         }
         var self = minecraft.player;
-        TentacleCamera.tick(minecraft, self != null && self.isAlive() && SHOTS.stream().anyMatch(shot -> shot.player == self.getId()));
+        TentacleCamera.tick(minecraft, self != null && self.isAlive() && (SHOTS.stream().anyMatch(shot -> shot.player == self.getId()) || BurstGrowth.isOut(self)));
     }
 
     /** The camera needs more room for it. */
@@ -180,7 +180,7 @@ public final class TentacleRenderer {
             int light = LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(chest.add(forward.scale(0.3))));
             for (int i = 0; i < shot.tentacles; i++) {
                 draw(models, path(shot, chest, forward, ORDER[i], time), reach, event.getPoseStack(), event.getCamera().getPosition(),
-                        buffers.getBuffer(type), light);
+                        buffers.getBuffer(type), light, 1);
             }
         }
         buffers.endBatch(type);
@@ -224,7 +224,8 @@ public final class TentacleRenderer {
         return middle.add(beside.scale(Mth.cos(angle) * radius)).add(away.scale(Mth.sin(angle) * radius));
     }
 
-    private static void draw(MutationModels models, List<Vec3> points, float reach, PoseStack pose, Vec3 camera, VertexConsumer buffer, int light) {
+    /** A chain of segments through the points, {@code reach} of it. */
+    static void draw(MutationModels models, List<Vec3> points, float reach, PoseStack pose, Vec3 camera, VertexConsumer buffer, int light, float size) {
         float end = reach * (points.size() - 1);
         for (int i = 0; i < end; i++) {
             Vec3 from = points.get(i);
@@ -239,6 +240,7 @@ public final class TentacleRenderer {
             float share = i / end;
             // Swollen where it leaves the body
             float thick = Mth.lerp(share, 0.62F, 0.34F) + 0.25F * Mth.square(Math.max(0, 1 - share * 5));
+            thick *= size;
             pose.pushPose();
             // The model segment is four units long
             pose.scale(thick, (float) (length * 4 * 1.12), thick);

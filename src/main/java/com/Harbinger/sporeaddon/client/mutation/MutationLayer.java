@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
@@ -62,7 +63,12 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             body.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(MutationModels.VEINS_TEXTURE)), light, overlay,
                     FastColor.ARGB32.color(Math.round((0.3F + 0.7F * fury) * beat * 255), 0xFF5A48));
         }
+        if (Mutations.has(player, Mutation.CHITIN)) {
+            chitin(models, body, pose, buffers, light, overlay, player, age);
+            ChitinFungi.render(models, body, pose, buffers, light, overlay, player, Mutations.level(player, Mutation.CHITIN), age);
+        }
         growths(models, body, pose, buffers, light, overlay, player, age);
+        BurstGrowth.render(models, body, pose, buffers, light, overlay, player, partialTick, Mutations.level(player, Mutation.CHITIN));
         if (Mutations.has(player, Mutation.WINGS) && !(player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ElytraItem)) {
             wings(models, body, pose, buffers, light, overlay, GrowthAnimation.wings(player, partialTick), age);
         }
@@ -101,6 +107,45 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         pose.popPose();
     }
 
+    private static String armOf(AbstractClientPlayer player) { return player.getSkin().model() == PlayerSkin.Model.SLIM ? "slim_arm" : "arm"; }
+
+    /** Two beats and a pause like a heart, 0 to 1. */
+    static float heartbeat(float time) {
+        float t = Mth.frac(time / 34);
+        float first = (t - 0.14F) / 0.07F, second = (t - 0.36F) / 0.08F;
+        return Math.min(1, (float) (Math.exp(-first * first) + 0.65 * Math.exp(-second * second)));
+    }
+
+    /** Patches from head to foot, with the skin between them. They swell with every beat. Worn armor simply lies over them. */
+    private static void chitin(MutationModels models, PlayerModel<?> body, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                               AbstractClientPlayer player, float age) {
+        String arm = armOf(player);
+        chitin(models, body.head, "head", pose, buffers, light, overlay, player, age, false);
+        chitin(models, body.body, "body", pose, buffers, light, overlay, player, age, false);
+        chitin(models, body.rightArm, arm, pose, buffers, light, overlay, player, age, false);
+        chitin(models, body.leftArm, arm, pose, buffers, light, overlay, player, age, true);
+        chitin(models, body.rightLeg, "leg", pose, buffers, light, overlay, player, age, false);
+        chitin(models, body.leftLeg, "leg", pose, buffers, light, overlay, player, age, true);
+    }
+
+    private static void chitin(MutationModels models, ModelPart on, String name, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                               AbstractClientPlayer player, float age, boolean mirror) {
+        int level = Math.clamp(Mutations.level(player, Mutation.CHITIN), 1, 3) - 1;
+        float beat = heartbeat(age);
+        ModelPart hull = models.chitin.getChild(name);
+        // Only ever larger than at rest, or the skin would come through
+        // and not through the flesh of a burst or through leggings, which sit close to it
+        boolean tight = BurstGrowth.isOut(player) || name.equals("leg") && !player.getItemBySlot(EquipmentSlot.LEGS).isEmpty();
+        hull.xScale = hull.zScale = tight ? 1 : 1 + 0.1F * beat;
+        pose.pushPose();
+        on.translateAndRotate(pose);
+        if (mirror) pose.scale(-1, 1, 1);
+        draw(hull, MutationModels.CHITIN_TEXTURES[level], pose, buffers, light, overlay);
+        hull.render(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(MutationModels.CHITIN_GLOW_TEXTURES[level])), light, overlay,
+                FastColor.ARGB32.color(Math.round(255 * (0.12F + 0.88F * beat)), 0xFFFFFF));
+        pose.popPose();
+    }
+
     private static void growths(MutationModels models, PlayerModel<?> body, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                                 Player player, float age) {
         int chitin = Mutations.level(player, Mutation.CHITIN);
@@ -114,14 +159,9 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             }
             attach(body.body, spines, texture, pose, buffers, light, overlay, false);
         }
-        if (chitin >= 1 && bareChest) attach(body.body, models.growths.getChild("chest"), texture, pose, buffers, light, overlay, false);
-        if (chitin >= 2 && bareChest) {
+        // One raised plate only, the rest of the chitin lies flat and carries the fungi
+        if (chitin >= 2 && bareChest && !BurstGrowth.hides(player, BurstGrowth.Limb.ARM)) {
             attach(body.rightArm, models.growths.getChild("shoulder"), texture, pose, buffers, light, overlay, false);
-            attach(body.leftArm, models.growths.getChild("shoulder"), texture, pose, buffers, light, overlay, true);
-        }
-        if (chitin >= 3 && player.getItemBySlot(EquipmentSlot.LEGS).isEmpty() && player.getItemBySlot(EquipmentSlot.FEET).isEmpty()) {
-            attach(body.rightLeg, models.growths.getChild("leg"), texture, pose, buffers, light, overlay, false);
-            attach(body.leftLeg, models.growths.getChild("leg"), texture, pose, buffers, light, overlay, true);
         }
     }
 
@@ -218,8 +258,17 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         part.xRot = 0;
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        part.translateAndRotate(pose);
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        if (Mutations.has(player, Mutation.CHITIN)) {
+            chitin(models, part, armOf(player), pose, event.getMultiBufferSource(), event.getPackedLight(), OverlayTexture.NO_OVERLAY, player,
+                    player.tickCount + partialTick, !right);
+        }
+        if (right && Mutations.has(player, Mutation.CHITIN)) {
+            ChitinFungi.renderArm(models, part, pose, event.getMultiBufferSource(), event.getPackedLight(), player, Mutations.level(player, Mutation.CHITIN));
+        }
+        BurstGrowth.renderArm(models, part, !right, armOf(player), pose, event.getMultiBufferSource(), event.getPackedLight(), player, partialTick,
+                Mutations.level(player, Mutation.CHITIN));
+        part.translateAndRotate(pose);
         arm(models, pose, event.getMultiBufferSource(), event.getPackedLight(), OverlayTexture.NO_OVERLAY, player, right,
                 GrowthAnimation.cleaver(player, partialTick), BLADE_POSE_FIRST_PERSON);
         pose.popPose();

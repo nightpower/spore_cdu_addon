@@ -51,9 +51,11 @@ public final class BurstClient {
     public static void show(MutationNetwork.Burst packet) {
         if (packet.ticks() > 0) {
             SHAKES.put(packet.player(), new Shake(packet.ticks()));
+            BurstGrowth.start(packet.player(), packet.ticks());
             return;
         }
         SHAKES.remove(packet.player());
+        BurstGrowth.end(packet.player(), packet.ticks() == MutationNetwork.Burst.EXPLODED);
         Minecraft minecraft = Minecraft.getInstance();
         if (packet.ticks() != MutationNetwork.Burst.EXPLODED || minecraft.level == null || minecraft.player == null) return;
         Entity source = minecraft.level.getEntity(packet.player());
@@ -70,10 +72,12 @@ public final class BurstClient {
         if (minecraft.level != level) {
             level = minecraft.level;
             SHAKES.clear();
+            BurstGrowth.clear();
             blastLeft = 0;
         }
         if (minecraft.isPaused()) return;
         if (blastLeft > 0) blastLeft--;
+        BurstGrowth.tick();
         // The server ends it. This is only for the case that its word never comes
         SHAKES.values().removeIf(shake -> ++shake.age > shake.ticks + 20);
     }

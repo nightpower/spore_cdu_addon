@@ -27,6 +27,19 @@ public final class MutationModels {
 
     public static final ResourceLocation MAW_TEXTURE = texture("maw");
 
+    /** Patches of chitin with threads of mycelium around them, larger with every level. */
+    static final ResourceLocation[] CHITIN_TEXTURES = {texture("chitin_skin_1"), texture("chitin_skin_2"), texture("chitin_skin_3")};
+    /** The flesh between the scutes, lit up by the heartbeat. */
+    static final ResourceLocation[] CHITIN_GLOW_TEXTURES = {texture("chitin_glow_1"), texture("chitin_glow_2"), texture("chitin_glow_3")};
+    static final ResourceLocation FUNGI_TEXTURE = texture("fungi");
+    public static final ResourceLocation BURST_TENTACLE_TEXTURE = texture("burst_tentacle");
+    public static final ResourceLocation BURST_TENTACLE_GLOW_TEXTURE = texture("burst_tentacle_glow");
+    /** The flesh of a hunger burst: frames 1 to 6 creep down a body part until it is covered, 7 to 11 leave it from the top. */
+    static final ResourceLocation[] FLESH_TEXTURES = frames("burst_flesh_"), FLESH_GLOW_TEXTURES = frames("burst_glow_");
+
+    private static final ModelLayerLocation CHITIN = layer("chitin_skin");
+    private static final ModelLayerLocation FUNGI = layer("fungi");
+    private static final ModelLayerLocation FLESH = layer("burst_flesh");
     private static final ModelLayerLocation CLEAVER = layer("cleaver");
     private static final ModelLayerLocation CLAWS = layer("claws");
     private static final ModelLayerLocation GROWTHS = layer("growths");
@@ -38,6 +51,9 @@ public final class MutationModels {
     /** Baked shapes, replaced on every resource reload. Null until the first one. */
     static MutationModels baked;
 
+    final ModelPart chitin;
+    final ModelPart fungi;
+    final ModelPart flesh;
     final ModelPart cleaver;
     final ModelPart claws;
     final ModelPart growths;
@@ -46,6 +62,9 @@ public final class MutationModels {
     final ModelPart maw;
 
     private MutationModels(EntityModelSet models) {
+        chitin = models.bakeLayer(CHITIN);
+        fungi = models.bakeLayer(FUNGI);
+        flesh = models.bakeLayer(FLESH);
         cleaver = models.bakeLayer(CLEAVER);
         claws = models.bakeLayer(CLAWS);
         growths = models.bakeLayer(GROWTHS);
@@ -57,6 +76,10 @@ public final class MutationModels {
     static void bake(EntityModelSet models) { baked = new MutationModels(models); }
 
     static void register(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        // Just above the second layer of a skin, and the flesh above all the chitin
+        event.registerLayerDefinition(CHITIN, () -> hull(0.29F, 0.56F));
+        event.registerLayerDefinition(FUNGI, MutationModels::fungi);
+        event.registerLayerDefinition(FLESH, () -> hull(0.56F, 0.74F));
         event.registerLayerDefinition(CLEAVER, MutationModels::cleaver);
         event.registerLayerDefinition(CLAWS, MutationModels::claws);
         event.registerLayerDefinition(GROWTHS, MutationModels::growths);
@@ -71,6 +94,47 @@ public final class MutationModels {
 
     private static ModelLayerLocation layer(String name) {
         return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "mutation_" + name), "main");
+    }
+
+    private static ResourceLocation[] frames(String name) {
+        ResourceLocation[] frames = new ResourceLocation[12];
+        for (int i = 1; i < frames.length; i++) frames[i] = texture(name + i);
+        return frames;
+    }
+
+    /** A second skin around the whole body, laid out like a player skin. The slim arm has a place of its own below the wide one. */
+    public static LayerDefinition hull(float grow, float growHead) {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        CubeDeformation all = new CubeDeformation(grow);
+        root.addOrReplaceChild("head", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-4F, -8F, -4F, 8F, 8F, 8F, new CubeDeformation(growHead)), PartPose.ZERO);
+        root.addOrReplaceChild("body", CubeListBuilder.create()
+                .texOffs(16, 16).addBox(-4F, 0F, -2F, 8F, 12F, 4F, all), PartPose.ZERO);
+        root.addOrReplaceChild("arm", CubeListBuilder.create()
+                .texOffs(40, 16).addBox(-3F, -2F, -2F, 4F, 12F, 4F, all), PartPose.ZERO);
+        root.addOrReplaceChild("slim_arm", CubeListBuilder.create()
+                .texOffs(40, 32).addBox(-2F, -2F, -2F, 3F, 12F, 4F, all), PartPose.ZERO);
+        root.addOrReplaceChild("leg", CubeListBuilder.create()
+                .texOffs(0, 16).addBox(-2F, 0F, -2F, 4F, 12F, 4F, all), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** The fungi on the chitin. They stand on the origin and grow up, the shelves grow out to the front. */
+    public static LayerDefinition fungi() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        root.addOrReplaceChild("mushroom", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-0.5F, -2F, -0.5F, 1F, 2F, 1F)
+                .texOffs(0, 4).addBox(-1.5F, -2.7F, -1.5F, 3F, 1F, 3F)
+                .texOffs(12, 4).addBox(-1F, -3.3F, -1F, 2F, 1F, 2F), PartPose.ZERO);
+        root.addOrReplaceChild("bulb", CubeListBuilder.create()
+                .texOffs(4, 0).addBox(-0.5F, -2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(-0.1F, 0F, -0.1F))
+                .texOffs(8, 0).addBox(-1F, -3.4F, -1F, 2F, 2F, 2F, new CubeDeformation(-0.15F)), PartPose.ZERO);
+        root.addOrReplaceChild("shelf", CubeListBuilder.create()
+                .texOffs(0, 9).addBox(-2F, 0F, -2F, 4F, 1F, 2F, new CubeDeformation(0F, -0.2F, 0F))
+                .texOffs(12, 9).addBox(-1.9F, 1.5F, -1.6F, 3F, 1F, 2F, new CubeDeformation(0F, -0.25F, 0F)), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 32, 16);
     }
 
     public static LayerDefinition cleaver() {
@@ -203,7 +267,7 @@ public final class MutationModels {
                 .texOffs(0, 0).addBox(-3.5F, -2.6F, -2.5F, 4.6F, 3.6F, 5F, new CubeDeformation(0.1F))
                 .texOffs(0, 9).addBox(-4.2F, -1.8F, -1.6F, 1F, 2.2F, 3.2F), PartPose.offset(0F, 0F, 0F));
         root.addOrReplaceChild("leg", CubeListBuilder.create()
-                .texOffs(20, 0).addBox(-2F, 6F, -2F, 4F, 5F, 4F, new CubeDeformation(0.32F))
+                .texOffs(20, 0).addBox(-2F, 6F, -2F, 4F, 5F, 4F, new CubeDeformation(0.42F))
                 .texOffs(40, 16).addBox(-1.4F, 3.4F, -2.7F, 2.8F, 3F, 1F), PartPose.offset(0F, 0F, 0F));
         return LayerDefinition.create(mesh, 64, 32);
     }

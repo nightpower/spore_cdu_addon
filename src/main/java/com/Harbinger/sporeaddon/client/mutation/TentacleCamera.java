@@ -14,6 +14,8 @@ final class TentacleCamera {
     private static final float TURN = -65;
     private static final float PITCH = 12;
     private static final float DISTANCE = 6.5F, BURST_DISTANCE = 12;
+    /** The growths of a burst sit on the whole body, so it is seen more from the front and from close by. */
+    private static final float BURST_TURN = -28, GROWTH_DISTANCE = 4.6F, GROWTH_PITCH = 2;
 
     /** The view to give back. Null while the camera is the player's own. */
     @Nullable
@@ -43,14 +45,18 @@ final class TentacleCamera {
     static void distance(CalculateDetachedCameraDistanceEvent event) {
         if (before == null) return;
         var player = Minecraft.getInstance().player;
-        event.setDistance(Math.max(event.getDistance(), player != null && TentacleRenderer.isBursting(player) ? BURST_DISTANCE : DISTANCE));
+        float wanted = player == null ? DISTANCE : TentacleRenderer.isBursting(player) ? BURST_DISTANCE
+                : BurstGrowth.isOut(player) ? GROWTH_DISTANCE : DISTANCE;
+        event.setDistance(Math.max(event.getDistance(), wanted));
     }
 
     static void angles(ViewportEvent.ComputeCameraAngles event) {
         if (before == null) return;
-        event.setYaw(event.getYaw() + TURN);
+        var player = Minecraft.getInstance().player;
+        boolean burst = player != null && (TentacleRenderer.isBursting(player) || BurstGrowth.isOut(player));
+        event.setYaw(event.getYaw() + (burst ? BURST_TURN : TURN));
         // The front view turns the pitch over
-        event.setPitch(-PITCH);
+        event.setPitch(-(burst && !TentacleRenderer.isBursting(player) ? GROWTH_PITCH : PITCH));
     }
 
     /** The same steps as the vanilla perspective key. */
