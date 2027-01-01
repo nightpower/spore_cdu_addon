@@ -68,17 +68,26 @@ for n,f,x,y,p,s,r,(w,h,d),a,b in pixels():
         if b>6 and int(a*K)%3==0: c=ramp(CH,.95) if b<7 else ramp(CH,.1)  # mandibles
     if c is not None: put(chitin,x,y,c)
     # the chitin sits in patches: one shoulder and the chest below it, the spine, the outside of the arms, the shins
-    spots={'head':[((-4,-6.5,1.5),3.4),((1,-8,3),3),((3.6,-1,2.5),2.2)],'body':[((-3,2,-2),3.6),((2.4,7.5,-2),2.5),((0,4,2),3.6),((-2,10.5,1.5),2.3),((4,1,0),2.2)],
-      'arm':[((-7.5,1,0),3.7),((-8,7.5,.5),2.7),((-5,10.6,-2),1.6)],'slim':[((-6.5,1,0),3.7),((-7,7.5,.5),2.7),((-5,10.6,-2),1.6)],'leg':[((-4,14.5,-.5),2.8),((-2.6,20.5,-1.6),3),((-1.5,17,2),2)]}[n]
+    spots={'head':[((-4,-6.5,1.5),3.4),((1,-8,3),3),((3.6,-1,2.5),2.2)],'body':[((-3,2,-2),3.6),((2.4,7.5,-2),2.5),((0,4,2),3.6),((-2,10.5,1.5),2.3),((4,1,0),2.2),((3,2.4,-2),2),((-.5,10.6,-2),1.9)],
+      'arm':[((-7.5,1,0),3.7),((-8,7.5,.5),2.7),((-5,10.6,-2),1.6)],'slim':[((-6.5,1,0),3.7),((-7,7.5,.5),2.7),((-5,10.6,-2),1.6)],'leg':[((-4,14.5,-.5),2.8),((-2.6,20.5,-1.6),3),((-1.5,17,2),2),((-1.6,14,-2),1.7)]}[n]
     near=max(R-np.linalg.norm(p-np.array(c0)) for c0,R in spots)
     patch[y,x]=near+(noise(p,.55,31)-.5)*3+(noise(p,1.7,32)-.5)*1.1
+    if face:
+        # a mask that closes level by level: a cheek and a temple, then that half with the brow and the jaw, in the end all but the eyes and a cheek
+        ja,jb=a+(noise(p,.9,61)-.5)*1.8,b+(noise(p,.9,62)-.5)*1.6
+        one=ja<2.1 and jb>4.9 or ja<2.6 and jb<1.5
+        two=ja<3.7 or jb<1.9 and ja<6.6 or jb>6.7
+        three=not(ja>5 and 5.1<jb<6.5)
+        patch[y,x]=2 if one else .3 if two else -.16 if three else -1.4
+        if c is None: patch[y,x]=-9
     root[y,x]=abs(noise(p+noise(p,.8,34)*1.2,.75,33)-.5); rootc[y,x]=ramp(RAMPS['thread'],noise(p,1.5,35)*1.1)
     # how far the scutes stand out, in units of the model: they rise towards the lower edge, which hangs over the next row
     hi=.12 if fy<.16 else .28+.62*fy-.28*edge**2+(noise(p,1.5,41)-.5)*.1
     if n in('arm','slim'): pauldron[y,x]=max(0,1-np.linalg.norm(p-np.array((-8 if n=='arm' else -7,.5,0)))/3.6)   # a pauldron
     # where parts of the body touch there is no room
     tight={('body','right'):.2,('body','left'):.2,('body','down'):.12,('arm','left'):.2,('slim','left'):.2,('arm','down'):.3,('slim','down'):.3,('leg','left'):.1,('leg','up'):.1,('leg','down'):.1,('head','down'):.1}
-    high[y,x]=max(hi,.12); room[y,x]=tight.get((n,f),2 if n in('arm','slim') else 1.4)
+    if face: hi=.12 if 3<=b<5.5 and .5<=a<7.5 else hi+(.25 if 2.2<=b<3 else 0)   # the sockets lie deep below the brow
+    high[y,x]=max(hi,.12); room[y,x]=tight.get((n,f),2 if n in('arm','slim') else 1 if face else 1.4)
     # braided muscle, strands run down and twist
     q=p+np.array([(noise(p,.45,11)-.5)*3.4,(noise(p,.3,12)-.5)*3,(noise(p,.45,13)-.5)*3.4])
     strand=abs(np.sin((s+ (q[0]-p[0])*1.1 + p[1]*.38)*2.1))
