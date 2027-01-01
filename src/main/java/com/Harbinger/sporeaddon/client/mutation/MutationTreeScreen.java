@@ -12,11 +12,17 @@ import com.Harbinger.sporeaddon.mutation.MutationNetwork.Tree;
 import com.Harbinger.sporeaddon.mutation.MutationNetwork.TreeRequest;
 import com.Harbinger.sporeaddon.mutation.MutationState;
 import com.Harbinger.sporeaddon.mutation.Mutations;
+import com.Harbinger.sporeaddon.mutation.skill.Cocoon;
+import com.Harbinger.sporeaddon.mutation.skill.GroundSlam;
+import com.Harbinger.sporeaddon.mutation.skill.Harpoon;
+import com.Harbinger.sporeaddon.mutation.skill.Heartbeat;
+import com.Harbinger.sporeaddon.mutation.skill.SkillConfig;
 import com.Harbinger.sporeaddon.symbiosis.DnaBranch;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
 import com.mojang.math.Axis;
 import net.minecraft.Util;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -112,6 +118,15 @@ public final class MutationTreeScreen extends Screen {
             };
             // The cleaver forks off the claws
             if (mutation == Mutation.CLEAVER_ARM) angle += 35;
+            // And these off the middle of their branches. Found by trying until no link crossed another one
+            angle += switch (mutation) {
+                case GROUND_SLAM -> 40;
+                case COCOON -> 25;
+                case HARPOON -> -17;
+                case HEARTBEAT -> -18;
+                case FLESH_MEMORY -> 25;
+                default -> 0;
+            };
             x[node] = Mth.cos(angle * Mth.DEG_TO_RAD) * 38 * depth;
             y[node] = Mth.sin(angle * Mth.DEG_TO_RAD) * 30 * depth;
         }
@@ -123,6 +138,7 @@ public final class MutationTreeScreen extends Screen {
     /** The tracks of the devourer fan out below the core. */
     private static float spread(Mutation mutation) {
         return switch (mutation) {
+            case OFFSPRING -> 60;
             case GRIP -> 40;
             case ARMOR_REPAIR -> 18;
             case WEAPON_REPAIR -> -8;
@@ -463,6 +479,19 @@ public final class MutationTreeScreen extends Screen {
             case DIVINE_HUNGER -> new Object[]{DevourerConfig.DIVINE_MINUTES.get()};
             case HUNGER_BURST -> new Object[]{MutationClient.BURST.getTranslatedKeyMessage(), steps(level, HungerBurst::radius), steps(level, value -> value),
                     DevourerConfig.BURST_SHED_SECONDS.get()};
+            case GROUND_SLAM -> new Object[]{skillKey(MutationClient.GROUND_SLAM), steps(level, GroundSlam::length),
+                    steps(level, value -> GroundSlam.share(value) * 100), seconds(SkillConfig.SLAM_COOLDOWN.get())};
+            case COCOON -> new Object[]{skillKey(MutationClient.COCOON), seconds(SkillConfig.COCOON_TIME.get()),
+                    steps(level, value -> Cocoon.absorbs(value) * 100), steps(level, value -> Cocoon.damage(value, Double.MAX_VALUE)),
+                    SkillConfig.COCOON_SHED_SECONDS.get()};
+            case HARPOON -> new Object[]{skillKey(MutationClient.HARPOON), steps(level, Harpoon::range)};
+            case HEARTBEAT -> new Object[]{skillKey(MutationClient.HEARTBEAT), steps(level, value -> Heartbeat.ticks(value) / 20.0),
+                    steps(level, Heartbeat::radius)};
+            case FLESH_MEMORY -> new Object[]{skillKey(MutationClient.MEMORY), steps(level, value -> value)};
+            case OFFSPRING -> new Object[]{skillKey(MutationClient.OFFSPRING), percent(SkillConfig.OFFSPRING_COST.get()),
+                    seconds(SkillConfig.OFFSPRING_TIME.get()),
+                    steps(level, value -> SkillConfig.grow(SkillConfig.OFFSPRING_HEALTH, SkillConfig.OFFSPRING_HEALTH_PER_LEVEL, value)),
+                    steps(level, value -> SkillConfig.grow(SkillConfig.OFFSPRING_DAMAGE, SkillConfig.OFFSPRING_DAMAGE_PER_LEVEL, value))};
             default -> new Object[0];
         };
         if (selected == Mutation.DIGESTION) {
@@ -470,6 +499,9 @@ public final class MutationTreeScreen extends Screen {
         }
         return Component.translatable("mutation.sporeaddon." + selected.id + ".desc", numbers);
     }
+
+    /** Its own key, or the wheel as long as it has none. */
+    private static Component skillKey(KeyMapping key) { return (key.isUnbound() ? MutationClient.WHEEL : key).getTranslatedKeyMessage(); }
 
     private interface Value { double at(int level); }
 

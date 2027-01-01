@@ -2,6 +2,7 @@ package com.Harbinger.sporeaddon.client.mutation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -73,7 +74,8 @@ final class ChitinFungi {
         if (isCovered(player, On.RIGHT_ARM)) return;
         for (Fungus fungus : ALL) {
             if (fungus.on == On.RIGHT_ARM && fungus.level <= level) {
-                draw(models, fungus, arm, pose, buffers, light, OverlayTexture.NO_OVERLAY, player, level, player.tickCount);
+                draw(models, fungus, arm, pose, buffers, light, OverlayTexture.NO_OVERLAY, player, level,
+                        player.tickCount + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
             }
         }
     }
@@ -108,7 +110,7 @@ final class ChitinFungi {
         pose.translate(0, wall ? 0 : -0.35F * out, wall ? -0.6F * out : 0);
         pose.mulPose(Axis.XP.rotationDegrees(fungus.lean));
         // They breathe a little and jump with the heartbeat of the chitin
-        float size = fungus.size * (1 + 0.03F * Mth.sin(age * 0.09F + fungus.x * 3 + fungus.y) + 0.1F * MutationLayer.heartbeat(age - 2));
+        float size = fungus.size * (1 + 0.03F * Mth.sin(age * 0.09F + fungus.x * 3 + fungus.y) + 0.1F * MutationLayer.heartbeat(HeartPace.time(player, age) - 2));
         pose.scale(size, size, size);
         models.fungi.getChild(fungus.shape).render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MutationModels.FUNGI_TEXTURE)), light, overlay);
         pose.popPose();

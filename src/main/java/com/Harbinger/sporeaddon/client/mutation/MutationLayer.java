@@ -72,7 +72,7 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         }
         growths(models, body, pose, buffers, light, overlay, player, age);
         BurstGrowth.render(models, body, pose, buffers, light, overlay, player, partialTick, Mutations.level(player, Mutation.CHITIN));
-        if (Mutations.has(player, Mutation.WINGS) && !(player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ElytraItem)) {
+        if (Mutations.has(player, Mutation.WINGS) && !SkillEffects.isInCocoon(player) && !(player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ElytraItem)) {
             wings(models, body, pose, buffers, light, overlay, GrowthAnimation.wings(player, partialTick), age);
         }
 
@@ -136,7 +136,7 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
     private static void chitin(MutationModels models, ModelPart on, String name, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                                AbstractClientPlayer player, float age, boolean mirror) {
         int level = Math.clamp(Mutations.level(player, Mutation.CHITIN), 1, 3) - 1;
-        float beat = heartbeat(age);
+        float beat = heartbeat(HeartPace.time(player, age));
         ModelPart hull = models.chitin.getChild(name);
         // A heavy shell lifts about as far as a thin crust, not three times as far
         float swell = 0.45F / Mth.sqrt(MutationModels.thickness(level + 1));
@@ -155,11 +155,11 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         pose.popPose();
     }
 
-    /** The fungal heart in the middle of the chest sets the pace for everything else. It races while a burst builds up. */
+    /** The fungal heart in the middle of the chest sets the pace for everything else. It races near enemies and while a burst builds up. */
     private static void heart(MutationModels models, PlayerModel<?> body, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                               AbstractClientPlayer player, float age) {
         if (!player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) return;
-        float beat = BurstGrowth.isOut(player) ? heartbeat(age * 2.4F) : heartbeat(age + 1);
+        float beat = heartbeat(HeartPace.time(player, age) + 1);
         float size = 0.72F + 0.1F * Mutations.level(player, Mutation.CHITIN);
         pose.pushPose();
         body.body.translateAndRotate(pose);

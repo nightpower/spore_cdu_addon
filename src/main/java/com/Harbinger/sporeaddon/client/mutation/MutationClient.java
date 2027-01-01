@@ -26,6 +26,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
+import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -56,7 +57,19 @@ public final class MutationClient {
     /** J is free in the game itself and in most packs. */
     static final KeyMapping BURST = key("hunger_burst", GLFW.GLFW_KEY_J);
 
-    private static boolean jumpHeld;
+    /** The thumb reaches it while the other hand walks. */
+    static final KeyMapping WHEEL = new KeyMapping("key.sporeaddon.skill_wheel", KeyConflictContext.IN_GAME, InputConstants.Type.MOUSE,
+            GLFW.GLFW_MOUSE_BUTTON_4, CATEGORY);
+    // These are meant for the wheel, a key of their own is up to the player
+    static final KeyMapping HARPOON = key("harpoon", GLFW.GLFW_KEY_UNKNOWN);
+    /** Held like the burst. */
+    static final KeyMapping COCOON = key("cocoon", GLFW.GLFW_KEY_UNKNOWN);
+    static final KeyMapping HEARTBEAT = key("heartbeat", GLFW.GLFW_KEY_UNKNOWN);
+    static final KeyMapping GROUND_SLAM = key("ground_slam", GLFW.GLFW_KEY_UNKNOWN);
+    static final KeyMapping MEMORY = key("flesh_memory", GLFW.GLFW_KEY_UNKNOWN);
+    static final KeyMapping OFFSPRING = key("offspring", GLFW.GLFW_KEY_UNKNOWN);
+
+    private static boolean jumpHeld, sneakHeld;
     private static boolean wasInAir;
 
     private MutationClient() {}
@@ -65,7 +78,7 @@ public final class MutationClient {
         return new KeyMapping("key.sporeaddon." + name, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, code, CATEGORY);
     }
 
-    private static void ask(Ability ability, float forward, float left) {
+    static void ask(Ability ability, float forward, float left) {
         PacketDistributor.sendToServer(new AbilityRequest(ability, (byte) Math.signum(forward), (byte) Math.signum(left)));
     }
 
@@ -73,13 +86,15 @@ public final class MutationClient {
     public static final class Setup {
         @SubscribeEvent
         public static void registerKeys(RegisterKeyMappingsEvent event) {
-            for (KeyMapping mapping : new KeyMapping[]{TREE, CLEAVER, NIGHT_VISION, DASH, PHEROMONES, DEVOUR, BURST}) event.register(mapping);
+            for (KeyMapping mapping : new KeyMapping[]{TREE, CLEAVER, NIGHT_VISION, DASH, PHEROMONES, DEVOUR, BURST, WHEEL,
+                    HARPOON, COCOON, HEARTBEAT, GROUND_SLAM, MEMORY, OFFSPRING}) event.register(mapping);
         }
 
         @SubscribeEvent
         public static void registerHud(RegisterGuiLayersEvent event) {
             event.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "mutations"), MutationHud::render);
             event.registerAbove(VanillaGuiLayers.ARMOR_LEVEL, ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "devourer"), DevourerClient::render);
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "skill_wheel"), SkillWheel::render);
         }
 
         @SubscribeEvent
@@ -101,7 +116,10 @@ public final class MutationClient {
             Minecraft minecraft = Minecraft.getInstance();
             TentacleRenderer.tick(minecraft);
             LocalPlayer player = minecraft.player;
-            if (player == null || minecraft.level == null) return;
+            if (player == null || minecraft.level == null) {
+                SkillWheel.close();
+                return;
+            }
             if (!minecraft.isPaused()) {
                 GrowthAnimation.tick(minecraft.level);
                 move(player);
@@ -114,17 +132,30 @@ public final class MutationClient {
             while (NIGHT_VISION.consumeClick()) ask(Ability.NIGHT_VISION, 0, 0);
             while (DASH.consumeClick()) ask(Ability.DASH, player.input.forwardImpulse, player.input.leftImpulse);
             while (PHEROMONES.consumeClick()) ask(Ability.PHEROMONES, 0, 0);
+            while (HARPOON.consumeClick()) ask(Ability.HARPOON, 0, 0);
+            while (HEARTBEAT.consumeClick()) ask(Ability.HEARTBEAT, 0, 0);
+            while (GROUND_SLAM.consumeClick()) ask(Ability.SLAM, 0, 0);
+            while (MEMORY.consumeClick()) ask(Ability.MEMORY, 0, 0);
+            while (OFFSPRING.consumeClick()) ask(Ability.OFFSPRING, 0, 0);
+            SkillWheel.tick(minecraft, player);
             devour(player);
             burst(player);
+            cocoon(player);
         }
 
-        private static boolean devouring, bursting;
+        private static boolean devouring, bursting, inCocoon;
 
         /** The server counts how long the key is held. */
         private static void burst(LocalPlayer player) {
             boolean held = BURST.isDown() && Minecraft.getInstance().screen == null && Mutations.has(player, Mutation.HUNGER_BURST);
             if (held != bursting) ask(held ? Ability.BURST : Ability.BURST_STOP, 0, 0);
             bursting = held;
+        }
+
+        private static void cocoon(LocalPlayer player) {
+            boolean held = COCOON.isDown() && Minecraft.getInstance().screen == null && Mutations.has(player, Mutation.COCOON);
+            if (held != inCocoon) ask(held ? Ability.COCOON : Ability.COCOON_STOP, 0, 0);
+            inCocoon = held;
         }
 
         /** Held, not pressed: letting go of the key lets go of the mob. */
@@ -139,9 +170,11 @@ public final class MutationClient {
         }
 
         private static void move(LocalPlayer player) {
-            boolean jump = player.input.jumping;
+            boolean jump = player.input.jumping, sneak = player.input.shiftKeyDown, hooked = SkillEffects.isHooked(player);
+            if (hooked && (jump && !jumpHeld || sneak && !sneakHeld)) ask(Ability.HARPOON_STOP, 0, 0);
+            sneakHeld = sneak;
             boolean inAir = !player.onGround() && !player.isInWater() && !player.onClimbable();
-            if (jump && !jumpHeld && inAir && wasInAir && !player.getAbilities().flying && MutationMovement.hasWings(player)
+            if (jump && !jumpHeld && !hooked && inAir && wasInAir && !player.getAbilities().flying && MutationMovement.hasWings(player)
                     && Mutations.state(player).remaining(Mutation.WINGS.id, player.level().getGameTime()) == 0) {
                 ask(Ability.WING_BURST, 0, 0);
             }
@@ -158,12 +191,25 @@ public final class MutationClient {
         @SubscribeEvent
         public static void onUse(InputEvent.InteractionKeyMappingTriggered event) {
             LocalPlayer player = Minecraft.getInstance().player;
+            // The mouse belongs to the wheel, and a click ends what runs on by itself
+            if (SkillWheel.isOpen() || player != null && event.isUseItem() && SkillWheel.stop(player)) {
+                event.setSwingHand(false);
+                event.setCanceled(true);
+                return;
+            }
             if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND || player == null
                     || Mutations.state(player).remaining(Mutation.TENTACLE.id, player.level().getGameTime()) > 0
                     || Tentacle.findTarget(player) == null) return;
             ask(Ability.TENTACLE, 0, 0);
             event.setSwingHand(false);
             event.setCanceled(true);
+        }
+
+        /** The view stands still while the mouse moves over the wheel. */
+        @SubscribeEvent
+        public static void onTurn(CalculatePlayerTurnEvent event) {
+            // Vanilla multiplies it by 0.6 and adds 0.2
+            if (SkillWheel.isOpen()) event.setMouseSensitivity(-1 / 3.0);
         }
 
         /** Drawn on top of the ordinary arm, which vanilla renders right after this. */

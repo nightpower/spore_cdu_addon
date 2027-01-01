@@ -64,4 +64,11 @@ public class AddonEntities {
                     .eyeHeight(2.5f)
                     .clientTrackingRange(10)
                     .build("worm_boss"));
+
+    public static final Supplier<EntityType<com.Harbinger.sporeaddon.mutation.skill.OffspringEntity>> OFFSPRING = ENTITIES.register("offspring",
+            () -> EntityType.Builder.<com.Harbinger.sporeaddon.mutation.skill.OffspringEntity>of(com.Harbinger.sporeaddon.mutation.skill.OffspringEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 0.5f)
+                    .eyeHeight(0.3f)
+                    .clientTrackingRange(8)
+                    .build("offspring"));
 }

@@ -72,6 +72,7 @@ public class SporeAddon {
         event.put(AddonEntities.FLESH_CHUNK.get(), com.Harbinger.sporeaddon.unknown.FleshChunk.createAttributes().build());
         event.put(AddonEntities.FLESH_WORM.get(), com.Harbinger.sporeaddon.unknown.FleshWorm.createAttributes().build());
         event.put(AddonEntities.WORM_BOSS.get(), com.Harbinger.sporeaddon.unknown.WormBoss.createAttributes().build());
+        event.put(AddonEntities.OFFSPRING.get(), com.Harbinger.sporeaddon.mutation.skill.OffspringEntity.createAttributes().build());
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {

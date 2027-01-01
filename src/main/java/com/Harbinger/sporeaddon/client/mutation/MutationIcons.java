@@ -2,6 +2,7 @@ package com.Harbinger.sporeaddon.client.mutation;
 
 import com.Harbinger.sporeaddon.SporeAddon;
 import com.Harbinger.sporeaddon.mutation.Mutation;
+import com.Harbinger.sporeaddon.mutation.MutationState;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -13,6 +14,7 @@ import java.util.Map;
 /** What a mutation looks like in the tree and on the HUD: a real item, mostly an organ or a weapon of Spore. */
 final class MutationIcons {
     static final String CORE = "core";
+    private static final String MEMORY = "memory.";
 
     /** The only place to change an icon. An item that does not exist leaves the addon's own icon of the same name. */
     private static final Map<String, String> ITEMS = Map.ofEntries(
@@ -43,7 +45,21 @@ final class MutationIcons {
             Map.entry(Mutation.FURY.id, "spore:armads"),
             Map.entry(Mutation.FULL_RESTORATION.id, "spore:inf_up_chest"),
             Map.entry(Mutation.DIVINE_HUNGER.id, "spore:amalgamated_heart"),
-            Map.entry(Mutation.HUNGER_BURST.id, "spore:mutated_heart"));
+            Map.entry(Mutation.HUNGER_BURST.id, "spore:mutated_heart"),
+            Map.entry(Mutation.GROUND_SLAM.id, "spore:mace"),
+            Map.entry(Mutation.COCOON.id, "spore:shield_fragment"),
+            Map.entry(Mutation.HARPOON.id, "spore:infected_spear"),
+            Map.entry(Mutation.HEARTBEAT.id, "spore:milky_sack"),
+            Map.entry(Mutation.FLESH_MEMORY.id, "spore:fleshy_bone"),
+            Map.entry(Mutation.OFFSPRING.id, "spore:tumor"),
+            // What the flesh remembers, drawn small on top of its icon
+            Map.entry(MEMORY + "web", "minecraft:cobweb"),
+            Map.entry(MEMORY + "bones", "minecraft:bone"),
+            Map.entry(MEMORY + "explosion", "minecraft:gunpowder"),
+            Map.entry(MEMORY + "blink", "minecraft:ender_pearl"),
+            Map.entry(MEMORY + "fire", "minecraft:blaze_powder"),
+            Map.entry(MEMORY + "acid", "spore:acid_vial"),
+            Map.entry(MEMORY + "roar", "minecraft:goat_horn"));
 
     private static final Map<String, ItemStack> STACKS = new HashMap<>();
 
@@ -55,6 +71,17 @@ final class MutationIcons {
             ResourceLocation id = ITEMS.containsKey(key) ? ResourceLocation.tryParse(ITEMS.get(key)) : null;
             return id == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(id).map(ItemStack::new).orElse(ItemStack.EMPTY);
         });
+    }
+
+    /** The newest memory, 9 by 9. Nothing if there is none. */
+    static void drawMemory(GuiGraphics graphics, MutationState state, int x, int y) {
+        ItemStack stack = state.memories().isEmpty() ? ItemStack.EMPTY : item(MEMORY + state.memories().getLast());
+        if (stack.isEmpty()) return;
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 100);
+        graphics.pose().scale(0.5625F, 0.5625F, 1);
+        graphics.renderFakeItem(stack, 0, 0);
+        graphics.pose().popPose();
     }
 
     /** 16 by 16, darkened to {@code shade}. */

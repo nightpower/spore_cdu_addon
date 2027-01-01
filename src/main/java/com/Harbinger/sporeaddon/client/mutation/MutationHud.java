@@ -11,10 +11,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /** Switches and cooldowns in the lower right corner. */
 final class MutationHud {
     private static final Mutation[] SHOWN = {Mutation.CLEAVER_ARM, Mutation.FACET_VISION, Mutation.SPORE_DASH, Mutation.WINGS,
-            Mutation.SPORE_SHIELD, Mutation.PHEROMONES, Mutation.TENTACLE, Mutation.CHITIN};
+            Mutation.SPORE_SHIELD, Mutation.PHEROMONES, Mutation.TENTACLE, Mutation.CHITIN,
+            Mutation.GROUND_SLAM, Mutation.COCOON, Mutation.HARPOON, Mutation.HEARTBEAT, Mutation.OFFSPRING, Mutation.FLESH_MEMORY};
+    /** They have their place on the wheel, here they only show how long it still takes. */
+    private static final Set<Mutation> ONLY_WAITING = EnumSet.of(Mutation.GROUND_SLAM, Mutation.COCOON, Mutation.HARPOON, Mutation.HEARTBEAT,
+            Mutation.OFFSPRING, Mutation.FLESH_MEMORY);
     private static final int STEP = 18;
 
     private MutationHud() {}
@@ -28,7 +35,9 @@ final class MutationHud {
         MutationState state = Mutations.state(player);
         long now = player.level().getGameTime();
 
-        int x = graphics.guiWidth() - 20;
+        int right = graphics.guiWidth() - 20, x = right;
+        // Not into the hotbar and the slot of the other hand
+        int end = graphics.guiWidth() / 2 + 91 + 29;
         int y = graphics.guiHeight() - 20;
         for (int i = SHOWN.length - 1; i >= 0; i--) {
             Mutation mutation = SHOWN[i];
@@ -36,13 +45,20 @@ final class MutationHud {
             // The armor is only of interest while it is growing back
             if (mutation == Mutation.CHITIN && Mutations.shedFor(player) == 0) continue;
             long wait = mutation == Mutation.CHITIN ? Mutations.shedFor(player) : state.remaining(mutation.id, now);
+            boolean remembers = mutation == Mutation.FLESH_MEMORY && !state.memories().isEmpty();
+            if (wait == 0 && !remembers && ONLY_WAITING.contains(mutation)) continue;
             boolean on = mutation == Mutation.CLEAVER_ARM ? Mutations.isCleaverOut(player) : Mutations.has(player, mutation) && wait == 0;
             if (mutation == Mutation.PHEROMONES && Mutations.isMasked(player)) {
                 on = true;
                 wait = state.remaining(MutationAbilities.PHEROMONES_ACTIVE, now);
             }
+            if (x < end && x < right) {
+                x = right;
+                y -= STEP;
+            }
             float shade = on ? 1 : 0.35F;
             MutationIcons.draw(graphics, mutation.id, x, y, shade);
+            if (remembers) MutationIcons.drawMemory(graphics, state, x + 8, y - 1);
             if (wait > 0) {
                 String seconds = String.valueOf((wait + 19) / 20);
                 graphics.pose().pushPose();
