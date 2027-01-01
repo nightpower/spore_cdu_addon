@@ -29,8 +29,11 @@ public final class MutationModels {
 
     /** Patches of chitin with threads of mycelium around them, larger with every level. */
     static final ResourceLocation[] CHITIN_TEXTURES = {texture("chitin_skin_1"), texture("chitin_skin_2"), texture("chitin_skin_3")};
+    /** How far every pixel of the chitin stands out: red is the height in hundredths of a model unit. */
+    static final ResourceLocation[] CHITIN_HEIGHTS = {texture("chitin_height_1"), texture("chitin_height_2"), texture("chitin_height_3")};
     /** The flesh between the scutes, lit up by the heartbeat. */
     static final ResourceLocation[] CHITIN_GLOW_TEXTURES = {texture("chitin_glow_1"), texture("chitin_glow_2"), texture("chitin_glow_3")};
+    static final ResourceLocation HEART_TEXTURE = texture("heart"), HEART_GLOW_TEXTURE = texture("heart_glow");
     static final ResourceLocation FUNGI_TEXTURE = texture("fungi");
     public static final ResourceLocation BURST_TENTACLE_TEXTURE = texture("burst_tentacle");
     public static final ResourceLocation BURST_TENTACLE_GLOW_TEXTURE = texture("burst_tentacle_glow");
@@ -38,6 +41,7 @@ public final class MutationModels {
     static final ResourceLocation[] FLESH_TEXTURES = frames("burst_flesh_"), FLESH_GLOW_TEXTURES = frames("burst_glow_");
 
     private static final ModelLayerLocation CHITIN = layer("chitin_skin");
+    private static final ModelLayerLocation HEART = layer("heart");
     private static final ModelLayerLocation FUNGI = layer("fungi");
     private static final ModelLayerLocation FLESH = layer("burst_flesh");
     private static final ModelLayerLocation CLEAVER = layer("cleaver");
@@ -51,7 +55,10 @@ public final class MutationModels {
     /** Baked shapes, replaced on every resource reload. Null until the first one. */
     static MutationModels baked;
 
+    /** The flat chitin for below worn armor, and the raised scutes by level and name of the part. */
     final ModelPart chitin;
+    final ScuteMesh[] scutes = new ScuteMesh[CHITIN_HEIGHTS.length];
+    final ModelPart heart;
     final ModelPart fungi;
     final ModelPart flesh;
     final ModelPart cleaver;
@@ -63,6 +70,8 @@ public final class MutationModels {
 
     private MutationModels(EntityModelSet models) {
         chitin = models.bakeLayer(CHITIN);
+        for (int i = 0; i < scutes.length; i++) scutes[i] = ScuteMesh.load(CHITIN_HEIGHTS[i], CHITIN_GLOW_TEXTURES[i]);
+        heart = models.bakeLayer(HEART);
         fungi = models.bakeLayer(FUNGI);
         flesh = models.bakeLayer(FLESH);
         cleaver = models.bakeLayer(CLEAVER);
@@ -78,6 +87,7 @@ public final class MutationModels {
     static void register(EntityRenderersEvent.RegisterLayerDefinitions event) {
         // Just above the second layer of a skin, and the flesh above all the chitin
         event.registerLayerDefinition(CHITIN, () -> hull(0.29F, 0.56F));
+        event.registerLayerDefinition(HEART, MutationModels::heart);
         event.registerLayerDefinition(FUNGI, MutationModels::fungi);
         event.registerLayerDefinition(FLESH, () -> hull(0.56F, 0.74F));
         event.registerLayerDefinition(CLEAVER, MutationModels::cleaver);
@@ -118,6 +128,35 @@ public final class MutationModels {
         root.addOrReplaceChild("leg", CubeListBuilder.create()
                 .texOffs(0, 16).addBox(-2F, 0F, -2F, 4F, 12F, 4F, all), PartPose.ZERO);
         return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Half heart, half mushroom. Its back lies on the origin and it looks to the front. */
+    public static LayerDefinition heart() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        root.addOrReplaceChild("cap", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-3F, -2.7F, -2.6F, 3F, 2.2F, 2.4F)
+                .texOffs(12, 0).addBox(0F, -2.4F, -2.5F, 2.8F, 2F, 2.2F)
+                .texOffs(24, 0).addBox(-2.4F, -3.3F, -2.1F, 2F, 0.8F, 1.6F)
+                .texOffs(0, 5).addBox(-3.4F, -0.7F, -3F, 6.6F, 1F, 3F), PartPose.rotation(0.12F, 0F, 0.05F));
+        root.addOrReplaceChild("body", CubeListBuilder.create()
+                .texOffs(20, 5).addBox(-2.1F, 0.2F, -2.4F, 4F, 2F, 2.4F)
+                .texOffs(34, 5).addBox(-1.3F, 2.1F, -1.9F, 2.8F, 1.6F, 1.8F)
+                .texOffs(44, 5).addBox(-0.5F, 3.6F, -1.4F, 1.4F, 1.4F, 1.2F), PartPose.ZERO);
+        // Arteries that end as small mushrooms
+        for (int i = 0; i < 2; i++) {
+            root.addOrReplaceChild("artery_" + i, CubeListBuilder.create()
+                    .texOffs(34, 0).addBox(-0.5F, -1.6F, -0.5F, 1F, 1.6F, 1F)
+                    .texOffs(40, 0).addBox(-0.9F, -2.1F, -0.9F, 1.8F, 0.8F, 1.8F), i == 0
+                    ? PartPose.offsetAndRotation(0.1F, -2.3F, -1F, 0.35F, 0F, 0.2F) : PartPose.offsetAndRotation(2.1F, -2.1F, -1F, 0.3F, 0F, 0.75F));
+        }
+        // Roots that hold it in the chitin
+        float[] angles = {-2.2F, -1.15F, -0.55F, 0.6F, 1.25F, 2.15F};
+        for (int i = 0; i < angles.length; i++) {
+            root.addOrReplaceChild("root_" + i, CubeListBuilder.create()
+                    .texOffs(50, 5).addBox(-0.35F, 1F, -0.75F, 0.7F, 4F, 0.5F), PartPose.offsetAndRotation(0F, 0.4F, 0F, 0F, 0F, angles[i]));
+        }
+        return LayerDefinition.create(mesh, 64, 16);
     }
 
     /** The fungi on the chitin. They stand on the origin and grow up, the shelves grow out to the front. */

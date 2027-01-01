@@ -5,6 +5,7 @@ import com.Harbinger.sporeaddon.mutation.Mutations;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -39,6 +40,8 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
     /** The same in first person: the teeth look at the ground, a little turned so that the flat of the blade is seen. */
     private static final Vector3f BLADE_POSE_FIRST_PERSON = new Vector3f(-85.2F, 44.2F, -118.9F).mul(Mth.DEG_TO_RAD);
     private static final int SPINES = 6;
+    /** Blocks from which on the scutes are not worth their many faces. */
+    private static final double FLAT_FROM = 28;
 
     public MutationLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) { super(parent); }
 
@@ -74,6 +77,8 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         }
 
         TentacleRenderer.Maw maw = TentacleRenderer.maw(player, partialTick);
+        // The maw opens in the same place and swallows the heart for that time
+        if (maw == null && Mutations.has(player, Mutation.CHITIN)) heart(models, body, pose, buffers, light, overlay, player, age);
         if (maw != null) maw(models, body, pose, buffers, light, overlay, player, maw);
 
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
@@ -133,24 +138,56 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         int level = Math.clamp(Mutations.level(player, Mutation.CHITIN), 1, 3) - 1;
         float beat = heartbeat(age);
         ModelPart hull = models.chitin.getChild(name);
-        // Only ever larger than at rest, or the skin would come through
-        // and not through the flesh of a burst or through leggings, which sit close to it
-        boolean tight = BurstGrowth.isOut(player) || name.equals("leg") && !player.getItemBySlot(EquipmentSlot.LEGS).isEmpty();
-        hull.xScale = hull.zScale = tight ? 1 : 1 + 0.1F * beat;
+        int glow = FastColor.ARGB32.color(Math.round(255 * (0.12F + 0.88F * beat)), 0xFFFFFF);
+        // Below worn armor and the flesh of a burst there is only room for a flat skin, and from afar nobody sees the difference
+        ScuteMesh.Part scutes = isPressedFlat(player, name) || isFar(player) ? null : models.scutes[level].part(name);
         pose.pushPose();
         on.translateAndRotate(pose);
         if (mirror) pose.scale(-1, 1, 1);
-        draw(hull, MutationModels.CHITIN_TEXTURES[level], pose, buffers, light, overlay);
-        hull.render(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(MutationModels.CHITIN_GLOW_TEXTURES[level])), light, overlay,
-                FastColor.ARGB32.color(Math.round(255 * (0.12F + 0.88F * beat)), 0xFFFFFF));
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(MutationModels.CHITIN_TEXTURES[level]));
+        if (scutes == null) hull.render(pose, buffer, light, overlay);
+        else scutes.render(pose, buffer, 1 + 0.45F * beat, light, overlay);
+        buffer = buffers.getBuffer(RenderType.entityTranslucentEmissive(MutationModels.CHITIN_GLOW_TEXTURES[level]));
+        if (scutes == null) hull.render(pose, buffer, light, overlay, glow);
+        else scutes.renderGlow(pose, buffer, 1 + 0.45F * beat, light, overlay, glow);
         pose.popPose();
+    }
+
+    /** The fungal heart in the middle of the chest sets the pace for everything else. It races while a burst builds up. */
+    private static void heart(MutationModels models, PlayerModel<?> body, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                              AbstractClientPlayer player, float age) {
+        if (!player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) return;
+        float beat = BurstGrowth.isOut(player) ? heartbeat(age * 2.4F) : heartbeat(age + 1);
+        float size = 0.72F + 0.1F * Mutations.level(player, Mutation.CHITIN);
+        pose.pushPose();
+        body.body.translateAndRotate(pose);
+        pose.translate(0, 5.9F / 16, -2.4F / 16);
+        pose.scale(size * (1 + 0.16F * beat), size * (1 + 0.09F * beat), size * (1 + 0.28F * beat));
+        // The cap lifts with the beat like that of a mushroom that lets its spores go
+        models.heart.getChild("cap").y = -0.35F * beat;
+        models.heart.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MutationModels.HEART_TEXTURE)), light, overlay);
+        models.heart.render(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(MutationModels.HEART_GLOW_TEXTURE)), light, overlay,
+                FastColor.ARGB32.color(Math.round(255 * (0.2F + 0.8F * beat)), 0xFFFFFF));
+        pose.popPose();
+    }
+
+    private static boolean isFar(AbstractClientPlayer player) {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(player.position()) > FLAT_FROM * FLAT_FROM;
+    }
+
+    private static boolean isPressedFlat(AbstractClientPlayer player, String name) {
+        return switch (name) {
+            case "head" -> !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() || BurstGrowth.hides(player, BurstGrowth.Limb.HEAD);
+            case "body" -> !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty() || BurstGrowth.hides(player, BurstGrowth.Limb.BODY);
+            case "leg" -> !player.getItemBySlot(EquipmentSlot.LEGS).isEmpty() || !player.getItemBySlot(EquipmentSlot.FEET).isEmpty()
+                    || BurstGrowth.hides(player, BurstGrowth.Limb.LEG);
+            default -> !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty() || BurstGrowth.hides(player, BurstGrowth.Limb.ARM);
+        };
     }
 
     private static void growths(MutationModels models, PlayerModel<?> body, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                                 Player player, float age) {
-        int chitin = Mutations.level(player, Mutation.CHITIN);
         ResourceLocation texture = MutationModels.GROWTHS_TEXTURE;
-        boolean bareChest = player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
         if (Mutations.has(player, Mutation.SPINES)) {
             ModelPart spines = models.growths.getChild("spines");
             for (int i = 1; i <= SPINES; i++) {
@@ -159,17 +196,13 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             }
             attach(body.body, spines, texture, pose, buffers, light, overlay, false);
         }
-        // One raised plate only, the rest of the chitin lies flat and carries the fungi
-        if (chitin >= 2 && bareChest && !BurstGrowth.hides(player, BurstGrowth.Limb.ARM)) {
-            attach(body.rightArm, models.growths.getChild("shoulder"), texture, pose, buffers, light, overlay, false);
-        }
     }
 
     /** The mouth that the absorbing tentacles come out of. */
     private static void maw(MutationModels models, PlayerModel<?> body, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                             Player player, TentacleRenderer.Maw maw) {
         boolean covered = !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
-        float out = covered ? 1.15F : Mutations.has(player, Mutation.CHITIN) ? 0.8F : 0;
+        float out = covered ? 1.15F : Mutations.has(player, Mutation.CHITIN) ? 1.3F : 0;
         models.maw.getChild("left").yRot = -maw.open() * 1.95F;
         models.maw.getChild("right").yRot = maw.open() * 1.95F;
         pose.pushPose();

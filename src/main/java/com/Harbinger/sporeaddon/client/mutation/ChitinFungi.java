@@ -25,12 +25,12 @@ final class ChitinFungi {
 
     private static final Fungus[] ALL = {
             // Shelves climb over the right side of the chest, mushrooms stand on the shoulder
-            new Fungus(On.BODY, 1, "shelf", -2.2F, 2.2F, -2.2F, FRONT + 12, 0, 0.95F),
-            new Fungus(On.BODY, 1, "mushroom", -0.4F, 4.4F, -2.2F, FRONT - 10, OUT, 0.62F),
+            new Fungus(On.BODY, 1, "shelf", -2.9F, 1F, -2.2F, FRONT + 18, 0, 0.7F),
+            new Fungus(On.BODY, 1, "mushroom", -2.9F, 8.4F, -2.2F, FRONT + 12, OUT, 0.55F),
             new Fungus(On.RIGHT_ARM, 1, "mushroom", -2.4F, -2.3F, 0.8F, RIGHT, TOP + 14, 1.05F),
             new Fungus(On.RIGHT_ARM, 1, "bulb", -0.6F, -2.3F, -1F, FRONT, TOP, 0.8F),
             new Fungus(On.BODY, 1, "bulb", -1.5F, 3F, 2.2F, BACK, OUT, 0.9F),
-            new Fungus(On.BODY, 2, "shelf", 2.4F, 7.3F, -2.2F, FRONT - 10, 0, 0.7F),
+            new Fungus(On.BODY, 2, "shelf", 2.4F, 8.6F, -2.2F, FRONT - 10, 0, 0.7F),
             new Fungus(On.BODY, 2, "mushroom", 1.4F, 4.6F, 2.2F, BACK, OUT, 1),
             new Fungus(On.BODY, 2, "bulb", 0.2F, 6.2F, 2.2F, BACK + 20, OUT + 10, 0.7F),
             new Fungus(On.RIGHT_ARM, 2, "shelf", -3.2F, 5.6F, 0.4F, RIGHT, 0, 0.8F),
@@ -41,7 +41,7 @@ final class ChitinFungi {
             new Fungus(On.HEAD, 3, "shelf", -4.5F, -5.6F, 1.4F, RIGHT, 0, 0.85F),
             new Fungus(On.HEAD, 3, "mushroom", 1.6F, -8.5F, 2.7F, BACK, TOP + 16, 0.7F),
             new Fungus(On.BODY, 3, "shelf", -1.8F, 9.4F, 2.2F, BACK, 0, 0.8F),
-            new Fungus(On.BODY, 3, "mushroom", -3.2F, 5.6F, -2.2F, FRONT + 15, OUT + 6, 0.5F),
+            new Fungus(On.BODY, 3, "bulb", 3F, 10.4F, -2.2F, FRONT - 15, OUT + 6, 0.55F),
             new Fungus(On.LEFT_ARM, 3, "mushroom", 3.2F, 6.2F, 0.4F, LEFT, OUT, 0.75F),
             new Fungus(On.RIGHT_ARM, 3, "bulb", -3.2F, 3.4F, -1F, RIGHT - 20, OUT, 0.7F),
             new Fungus(On.RIGHT_LEG, 2, "shelf", -2.2F, 2.4F, -0.4F, RIGHT, 0, 0.8F),
@@ -102,6 +102,9 @@ final class ChitinFungi {
         on.translateAndRotate(pose);
         pose.translate(x / 16, fungus.y / 16, fungus.z / 16);
         pose.mulPose(Axis.YP.rotationDegrees(fungus.yaw));
+        // Out of the raised scutes, not out of the skin below them
+        boolean wall = fungus.lean > 30 || fungus.shape.equals("shelf");
+        pose.translate(0, wall ? 0 : -0.35F / 16, wall ? -0.6F / 16 : 0);
         pose.mulPose(Axis.XP.rotationDegrees(fungus.lean));
         // They breathe a little and jump with the heartbeat of the chitin
         float size = fungus.size * (1 + 0.03F * Mth.sin(age * 0.09F + fungus.x * 3 + fungus.y) + 0.1F * MutationLayer.heartbeat(age - 2));

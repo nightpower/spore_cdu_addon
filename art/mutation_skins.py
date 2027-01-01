@@ -43,7 +43,7 @@ def ramp(stops,t):
 def put(im,x,y,c,a=255): im[y,x]=[*np.clip(c,0,255).astype(int),a]
 CH=RAMPS['flesh']
 FL=RAMPS['flesh'][:6]   # the same flesh, only deeper in the shade
-chitin=np.zeros((128,128,4),np.uint8); flesh=chitin.copy(); glow=chitin.copy(); field=np.ones((128,128))*9; patch=np.ones((128,128))*-9; root=np.zeros((128,128)); rootc=np.zeros((128,128,3)); gap=np.zeros((128,128))
+chitin=np.zeros((128,128,4),np.uint8); flesh=chitin.copy(); glow=chitin.copy(); field=np.ones((128,128))*9; patch=np.ones((128,128))*-9; root=np.zeros((128,128)); rootc=np.zeros((128,128,3)); gap=np.zeros((128,128)); high=np.zeros((128,128))
 for n,f,x,y,p,s,r,(w,h,d),a,b in pixels():
     # overlapping scutes: each row hangs over the next, seams shifted by half
     flat=f in('up','down')
@@ -73,6 +73,12 @@ for n,f,x,y,p,s,r,(w,h,d),a,b in pixels():
     near=max(R-np.linalg.norm(p-np.array(c0)) for c0,R in spots)
     patch[y,x]=near+(noise(p,.55,31)-.5)*3+(noise(p,1.7,32)-.5)*1.1
     root[y,x]=abs(noise(p+noise(p,.8,34)*1.2,.75,33)-.5); rootc[y,x]=ramp(RAMPS['thread'],noise(p,1.5,35)*1.1)
+    # how far the scutes stand out, in units of the model: they rise towards the lower edge, which hangs over the next row
+    hi=.12 if fy<.16 else .28+.62*fy-.28*edge**2+(noise(p,1.5,41)-.5)*.1
+    if n in('arm','slim'): hi+=.55*max(0,1-np.linalg.norm(p-np.array((-8 if n=='arm' else -7,.5,0)))/3.6)   # a pauldron
+    # where parts of the body touch there is no room
+    tight={('body','right'):.2,('body','left'):.2,('body','down'):.12,('arm','left'):.2,('slim','left'):.2,('arm','down'):.3,('slim','down'):.3,('leg','left'):.1,('leg','up'):.1,('leg','down'):.1,('head','down'):.1}
+    high[y,x]=min(max(hi,.12),tight.get((n,f),1.3))
     # braided muscle, strands run down and twist
     q=p+np.array([(noise(p,.45,11)-.5)*3.4,(noise(p,.3,12)-.5)*3,(noise(p,.45,13)-.5)*3.4])
     strand=abs(np.sin((s+ (q[0]-p[0])*1.1 + p[1]*.38)*2.1))
@@ -95,6 +101,9 @@ for lv,lim in((1,.55),(2,-.15),(3,-.55)):
     Image.fromarray(o).save(T+f'chitin_skin_{lv}.png')
     # what lights up with the heartbeat: the flesh between the scutes
     lit=np.zeros_like(o); m2=on&~rim&(gap>0); lit[m2,:3]=np.where(gap[m2][:,None]>.9,RAMPS['thread'][4],RAMPS['cap'][2]); lit[m2,3]=np.where(gap[m2]>.9,255,190)
+    hm=np.zeros_like(o); hv=np.where(rim,high*.5,high); hv=np.where(web,.1,hv)
+    hm[...,0]=np.maximum(np.round(hv/.15)*15,10); hm[...,3]=o[...,3]   # red: height in hundredths
+    Image.fromarray(hm).save(T+f'chitin_height_{lv}.png')
     Image.fromarray(lit).save(T+f'chitin_glow_{lv}.png')
 # mushrooms, shelves and bulbs in the colours of Spore's own fungi, 32x16 units
 F=np.zeros((32,64,4),np.uint8)
@@ -140,6 +149,27 @@ for y in range(A.shape[0]):
         if not tip and noise(p,.5,23)>.66: gl[y,x]=[*RAMPS['cap' if noise(p,1.2,24)<.6 else 'thread'][2 if noise(p,1.2,24)<.6 else 3],230]
 out=snap(out,'flesh','stalk')
 Image.fromarray(out).save(T+'burst_tentacle.png'); Image.fromarray(gl).save(T+'burst_tentacle_glow.png')
+# the heart in the chest: lobes and brim of a mushroom above, a fleshy body below. 64x16 units
+H=np.zeros((32,128,4),np.uint8); HG=H.copy()
+def organ(u,v,w,h,d,kind):
+    for f,fu,fv,fw,fh in faces(u,v,w,h,d):
+        for y in range(int(round(fv*K)),int(np.ceil((fv+fh)*K))):
+            for x in range(int(round(fu*K)),int(np.ceil((fu+fw)*K))):
+                b=(y+.5-fv*K)/(fh*K); q=np.array([x*.5,y*.5,3+u*.37]); k=noise(q,1.3,51); crack=abs(noise(q,.85,52)-.5)
+                side=f not in('up','down'); lit=None
+                if kind=='lobe': c=ramp(RAMPS['cap'],(1-.55*b if side else 1 if f=='up' else .1)*(.55+.6*k)); lit=crack<.05
+                elif kind=='brim':
+                    c=ramp(RAMPS['cap'],.25+.5*k) if f!='down' else RAMPS['stalk'][2 if x%2 else 0]
+                    if side and b>.5: c=RAMPS['stalk'][1+(x%2)]
+                    lit=(f=='down' or side and b>.5) and x%2==1
+                elif kind=='body': c=ramp(RAMPS['flesh'],(.85-.55*b if side else .2)+(k-.5)*.5+(.2 if (x+int(noise(q,.7,53)*4))%4==0 else 0)); lit=crack<.065
+                elif kind=='tube': c=ramp(RAMPS['stalk'],.85-.6*b if side else 0)
+                else: c=ramp(RAMPS['thread'],.1+.6*k+(.2 if x%2 else 0)); lit=k>.62
+                H[y,x]=[*np.array(c).astype(int),255]
+                if lit: HG[y,x]=[*RAMPS['thread'][4 if k>.45 else 3],255]
+for a in((0,0,3,2.2,2.4,'lobe'),(12,0,2.8,2,2.2,'lobe'),(0,5,6.6,1,3,'brim'),(24,0,2,.8,1.6,'lobe'),(20,5,4,2,2.4,'body'),(34,5,2.8,1.6,1.8,'body'),
+          (44,5,1.4,1.4,1.2,'body'),(34,0,1,1.6,1,'tube'),(40,0,1.8,.8,1.8,'lobe'),(50,5,.7,4,.5,'root')): organ(*a)
+Image.fromarray(snap(H,'cap','flesh','stalk','thread')).save(T+'heart.png'); Image.fromarray(HG).save(T+'heart_glow.png')
 # older pictures that stand next to these
 for name,ramps in(('growths',('flesh','cap','stalk','bone')),('tentacle',('flesh','cap','stalk','bone')),('../../gui/burst_bar',('flesh','bile','stalk'))):
     Image.fromarray(snap(Image.open(T+name+'.png').convert('RGBA'),*ramps)).save(T+name+'.png')
