@@ -225,6 +225,7 @@ public final class Tentacle {
     /** Removes the mob, gives what it would have dropped and rolls for DNA. */
     public static void absorb(ServerPlayer player, LivingEntity target, RandomSource random) {
         if (Mutations.level(player, Mutation.TENTACLE) >= MutationConfig.TENTACLE_LOOT_LEVEL.get()) loot(player, target);
+        com.Harbinger.sporeaddon.mutation.skill.FleshMemory.remember(player, target);
         remove(player, target);
         reward(player, random, MutationConfig.TENTACLE_BRANCH_CHANCE.get(), MutationConfig.TENTACLE_DNA_CHANCE.get());
     }
@@ -267,6 +268,7 @@ public final class Tentacle {
     /** A meal of a devourer: it feeds and may give DNA, but the mob is gone with everything it had. */
     public static void swallow(ServerPlayer player, Mob target, RandomSource random) {
         Devourer.eat(player, target);
+        com.Harbinger.sporeaddon.mutation.skill.FleshMemory.remember(player, target);
         remove(player, target);
         double luck = Mutations.level(player, Mutation.DIGESTION) >= 3 ? DevourerConfig.DNA_BONUS.get() : 1;
         reward(player, random, DevourerConfig.ABSORPTION_CHANCE.get() * luck, DevourerConfig.DNA_CHANCE.get() * luck);

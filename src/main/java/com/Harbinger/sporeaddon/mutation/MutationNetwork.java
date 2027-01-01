@@ -100,7 +100,8 @@ public final class MutationNetwork {
         public Type<TreeRequest> type() { return TYPE; }
     }
 
-    public enum Ability { CLEAVER, NIGHT_VISION, DASH, WING_BURST, PHEROMONES, TENTACLE, DEVOUR, DEVOUR_STOP, BURST, BURST_STOP }
+    public enum Ability { CLEAVER, NIGHT_VISION, DASH, WING_BURST, PHEROMONES, TENTACLE, DEVOUR, DEVOUR_STOP, BURST, BURST_STOP,
+        HARPOON, HARPOON_STOP, COCOON, COCOON_STOP, HEARTBEAT, SLAM, MEMORY, OFFSPRING }
 
     /** A key press. {@code forward} and {@code left} are the held movement keys and only matter for the dash. */
     public record AbilityRequest(Ability ability, byte forward, byte left) implements CustomPacketPayload {
@@ -127,6 +128,9 @@ public final class MutationNetwork {
                 context.enqueueWork(() -> com.Harbinger.sporeaddon.client.mutation.TentacleRenderer.start(payload)));
         registrar.playToClient(Burst.TYPE, Burst.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> com.Harbinger.sporeaddon.client.mutation.BurstClient.show(payload)));
+        registrar.playToClient(com.Harbinger.sporeaddon.mutation.skill.SkillEffect.TYPE,
+                com.Harbinger.sporeaddon.mutation.skill.SkillEffect.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> com.Harbinger.sporeaddon.client.mutation.SkillEffects.show(payload)));
         registrar.playToClient(com.Harbinger.sporeaddon.devourer.DevourerNetwork.Sync.TYPE,
                 com.Harbinger.sporeaddon.devourer.DevourerNetwork.Sync.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> com.Harbinger.sporeaddon.client.mutation.DevourerClient.sync(context.player(), payload)));

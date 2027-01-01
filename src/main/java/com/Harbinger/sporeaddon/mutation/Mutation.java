@@ -18,24 +18,36 @@ public enum Mutation {
     VAMPIRIC_TENDRILS("vampiric_tendrils", DnaBranch.PREDATOR, 1, ACID_GLANDS, 1, 15, 0, true),
     CLEAVER_ARM("cleaver_arm", DnaBranch.PREDATOR, 50, CLAWS, 5, 2, 0.1, false),
 
+    /** A row of spikes out of the ground. */
+    GROUND_SLAM("ground_slam", DnaBranch.PREDATOR, 3, CLEAVER_ARM, 10, 15, 5, false),
+
     CHITIN("chitin", DnaBranch.CARAPACE, 3, null, 1, 5, 5, true),
     SPINES("spines", DnaBranch.CARAPACE, 1, CHITIN, 1, 10, 0, true),
     REGENERATION("regeneration", DnaBranch.CARAPACE, 1, SPINES, 1, 15, 0, true),
     SPORE_SHIELD("spore_shield", DnaBranch.CARAPACE, 1, REGENERATION, 1, 30, 0, true),
+
+    COCOON("cocoon", DnaBranch.CARAPACE, 3, CHITIN, 3, 15, 5, false),
 
     CLIMBING("climbing", DnaBranch.MOBILITY, 1, null, 1, 5, 0, true),
     SINEWS("sinews", DnaBranch.MOBILITY, 1, CLIMBING, 1, 10, 0, true),
     SPORE_DASH("spore_dash", DnaBranch.MOBILITY, 1, SINEWS, 1, 15, 0, false),
     WINGS("wings", DnaBranch.MOBILITY, 1, SPORE_DASH, 1, 30, 0, true),
 
+    HARPOON("harpoon", DnaBranch.MOBILITY, 3, SPORE_DASH, 1, 15, 5, false),
+
     FACET_VISION("facet_vision", DnaBranch.PERCEPTION, 1, null, 1, 5, 0, true),
     ECHOLOCATION("echolocation", DnaBranch.PERCEPTION, 1, FACET_VISION, 1, 10, 0, true),
     VIBRATION_SENSE("vibration_sense", DnaBranch.PERCEPTION, 1, ECHOLOCATION, 1, 15, 0, true),
     PHEROMONES("pheromones", DnaBranch.PERCEPTION, 1, VIBRATION_SENSE, 1, 30, 0, false),
 
+    HEARTBEAT("heartbeat", DnaBranch.PERCEPTION, 3, ECHOLOCATION, 1, 15, 5, false),
+
     // The first level is free, the other nine take DNA that only comes from absorbing mobs
     TENTACLE("tentacle", DnaBranch.ABSORPTION, 10, null, 1, 0, 0.1, true),
     ABSORPTION_CONTROL("absorption_control", DnaBranch.ABSORPTION, 1, TENTACLE, 10, 1, 0, false),
+
+    /** Keeps an ability of what was absorbed, one for each level. */
+    FLESH_MEMORY("flesh_memory", DnaBranch.ABSORPTION, 3, TENTACLE, 3, 3, 2, false),
 
     // The devourer: a branch of its own that lives on absorption DNA. Never switched off, or hunger would mean nothing
     DEVOURER("devourer", DnaBranch.ABSORPTION, 1, null, 1, 5, 0, false),
@@ -47,7 +59,9 @@ public enum Mutation {
     FULL_RESTORATION("full_restoration", DnaBranch.ABSORPTION, 1, ARMOR_REPAIR, 3, 15, 0, false),
     DIVINE_HUNGER("divine_hunger", DnaBranch.ABSORPTION, 1, FULL_RESTORATION, 1, 30, 0, false),
     /** Needs the whole branch, because {@link #DIVINE_HUNGER} does. */
-    HUNGER_BURST("hunger_burst", DnaBranch.ABSORPTION, 5, DIVINE_HUNGER, 1, 5, 3, false);
+    HUNGER_BURST("hunger_burst", DnaBranch.ABSORPTION, 5, DIVINE_HUNGER, 1, 5, 3, false),
+    /** Small fighters torn from the player's own flesh for a part of the hunger bar. */
+    OFFSPRING("offspring", DnaBranch.ABSORPTION, 3, DEVOURER, 1, 3, 2, false);
 
     private static final Map<String, Mutation> BY_ID = new HashMap<>();
 

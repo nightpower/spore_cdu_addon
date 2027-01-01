@@ -139,7 +139,7 @@ public final class HungerBurst {
             if (edible && mob.isAlive() && caught.size() < DevourerConfig.BURST_MOBS.get()) caught.add(mob);
         }
         Tentacle.burst(player, caught, radius);
-        shed(player);
+        shed(player, DevourerConfig.BURST_SHED_SECONDS.get());
         for (Buff buff : BUFFS.subList(0, Math.min(level, BUFFS.size()))) {
             player.addEffect(new MobEffectInstance(buff.effect, DevourerConfig.BURST_BUFF_SECONDS.get() * 20, buff.amplifier));
         }
@@ -147,8 +147,7 @@ public final class HungerBurst {
     }
 
     /** The chitin flies off and has to grow back. Worn armor stays. */
-    private static void shed(ServerPlayer player) {
-        int seconds = DevourerConfig.BURST_SHED_SECONDS.get();
+    public static void shed(ServerPlayer player, int seconds) {
         if (seconds <= 0 || !Mutations.has(player, Mutation.CHITIN)) return;
         Mutations.setState(player, Mutations.state(player).withReadyAt(MutationAbilities.CHITIN_SHED, player.level().getGameTime() + seconds * 20L));
         MutationEvents.refreshAttributes(player);

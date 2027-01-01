@@ -131,6 +131,7 @@ public final class MutationConfig {
         TENTACLE_SNEAK_FOR_PEACEFUL = builder.comment("Hold sneak to absorb peaceful mobs, so that trading and riding still work")
                 .define("tentacleSneakForPeaceful", true);
         builder.pop();
+        com.Harbinger.sporeaddon.mutation.skill.SkillConfig.define(builder);
         com.Harbinger.sporeaddon.devourer.DevourerConfig.define(builder);
         builder.pop();
     }

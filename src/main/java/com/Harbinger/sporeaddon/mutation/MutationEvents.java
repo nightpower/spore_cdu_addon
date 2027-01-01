@@ -83,6 +83,7 @@ public final class MutationEvents {
         refreshAttributes(player);
         Tentacle.tick(player);
         com.Harbinger.sporeaddon.devourer.HungerBurst.tick(player);
+        com.Harbinger.sporeaddon.mutation.skill.SkillEvents.tick(player);
 
         int phase = (player.tickCount + player.getId()) % SECOND;
         if (phase % 5 == 0) syncLook(player);
@@ -355,6 +356,7 @@ public final class MutationEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Tentacle.forget(player);
         com.Harbinger.sporeaddon.devourer.HungerBurst.forget(player);
+        com.Harbinger.sporeaddon.mutation.skill.SkillEvents.forget(player);
     }
 
     private static void resync(PlayerEvent event) {

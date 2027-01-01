@@ -51,10 +51,10 @@ public final class Devourer {
 
     // --- Hunger ---
 
-    /** The burst lives on a charge of its own and does not make the player hungrier. */
-    private static boolean makesHungry(Mutation mutation) { return mutation.isDevourer() && mutation != Mutation.HUNGER_BURST; }
+    /** The burst lives on a charge of its own and the offspring is paid for each time. Both do not make the player hungrier. */
+    private static boolean makesHungry(Mutation mutation) { return mutation.isDevourer() && mutation != Mutation.HUNGER_BURST && mutation != Mutation.OFFSPRING; }
 
-    /** Levels of the whole branch, the first one included and the burst not. */
+    /** Levels of the whole branch, the first one included, the burst and the offspring not. */
     public static int levels(SymbiosisData data) {
         int sum = 0;
         for (Mutation mutation : Mutation.values()) if (makesHungry(mutation)) sum += data.mutationLevel(mutation.id);

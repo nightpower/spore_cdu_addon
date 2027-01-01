@@ -1,6 +1,12 @@
 package com.Harbinger.sporeaddon.mutation;
 
 import com.Harbinger.sporeaddon.devourer.HungerBurst;
+import com.Harbinger.sporeaddon.mutation.skill.Cocoon;
+import com.Harbinger.sporeaddon.mutation.skill.FleshMemory;
+import com.Harbinger.sporeaddon.mutation.skill.GroundSlam;
+import com.Harbinger.sporeaddon.mutation.skill.Harpoon;
+import com.Harbinger.sporeaddon.mutation.skill.Heartbeat;
+import com.Harbinger.sporeaddon.mutation.skill.Offspring;
 import com.Harbinger.Spore.Sentities.BaseEntities.UtilityEntity;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,6 +29,8 @@ public final class MutationAbilities {
 
     public static void use(ServerPlayer player, MutationNetwork.AbilityRequest request) {
         if (!player.isAlive() || player.isSpectator()) return;
+        // Nothing else works from inside the shell
+        if (Cocoon.isIn(player) && request.ability() != MutationNetwork.Ability.COCOON_STOP) return;
         switch (request.ability()) {
             case CLEAVER -> Mutations.toggleCleaver(player);
             case NIGHT_VISION -> Mutations.toggle(player, Mutation.FACET_VISION);
@@ -33,22 +41,30 @@ public final class MutationAbilities {
             case DEVOUR -> { if (!HungerBurst.isShaking(player)) Tentacle.devour(player); }
             case BURST -> HungerBurst.start(player);
             case BURST_STOP -> HungerBurst.stop(player);
+            case HARPOON -> Harpoon.fire(player);
+            case HARPOON_STOP -> Harpoon.stop(player);
+            case COCOON -> { if (!HungerBurst.isShaking(player)) Cocoon.close(player); }
+            case COCOON_STOP -> Cocoon.open(player);
+            case HEARTBEAT -> Heartbeat.pulse(player);
+            case SLAM -> GroundSlam.slam(player);
+            case MEMORY -> FleshMemory.use(player);
+            case OFFSPRING -> Offspring.use(player);
             case DEVOUR_STOP -> Tentacle.letGo(player);
         }
     }
 
-    static boolean isReady(ServerPlayer player, Mutation mutation) {
+    public static boolean isReady(ServerPlayer player, Mutation mutation) {
         return Mutations.has(player, mutation)
                 && Mutations.state(player).remaining(mutation.id, player.level().getGameTime()) == 0;
     }
 
     /** Starts the cooldown and adds the overload every active ability costs. */
-    static void spend(ServerPlayer player, Mutation mutation, int cooldown) {
+    public static void spend(ServerPlayer player, Mutation mutation, int cooldown) {
         startCooldown(player, mutation, cooldown);
         Symbiosis.addOverload(player, MutationConfig.OVERLOAD_PER_ABILITY.get());
     }
 
-    static void startCooldown(ServerPlayer player, Mutation mutation, int cooldown) {
+    public static void startCooldown(ServerPlayer player, Mutation mutation, int cooldown) {
         Mutations.setState(player, Mutations.state(player).withReadyAt(mutation.id, player.level().getGameTime() + cooldown));
     }
 
