@@ -73,7 +73,7 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         growths(models, body, pose, buffers, light, overlay, player, age);
         BurstGrowth.render(models, body, pose, buffers, light, overlay, player, partialTick, Mutations.level(player, Mutation.CHITIN));
         if (Mutations.has(player, Mutation.WINGS) && !SkillEffects.isInCocoon(player) && !(player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ElytraItem)) {
-            wings(models, body, pose, buffers, light, overlay, GrowthAnimation.wings(player, partialTick), age);
+            wings(models, body, pose, buffers, light, overlay, player, GrowthAnimation.wings(player, partialTick), age);
         }
 
         TentacleRenderer.Maw maw = TentacleRenderer.maw(player, partialTick);
@@ -112,6 +112,9 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             pose.popPose();
         } else if (Mutations.has(player, Mutation.CLAWS)) {
             draw(models.claws, MutationModels.CLAWS_TEXTURE, pose, buffers, light, overlay);
+            if (player instanceof AbstractClientPlayer client) {
+                ChitinFungi.renderClaws(models, pose, buffers, light, overlay, client, Mutations.level(player, Mutation.CLAWS));
+            }
         }
         pose.popPose();
     }
@@ -230,7 +233,7 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
     }
 
     private static void wings(MutationModels models, PlayerModel<?> body, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
-                              float open, float age) {
+                              AbstractClientPlayer player, float open, float age) {
         ModelPart wing = models.wing.getChild("wing");
         ModelPart outer = wing.getChild("outer");
         float flap = Mth.sin(age * 0.18F) * (0.04F + 0.10F * open);
@@ -238,8 +241,14 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         wing.yRot = Mth.lerp(open, -0.65F, -0.25F);
         outer.zRot = Mth.lerp(open, 0.35F, 0.22F) + flap;
         outer.yRot = Mth.lerp(open, 0.30F, 0.05F);
-        attach(body.body, models.wing, MutationModels.WING_TEXTURE, pose, buffers, light, overlay, false);
-        attach(body.body, models.wing, MutationModels.WING_TEXTURE, pose, buffers, light, overlay, true);
+        for (int side : new int[]{1, -1}) {
+            pose.pushPose();
+            body.body.translateAndRotate(pose);
+            pose.scale(side, 1, 1);
+            draw(models.wing, MutationModels.WING_TEXTURE, pose, buffers, light, overlay);
+            ChitinFungi.renderWing(models, pose, buffers, light, overlay, player, age);
+            pose.popPose();
+        }
     }
 
     /**

@@ -13,15 +13,15 @@ import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 
-/** Fungi like those of Spore that grow out of the chitin, more of them with every level. Placed by hand, a different set on each side. */
+/** Fungi like those of Spore that grow out of the chitin, the claws and the wings. Placed by hand, a different set on each side. */
 final class ChitinFungi {
-    private enum On { HEAD, BODY, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG }
+    private enum On { HEAD, BODY, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG, CLAWS, WING, OUTER_WING }
 
     private static final float FRONT = 0, RIGHT = 90, BACK = 180, LEFT = -90;
     /** How far a mushroom leans out of a wall: it still wants to grow up. */
     private static final float OUT = 62, TOP = 8;
 
-    /** @param level of the chitin from which on it is there; the place is on the skin in units of that part; {@code yaw} is the side it looks to */
+    /** @param level of the mutation from which on it is there; the place is on the skin in units of that part; {@code yaw} is the side it looks to */
     private record Fungus(On on, int level, String shape, float x, float y, float z, float yaw, float lean, float size) {}
 
     private static final Fungus[] ALL = {
@@ -45,7 +45,54 @@ final class ChitinFungi {
             new Fungus(On.LEFT_LEG, 3, "bulb", 2.2F, 3.4F, 0.2F, LEFT, OUT, 0.8F),
     };
 
+    /** On the sleeve of the claws, in front there is only a small one: it would hide the view in first person. */
+    private static final Fungus[] ON_CLAWS = {
+            new Fungus(On.CLAWS, 1, "mushroom", -3.3F, 4.4F, 1.1F, RIGHT, OUT, 0.95F),
+            new Fungus(On.CLAWS, 1, "shelf", -3.3F, 8.3F, -0.5F, RIGHT, 0, 0.9F),
+            new Fungus(On.CLAWS, 1, "bulb", -1.9F, 5.2F, 2.3F, BACK, OUT, 0.9F),
+            new Fungus(On.CLAWS, 10, "bulb", -3.3F, 6.3F, -1.3F, RIGHT - 20, OUT, 0.75F),
+            new Fungus(On.CLAWS, 20, "mushroom", -0.4F, 7.4F, 2.3F, BACK, OUT, 0.85F),
+            new Fungus(On.CLAWS, 30, "shelf", -1.8F, 9.1F, 2.3F, BACK, 0, 0.7F),
+            new Fungus(On.CLAWS, 40, "bulb", -2F, 8.6F, -2.3F, FRONT, OUT, 0.6F),
+    };
+
+    /** On the upper edge and on the side that looks away from the body, the other one lies on the back when the wings are folded. */
+    private static final Fungus[] ON_WINGS = {
+            new Fungus(On.WING, 1, "mushroom", 3.2F, -0.8F, 0, BACK, TOP + 8, 1.05F),
+            new Fungus(On.WING, 1, "bulb", 5.4F, -0.8F, 0.2F, BACK, TOP + 14, 0.8F),
+            new Fungus(On.WING, 1, "mushroom", 5.2F, 4.2F, 0, BACK, OUT, 0.9F),
+            new Fungus(On.WING, 1, "shelf", 2.6F, 7.6F, 0, BACK, 0, 0.9F),
+            new Fungus(On.WING, 1, "bulb", 6.2F, 9.4F, 0, BACK, OUT, 0.8F),
+            new Fungus(On.OUTER_WING, 1, "bulb", 0.6F, -0.6F, 0, BACK, TOP, 1),
+            new Fungus(On.OUTER_WING, 1, "mushroom", 5, -0.6F, 0, BACK, TOP + 10, 0.85F),
+            new Fungus(On.OUTER_WING, 1, "bulb", 8.6F, -0.6F, 0.1F, BACK, TOP + 16, 0.65F),
+            new Fungus(On.OUTER_WING, 1, "shelf", 2.2F, 5.4F, 0, BACK, 0, 0.85F),
+            new Fungus(On.OUTER_WING, 1, "mushroom", 4.2F, 3, 0, BACK, OUT, 0.7F),
+            new Fungus(On.OUTER_WING, 1, "bulb", 8, 3.6F, 0, BACK, OUT, 0.7F),
+            new Fungus(On.OUTER_WING, 1, "shelf", 10.6F, 6, 0, BACK, 0, 0.65F),
+    };
+
     private ChitinFungi() {}
+
+    /** The pose is that of the arm, mirrored for the left one. */
+    static void renderClaws(MutationModels models, PoseStack pose, MultiBufferSource buffers, int light, int overlay, AbstractClientPlayer player, int level) {
+        float age = player.tickCount + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        for (Fungus fungus : ON_CLAWS) {
+            if (fungus.level <= level) place(models, fungus, fungus.x, 0, pose, buffers, light, overlay, player, age);
+        }
+    }
+
+    /** The pose is that of the body, mirrored for the other wing. */
+    static void renderWing(MutationModels models, PoseStack pose, MultiBufferSource buffers, int light, int overlay, AbstractClientPlayer player, float age) {
+        ModelPart wing = models.wing.getChild("wing");
+        for (Fungus fungus : ON_WINGS) {
+            pose.pushPose();
+            wing.translateAndRotate(pose);
+            if (fungus.on == On.OUTER_WING) wing.getChild("outer").translateAndRotate(pose);
+            place(models, fungus, fungus.x, 0, pose, buffers, light, overlay, player, age);
+            pose.popPose();
+        }
+    }
 
     static void render(MutationModels models, PlayerModel<?> body, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                        AbstractClientPlayer player, int level, float age) {
@@ -58,6 +105,7 @@ final class ChitinFungi {
                 case LEFT_ARM -> body.leftArm;
                 case RIGHT_LEG -> body.rightLeg;
                 case LEFT_LEG -> body.leftLeg;
+                default -> throw new IllegalStateException();
             };
             draw(models, fungus, part, pose, buffers, light, overlay, player, level, age);
         }
@@ -82,6 +130,7 @@ final class ChitinFungi {
             case RIGHT_ARM, LEFT_ARM -> wears(player, EquipmentSlot.CHEST) || BurstGrowth.hides(player, BurstGrowth.Limb.ARM);
             case RIGHT_LEG, LEFT_LEG -> wears(player, EquipmentSlot.LEGS) || wears(player, EquipmentSlot.FEET)
                     || BurstGrowth.hides(player, BurstGrowth.Limb.LEG);
+            default -> false;
         };
     }
 
@@ -96,11 +145,18 @@ final class ChitinFungi {
         }
         pose.pushPose();
         on.translateAndRotate(pose);
+        place(models, fungus, x, MutationModels.thickness(level) / 16, pose, buffers, light, overlay, player, age);
+        pose.popPose();
+    }
+
+    /** @param out how far the surface is raised there */
+    private static void place(MutationModels models, Fungus fungus, float x, float out, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                              AbstractClientPlayer player, float age) {
+        pose.pushPose();
         pose.translate(x / 16, fungus.y / 16, fungus.z / 16);
         pose.mulPose(Axis.YP.rotationDegrees(fungus.yaw));
         // Out of the raised scutes, not out of the skin below them
         boolean wall = fungus.lean > 30 || fungus.shape.equals("shelf");
-        float out = MutationModels.thickness(level) / 16;
         pose.translate(0, wall ? 0 : -0.35F * out, wall ? -0.6F * out : 0);
         pose.mulPose(Axis.XP.rotationDegrees(fungus.lean));
         // They breathe a little and jump with the heartbeat of the chitin
