@@ -37,8 +37,8 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
     private static final Vector3f BLADE_POSE = new Vector3f(-70, 0, 0).mul(Mth.DEG_TO_RAD);
     /** A sneaking player holds the arm lower and further forward. */
     private static final Vector3f BLADE_POSE_SNEAKING = new Vector3f(-95, 0, 0).mul(Mth.DEG_TO_RAD);
-    /** The same in first person: the teeth look at the ground, a little turned so that the flat of the blade is seen. */
-    private static final Vector3f BLADE_POSE_FIRST_PERSON = new Vector3f(-85.2F, 44.2F, -118.9F).mul(Mth.DEG_TO_RAD);
+    /** The same in first person: the teeth look at the ground, the flat of the blade is seen and the crosshair stays free. */
+    private static final Vector3f BLADE_POSE_FIRST_PERSON = new Vector3f(-70, 60, -112).mul(Mth.DEG_TO_RAD);
     private static final int SPINES = 6;
     /** Blocks from which on the scutes are not worth their many faces. */
     private static final double FLAT_FROM = 28;
@@ -105,7 +105,11 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             // Shoots out in length first and thickens after that
             blade.yScale = Mth.sin(grown * Mth.HALF_PI);
             blade.xScale = blade.zScale = 0.3F + 0.7F * grown;
-            draw(models.cleaver, MutationModels.cleaverTexture(player.level().getGameTime()), pose, buffers, light, overlay);
+            draw(models.cleaver, MutationModels.CLEAVER_TEXTURE, pose, buffers, light, overlay);
+            pose.pushPose();
+            blade.translateAndRotate(pose);
+            models.blade.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(CleaverMesh.TEXTURE)), player.level().getGameTime(), light, overlay);
+            pose.popPose();
         } else if (Mutations.has(player, Mutation.CLAWS)) {
             draw(models.claws, MutationModels.CLAWS_TEXTURE, pose, buffers, light, overlay);
         }

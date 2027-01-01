@@ -18,11 +18,8 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  * wings for the left side, the renderer mirrors them. Textures have two pixels per model unit.
  */
 public final class MutationModels {
-    /** Painted after the cleaver of Spore, one for every frame of the item. See art/cleaver.py. */
-    private static final ResourceLocation[] CLEAVER_TEXTURES = {texture("cleaver_1"), texture("cleaver_2"), texture("cleaver_3"), texture("cleaver_4")};
-
-    /** Changes as fast as the picture of the item. */
-    static ResourceLocation cleaverTexture(long time) { return CLEAVER_TEXTURES[(int) Math.floorMod(time / 12, (long) CLEAVER_TEXTURES.length)]; }
+    /** The flesh of the arm. The blade has the picture of the item. See art/cleaver.py. */
+    public static final ResourceLocation CLEAVER_TEXTURE = texture("cleaver");
     public static final ResourceLocation CLAWS_TEXTURE = texture("claws");
     public static final ResourceLocation GROWTHS_TEXTURE = texture("growths");
     public static final ResourceLocation WING_TEXTURE = texture("wing");
@@ -69,6 +66,7 @@ public final class MutationModels {
     final ModelPart fungi;
     final ModelPart flesh;
     final ModelPart cleaver;
+    final CleaverMesh blade;
     final ModelPart claws;
     final ModelPart growths;
     final ModelPart wing;
@@ -82,6 +80,7 @@ public final class MutationModels {
         fungi = models.bakeLayer(FUNGI);
         flesh = models.bakeLayer(FLESH);
         cleaver = models.bakeLayer(CLEAVER);
+        blade = CleaverMesh.load();
         claws = models.bakeLayer(CLAWS);
         growths = models.bakeLayer(GROWTHS);
         wing = models.bakeLayer(WING);
@@ -188,65 +187,8 @@ public final class MutationModels {
         PartDefinition root = mesh.getRoot();
         PartDefinition arm = root.addOrReplaceChild("arm", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-3F, 2F, -2F, 4F, 8F, 4F, new CubeDeformation(0.35F)), PartPose.offset(0F, 0F, 0F));
-        PartDefinition spur = arm.addOrReplaceChild("spur", CubeListBuilder.create()
-                .texOffs(48, 31).addBox(-0.75F, 0F, -0.75F, 1.5F, 4F, 1.5F), PartPose.offsetAndRotation(-1F, 5.5F, -1.8F, -2.7053F, 0F, 0F));
-        spur.addOrReplaceChild("spur_tip", CubeListBuilder.create()
-                .texOffs(30, 39).addBox(-0.5F, 0F, -0.5F, 1F, 3.5F, 1F), PartPose.offsetAndRotation(0F, 3.6F, 0F, -0.384F, 0F, 0F));
-        PartDefinition blade = arm.addOrReplaceChild("blade", CubeListBuilder.create()
-                .texOffs(36, 12).addBox(-1.9F, -0.6F, -3F, 3.8F, 2.2F, 6F), PartPose.offsetAndRotation(-1F, 8.5F, 0F, -0.7854F, 0F, 0F));
-        PartDefinition blade1 = blade.addOrReplaceChild("blade_1", CubeListBuilder.create()
-                .texOffs(38, 0).addBox(-1.3F, 0F, -3.6F, 2.6F, 3.6F, 7F)
-                .texOffs(0, 23).addBox(-1.55F, 3.15F, -3.25F, 3.1F, 0.9F, 6.8F), PartPose.offsetAndRotation(0F, 1.2F, 0F, 0.0524F, 0F, 0F));
-        blade1.addOrReplaceChild("tooth_1_1", CubeListBuilder.create()
-                .texOffs(40, 39).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 2.2F), PartPose.offsetAndRotation(0F, 0.4F, 3.1F, 0.2443F, 0F, 0F));
-        blade1.addOrReplaceChild("tooth_1_2", CubeListBuilder.create()
-                .texOffs(16, 45).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 1.6F), PartPose.offsetAndRotation(0F, 2F, 3.1F, 0.2443F, 0F, 0F));
-        PartDefinition blade2 = blade1.addOrReplaceChild("blade_2", CubeListBuilder.create()
-                .texOffs(16, 0).addBox(-1.2F, 0F, -3.5F, 2.4F, 3.6F, 7.2F)
-                .texOffs(22, 23).addBox(-1.45F, 3.15F, -3.15F, 2.9F, 0.9F, 7F), PartPose.offsetAndRotation(0F, 3.5F, 0.15F, 0.1134F, 0F, 0F));
-        blade2.addOrReplaceChild("tooth_2_1", CubeListBuilder.create()
-                .texOffs(48, 39).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 2.2F), PartPose.offsetAndRotation(0F, 0.4F, 3.4F, 0.2443F, 0F, 0F));
-        blade2.addOrReplaceChild("tooth_2_2", CubeListBuilder.create()
-                .texOffs(22, 45).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 1.6F), PartPose.offsetAndRotation(0F, 2F, 3.4F, 0.2443F, 0F, 0F));
-        PartDefinition blade3 = blade2.addOrReplaceChild("blade_3", CubeListBuilder.create()
-                .texOffs(0, 12).addBox(-1.05F, 0F, -3.1F, 2.1F, 3.4F, 6.6F)
-                .texOffs(42, 23).addBox(-1.3F, 2.95F, -2.75F, 2.6F, 0.9F, 6.4F), PartPose.offsetAndRotation(0F, 3.5F, 0.15F, 0.1134F, 0F, 0F));
-        blade3.addOrReplaceChild("tooth_3_1", CubeListBuilder.create()
-                .texOffs(56, 39).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 2.2F), PartPose.offsetAndRotation(0F, 0.4F, 3.2F, 0.2443F, 0F, 0F));
-        blade3.addOrReplaceChild("tooth_3_2", CubeListBuilder.create()
-                .texOffs(28, 45).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 1.6F), PartPose.offsetAndRotation(0F, 2F, 3.2F, 0.2443F, 0F, 0F));
-        PartDefinition blade4 = blade3.addOrReplaceChild("blade_4", CubeListBuilder.create()
-                .texOffs(20, 12).addBox(-0.9F, 0F, -2.6F, 1.8F, 3.2F, 5.6F)
-                .texOffs(14, 31).addBox(-1.15F, 2.75F, -2.25F, 2.3F, 0.9F, 5.4F), PartPose.offsetAndRotation(0F, 3.3F, 0.15F, 0.1134F, 0F, 0F));
-        blade4.addOrReplaceChild("tooth_4_1", CubeListBuilder.create()
-                .texOffs(34, 45).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 1.9F), PartPose.offsetAndRotation(0F, 0.4F, 2.7F, 0.2443F, 0F, 0F));
-        blade4.addOrReplaceChild("tooth_4_2", CubeListBuilder.create()
-                .texOffs(40, 45).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 1.3F), PartPose.offsetAndRotation(0F, 2F, 2.7F, 0.2443F, 0F, 0F));
-        PartDefinition blade5 = blade4.addOrReplaceChild("blade_5", CubeListBuilder.create()
-                .texOffs(0, 31).addBox(-0.7F, 0F, -2.1F, 1.4F, 3F, 4.4F)
-                .texOffs(0, 39).addBox(-0.95F, 2.55F, -1.75F, 1.9F, 0.9F, 4.2F), PartPose.offsetAndRotation(0F, 3.1F, 0.15F, 0.1134F, 0F, 0F));
-        blade5.addOrReplaceChild("tooth_5_1", CubeListBuilder.create()
-                .texOffs(46, 45).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 1.9F), PartPose.offsetAndRotation(0F, 0.4F, 2F, 0.2443F, 0F, 0F));
-        blade5.addOrReplaceChild("tooth_5_2", CubeListBuilder.create()
-                .texOffs(52, 45).addBox(-0.4F, 0F, 0F, 0.8F, 0.9F, 1.3F), PartPose.offsetAndRotation(0F, 2F, 2F, 0.2443F, 0F, 0F));
-        PartDefinition blade6 = blade5.addOrReplaceChild("blade_6", CubeListBuilder.create()
-                .texOffs(32, 31).addBox(-0.5F, 0F, -1.5F, 1F, 3.5F, 2.9F), PartPose.offsetAndRotation(0F, 2.9F, 0.15F, 0.1134F, 0F, 0F));
-        PartDefinition bladeTip = blade6.addOrReplaceChild("blade_tip", CubeListBuilder.create()
-                .texOffs(34, 39).addBox(-0.4F, 0F, -0.9F, 0.8F, 2.2F, 1.7F), PartPose.offsetAndRotation(0F, 3.4F, -0.5F, 0.1571F, 0F, 0F));
-        bladeTip.addOrReplaceChild("blade_point", CubeListBuilder.create()
-                .texOffs(0, 45).addBox(-0.25F, 0F, -0.6F, 0.5F, 2.2F, 0.9F), PartPose.offsetAndRotation(0F, 2.1F, -0.2F, 0.1571F, 0F, 0F));
-        PartDefinition finger1 = blade.addOrReplaceChild("finger_1", CubeListBuilder.create()
-                .texOffs(40, 31).addBox(-0.6F, 0F, -0.6F, 1.2F, 4.2F, 1.2F), PartPose.offsetAndRotation(-0.9F, 0.6F, 2.4F, 1.0123F, 0F, 0.0942F));
-        finger1.addOrReplaceChild("finger_tip_1", CubeListBuilder.create()
-                .texOffs(4, 45).addBox(-0.45F, 0F, -0.45F, 0.9F, 2.6F, 0.9F), PartPose.offsetAndRotation(0F, 3.9F, 0F, -0.6632F, 0F, 0F));
-        PartDefinition finger2 = blade.addOrReplaceChild("finger_2", CubeListBuilder.create()
-                .texOffs(14, 39).addBox(-0.6F, 0F, -0.6F, 1.2F, 3.8F, 1.2F), PartPose.offsetAndRotation(0.9F, -0.4F, 2.4F, 1.2915F, 0F, -0.0942F));
-        finger2.addOrReplaceChild("finger_tip_2", CubeListBuilder.create()
-                .texOffs(8, 45).addBox(-0.45F, 0F, -0.45F, 0.9F, 2.6F, 0.9F), PartPose.offsetAndRotation(0F, 3.5F, 0F, -0.6632F, 0F, 0F));
-        PartDefinition finger3 = blade.addOrReplaceChild("finger_3", CubeListBuilder.create()
-                .texOffs(22, 39).addBox(-0.6F, 0F, -0.6F, 1.2F, 3.2F, 1.2F), PartPose.offsetAndRotation(-0.3F, -1.6F, 2.4F, 1.6057F, 0F, 0.0314F));
-        finger3.addOrReplaceChild("finger_tip_3", CubeListBuilder.create()
-                .texOffs(12, 45).addBox(-0.45F, 0F, -0.45F, 0.9F, 2.6F, 0.9F), PartPose.offsetAndRotation(0F, 2.9F, 0F, -0.6632F, 0F, 0F));
+        // Only the joint of the wrist, the blade itself is a CleaverMesh
+        arm.addOrReplaceChild("blade", CubeListBuilder.create(), PartPose.offset(-1F, 9F, 0F));
         return LayerDefinition.create(mesh, 64, 64);
     }
 
