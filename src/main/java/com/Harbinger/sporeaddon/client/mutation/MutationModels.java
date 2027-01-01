@@ -18,7 +18,11 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  * wings for the left side, the renderer mirrors them. Textures have two pixels per model unit.
  */
 public final class MutationModels {
-    public static final ResourceLocation CLEAVER_TEXTURE = texture("cleaver");
+    /** Painted after the cleaver of Spore, one for every frame of the item. See art/cleaver.py. */
+    private static final ResourceLocation[] CLEAVER_TEXTURES = {texture("cleaver_1"), texture("cleaver_2"), texture("cleaver_3"), texture("cleaver_4")};
+
+    /** Changes as fast as the picture of the item. */
+    static ResourceLocation cleaverTexture(long time) { return CLEAVER_TEXTURES[(int) Math.floorMod(time / 12, (long) CLEAVER_TEXTURES.length)]; }
     public static final ResourceLocation CLAWS_TEXTURE = texture("claws");
     public static final ResourceLocation GROWTHS_TEXTURE = texture("growths");
     public static final ResourceLocation WING_TEXTURE = texture("wing");

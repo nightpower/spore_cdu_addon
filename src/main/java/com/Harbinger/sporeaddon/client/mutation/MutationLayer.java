@@ -105,7 +105,7 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             // Shoots out in length first and thickens after that
             blade.yScale = Mth.sin(grown * Mth.HALF_PI);
             blade.xScale = blade.zScale = 0.3F + 0.7F * grown;
-            draw(models.cleaver, MutationModels.CLEAVER_TEXTURE, pose, buffers, light, overlay);
+            draw(models.cleaver, MutationModels.cleaverTexture(player.level().getGameTime()), pose, buffers, light, overlay);
         } else if (Mutations.has(player, Mutation.CLAWS)) {
             draw(models.claws, MutationModels.CLAWS_TEXTURE, pose, buffers, light, overlay);
         }
