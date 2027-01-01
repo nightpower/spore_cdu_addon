@@ -138,6 +138,8 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         int level = Math.clamp(Mutations.level(player, Mutation.CHITIN), 1, 3) - 1;
         float beat = heartbeat(age);
         ModelPart hull = models.chitin.getChild(name);
+        // A heavy shell lifts about as far as a thin crust, not three times as far
+        float swell = 0.45F / Mth.sqrt(MutationModels.thickness(level + 1));
         int glow = FastColor.ARGB32.color(Math.round(255 * (0.12F + 0.88F * beat)), 0xFFFFFF);
         // Below worn armor and the flesh of a burst there is only room for a flat skin, and from afar nobody sees the difference
         ScuteMesh.Part scutes = isPressedFlat(player, name) || isFar(player) ? null : models.scutes[level].part(name);
@@ -146,10 +148,10 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         if (mirror) pose.scale(-1, 1, 1);
         VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(MutationModels.CHITIN_TEXTURES[level]));
         if (scutes == null) hull.render(pose, buffer, light, overlay);
-        else scutes.render(pose, buffer, 1 + 0.45F * beat, light, overlay);
+        else scutes.render(pose, buffer, 1 + swell * beat, light, overlay);
         buffer = buffers.getBuffer(RenderType.entityTranslucentEmissive(MutationModels.CHITIN_GLOW_TEXTURES[level]));
         if (scutes == null) hull.render(pose, buffer, light, overlay, glow);
-        else scutes.renderGlow(pose, buffer, 1 + 0.45F * beat, light, overlay, glow);
+        else scutes.renderGlow(pose, buffer, 1 + swell * beat, light, overlay, glow);
         pose.popPose();
     }
 
@@ -161,7 +163,7 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
         float size = 0.72F + 0.1F * Mutations.level(player, Mutation.CHITIN);
         pose.pushPose();
         body.body.translateAndRotate(pose);
-        pose.translate(0, 5.9F / 16, -2.4F / 16);
+        pose.translate(0, 5.9F / 16, (-2F - 0.4F * MutationModels.thickness(Mutations.level(player, Mutation.CHITIN))) / 16);
         pose.scale(size * (1 + 0.16F * beat), size * (1 + 0.09F * beat), size * (1 + 0.28F * beat));
         // The cap lifts with the beat like that of a mushroom that lets its spores go
         models.heart.getChild("cap").y = -0.35F * beat;

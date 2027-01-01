@@ -31,6 +31,9 @@ public final class MutationModels {
     static final ResourceLocation[] CHITIN_TEXTURES = {texture("chitin_skin_1"), texture("chitin_skin_2"), texture("chitin_skin_3")};
     /** How far every pixel of the chitin stands out: red is the height in hundredths of a model unit. */
     static final ResourceLocation[] CHITIN_HEIGHTS = {texture("chitin_height_1"), texture("chitin_height_2"), texture("chitin_height_3")};
+    /** How thick the chitin of a level is compared to that of the second one, as in THICK of art/mutation_skins.py. */
+    static float thickness(int level) { return level <= 1 ? 0.45F : level == 2 ? 1 : 1.6F; }
+
     /** The flesh between the scutes, lit up by the heartbeat. */
     static final ResourceLocation[] CHITIN_GLOW_TEXTURES = {texture("chitin_glow_1"), texture("chitin_glow_2"), texture("chitin_glow_3")};
     static final ResourceLocation HEART_TEXTURE = texture("heart"), HEART_GLOW_TEXTURE = texture("heart_glow");

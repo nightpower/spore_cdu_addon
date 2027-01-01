@@ -64,7 +64,7 @@ final class ChitinFungi {
                 case RIGHT_LEG -> body.rightLeg;
                 case LEFT_LEG -> body.leftLeg;
             };
-            draw(models, fungus, part, pose, buffers, light, overlay, player, age);
+            draw(models, fungus, part, pose, buffers, light, overlay, player, level, age);
         }
     }
 
@@ -73,7 +73,7 @@ final class ChitinFungi {
         if (isCovered(player, On.RIGHT_ARM)) return;
         for (Fungus fungus : ALL) {
             if (fungus.on == On.RIGHT_ARM && fungus.level <= level) {
-                draw(models, fungus, arm, pose, buffers, light, OverlayTexture.NO_OVERLAY, player, player.tickCount);
+                draw(models, fungus, arm, pose, buffers, light, OverlayTexture.NO_OVERLAY, player, level, player.tickCount);
             }
         }
     }
@@ -92,7 +92,7 @@ final class ChitinFungi {
     private static boolean wears(AbstractClientPlayer player, EquipmentSlot slot) { return !player.getItemBySlot(slot).isEmpty(); }
 
     private static void draw(MutationModels models, Fungus fungus, ModelPart on, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
-                             AbstractClientPlayer player, float age) {
+                             AbstractClientPlayer player, int level, float age) {
         float x = fungus.x;
         // A slim arm ends one unit earlier
         if ((fungus.on == On.RIGHT_ARM || fungus.on == On.LEFT_ARM) && Math.abs(x) > 2 && player.getSkin().model() == PlayerSkin.Model.SLIM) {
@@ -104,7 +104,8 @@ final class ChitinFungi {
         pose.mulPose(Axis.YP.rotationDegrees(fungus.yaw));
         // Out of the raised scutes, not out of the skin below them
         boolean wall = fungus.lean > 30 || fungus.shape.equals("shelf");
-        pose.translate(0, wall ? 0 : -0.35F / 16, wall ? -0.6F / 16 : 0);
+        float out = MutationModels.thickness(level) / 16;
+        pose.translate(0, wall ? 0 : -0.35F * out, wall ? -0.6F * out : 0);
         pose.mulPose(Axis.XP.rotationDegrees(fungus.lean));
         // They breathe a little and jump with the heartbeat of the chitin
         float size = fungus.size * (1 + 0.03F * Mth.sin(age * 0.09F + fungus.x * 3 + fungus.y) + 0.1F * MutationLayer.heartbeat(age - 2));

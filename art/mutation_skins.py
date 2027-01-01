@@ -43,7 +43,7 @@ def ramp(stops,t):
 def put(im,x,y,c,a=255): im[y,x]=[*np.clip(c,0,255).astype(int),a]
 CH=RAMPS['flesh']
 FL=RAMPS['flesh'][:6]   # the same flesh, only deeper in the shade
-chitin=np.zeros((128,128,4),np.uint8); flesh=chitin.copy(); glow=chitin.copy(); field=np.ones((128,128))*9; patch=np.ones((128,128))*-9; root=np.zeros((128,128)); rootc=np.zeros((128,128,3)); gap=np.zeros((128,128)); high=np.zeros((128,128))
+chitin=np.zeros((128,128,4),np.uint8); flesh=chitin.copy(); glow=chitin.copy(); field=np.ones((128,128))*9; patch=np.ones((128,128))*-9; root=np.zeros((128,128)); rootc=np.zeros((128,128,3)); gap=np.zeros((128,128)); high=np.zeros((128,128)); pauldron=high.copy(); room=high.copy()
 for n,f,x,y,p,s,r,(w,h,d),a,b in pixels():
     # overlapping scutes: each row hangs over the next, seams shifted by half
     flat=f in('up','down')
@@ -75,10 +75,10 @@ for n,f,x,y,p,s,r,(w,h,d),a,b in pixels():
     root[y,x]=abs(noise(p+noise(p,.8,34)*1.2,.75,33)-.5); rootc[y,x]=ramp(RAMPS['thread'],noise(p,1.5,35)*1.1)
     # how far the scutes stand out, in units of the model: they rise towards the lower edge, which hangs over the next row
     hi=.12 if fy<.16 else .28+.62*fy-.28*edge**2+(noise(p,1.5,41)-.5)*.1
-    if n in('arm','slim'): hi+=.55*max(0,1-np.linalg.norm(p-np.array((-8 if n=='arm' else -7,.5,0)))/3.6)   # a pauldron
+    if n in('arm','slim'): pauldron[y,x]=max(0,1-np.linalg.norm(p-np.array((-8 if n=='arm' else -7,.5,0)))/3.6)   # a pauldron
     # where parts of the body touch there is no room
     tight={('body','right'):.2,('body','left'):.2,('body','down'):.12,('arm','left'):.2,('slim','left'):.2,('arm','down'):.3,('slim','down'):.3,('leg','left'):.1,('leg','up'):.1,('leg','down'):.1,('head','down'):.1}
-    high[y,x]=min(max(hi,.12),tight.get((n,f),1.3))
+    high[y,x]=max(hi,.12); room[y,x]=tight.get((n,f),2 if n in('arm','slim') else 1.4)
     # braided muscle, strands run down and twist
     q=p+np.array([(noise(p,.45,11)-.5)*3.4,(noise(p,.3,12)-.5)*3,(noise(p,.45,13)-.5)*3.4])
     strand=abs(np.sin((s+ (q[0]-p[0])*1.1 + p[1]*.38)*2.1))
@@ -92,6 +92,8 @@ for n,f,x,y,p,s,r,(w,h,d),a,b in pixels():
         flesh[y,x,:3]=(flesh[y,x,:3]*.5+np.array(RAMPS['cap'][1])*.5).astype(np.uint8)
     field[y,x]=(r if not flat else (0 if f=='up' else 1))*.66+noise(p,.75,19)*.25+noise(p,2.2,20)*.09
 levels=[]
+# from a thin crust to a heavy shell: thickness of the scutes, height of the pauldrons, step between heights
+THICK={1:(.42,.12,.08),2:(.95,.5,.15),3:(1.55,1,.15)}
 for lv,lim in((1,.55),(2,-.15),(3,-.55)):
     o=chitin.copy(); on=(patch>lim)&(chitin[...,3]>0); o[~on]=0
     rim=(patch>lim)&(patch<lim+.38)&on; o[rim,:3]=(o[rim,:3]*.35).astype(np.uint8)
@@ -101,8 +103,8 @@ for lv,lim in((1,.55),(2,-.15),(3,-.55)):
     Image.fromarray(o).save(T+f'chitin_skin_{lv}.png')
     # what lights up with the heartbeat: the flesh between the scutes
     lit=np.zeros_like(o); m2=on&~rim&(gap>0); lit[m2,:3]=np.where(gap[m2][:,None]>.9,RAMPS['thread'][4],RAMPS['cap'][2]); lit[m2,3]=np.where(gap[m2]>.9,255,190)
-    hm=np.zeros_like(o); hv=np.where(rim,high*.5,high); hv=np.where(web,.1,hv)
-    hm[...,0]=np.maximum(np.round(hv/.15)*15,10); hm[...,3]=o[...,3]   # red: height in hundredths
+    hm=np.zeros_like(o); thick,shoulder,step=THICK[lv]; hv=np.minimum(high*thick+pauldron*shoulder,room); hv=np.where(rim,hv*.5,hv); hv=np.where(web,.1,hv)
+    hm[...,0]=np.maximum(np.round(hv/step)*step*100,8); hm[...,3]=o[...,3]   # red: height in hundredths
     Image.fromarray(hm).save(T+f'chitin_height_{lv}.png')
     Image.fromarray(lit).save(T+f'chitin_glow_{lv}.png')
 # mushrooms, shelves and bulbs in the colours of Spore's own fungi, 32x16 units
