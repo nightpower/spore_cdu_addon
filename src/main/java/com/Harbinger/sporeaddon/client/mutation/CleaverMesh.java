@@ -28,10 +28,10 @@ final class CleaverMesh {
     private static final int FRAME_TICKS = 12;
     /** Size of a pixel in model units, for a picture 32 pixels wide. */
     private static final float PIXEL = 1;
-    /** The pixel that sits in the wrist, in parts of the width. */
-    private static final float WRIST_X = 9F / 32, WRIST_Y = 21.5F / 32;
-    /** Left and below of this is the handle. An arm needs none. */
-    private static final float HANDLE_X = 8F / 32, HANDLE_Y = 24F / 32;
+    /** The pixel that sits in the wrist, in parts of the width: just below the guard, so that the fist is inside the arm. */
+    private static final float WRIST_X = 11.5F / 32, WRIST_Y = 19F / 32;
+    /** The palm and the handle begin that far behind the guard, and below the hook that grows back over the arm. An arm needs neither. */
+    private static final float HANDLE_ALONG = -12.5F / 32, HANDLE_ACROSS = 27F / 32;
     private static final float THIN = 0.5F, THICKER = 0.26F, THICKEST = 1.3F, FLESH = 0.25F;
     /** Position, normal, colour. */
     private static final int VERTEX = 7;
@@ -84,7 +84,7 @@ final class CleaverMesh {
         }
 
         private boolean isSolid(int x, int y) {
-            return x >= 0 && y >= 0 && x < size && y < size && !(x <= HANDLE_X * size && y >= HANDLE_Y * size)
+            return x >= 0 && y >= 0 && x < size && y < size && !(x - y < HANDLE_ALONG * size && x + y >= HANDLE_ACROSS * size)
                     && FastColor.ABGR32.alpha(image.getPixelRGBA(x, top + y)) > 25;
         }
 
