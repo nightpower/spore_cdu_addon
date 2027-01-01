@@ -395,5 +395,11 @@
     "gui.sporeaddon.settings.absorb_camera": "Камера збоку при поглинанні",
     "gui.sporeaddon.settings.absorb_camera.desc": "Коли щупальця хапають моба, гра показує вас від третьої особи, а потім повертає ваш вигляд. Вимкніть, щоб лишатися від першої особи",
     "gui.sporeaddon.settings.graph_motion": "Рух дерева мутацій",
-    "gui.sporeaddon.settings.graph_motion.desc": "Вузли дерева мутацій злегка плавають, коли їх не чіпають"
+    "gui.sporeaddon.settings.graph_motion.desc": "Вузли дерева мутацій злегка плавають, коли їх не чіпають",
+    "mutation.sporeaddon.hunger_burst": "Вибух голоду",
+    "mutation.sporeaddon.hunger_burst.desc": "Тримайте %s з повною шкалою. Тягне й пожирає мобів за %s бл., ефектів на вас: %s. Шкалу заповнюють лише заражені моби Spore. Хітин після вибуху зникає на %s с",
+    "key.sporeaddon.hunger_burst": "Вибух голоду (утримувати)",
+    "message.sporeaddon.burst.ready": "Вибух голоду готовий",
+    "message.sporeaddon.burst.empty": "Шкала вибуху: %s%%. Поглинайте заражених мобів Spore",
+    "message.sporeaddon.burst.shed": "Хітин зірвано. Відросте за %s с"
 }

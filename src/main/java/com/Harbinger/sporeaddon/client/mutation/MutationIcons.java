@@ -42,7 +42,8 @@ final class MutationIcons {
             Map.entry(Mutation.ARMOR_REPAIR.id, "spore:inf_chest"),
             Map.entry(Mutation.FURY.id, "spore:armads"),
             Map.entry(Mutation.FULL_RESTORATION.id, "spore:inf_up_chest"),
-            Map.entry(Mutation.DIVINE_HUNGER.id, "spore:amalgamated_heart"));
+            Map.entry(Mutation.DIVINE_HUNGER.id, "spore:amalgamated_heart"),
+            Map.entry(Mutation.HUNGER_BURST.id, "spore:mutated_heart"));
 
     private static final Map<String, ItemStack> STACKS = new HashMap<>();
 

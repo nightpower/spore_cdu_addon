@@ -64,12 +64,24 @@ public final class MutationNetwork {
         public Type<Appearance> type() { return TYPE; }
     }
 
-    /** Server to everyone near: draw the tentacles between the two for that long. 0 ticks: they let go before the end. */
-    public record TentacleShot(int player, int target, int ticks, int tentacles) implements CustomPacketPayload {
+    /** Server to everyone near: the player shakes for that long before the burst, stops it, or has just blown up. */
+    public record Burst(int player, int ticks) implements CustomPacketPayload {
+        public static final int STOPPED = 0, EXPLODED = -1;
+        public static final Type<Burst> TYPE = MutationNetwork.type("hunger_burst");
+        public static final StreamCodec<ByteBuf, Burst> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Burst::player, ByteBufCodecs.VAR_INT, Burst::ticks, Burst::new);
+
+        @Override
+        public Type<Burst> type() { return TYPE; }
+    }
+
+    /** Server to everyone near: draw the tentacles between the two for that long. 0 ticks: they let go before the end. Those of a burst come out towards the mob. */
+    public record TentacleShot(int player, int target, int ticks, int tentacles, boolean burst) implements CustomPacketPayload {
         public static final Type<TentacleShot> TYPE = MutationNetwork.type("tentacle");
         public static final StreamCodec<ByteBuf, TentacleShot> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, TentacleShot::player, ByteBufCodecs.VAR_INT, TentacleShot::target,
-                ByteBufCodecs.VAR_INT, TentacleShot::ticks, ByteBufCodecs.VAR_INT, TentacleShot::tentacles, TentacleShot::new);
+                ByteBufCodecs.VAR_INT, TentacleShot::ticks, ByteBufCodecs.VAR_INT, TentacleShot::tentacles,
+                ByteBufCodecs.BOOL, TentacleShot::burst, TentacleShot::new);
 
         @Override
         public Type<TentacleShot> type() { return TYPE; }
@@ -88,7 +100,7 @@ public final class MutationNetwork {
         public Type<TreeRequest> type() { return TYPE; }
     }
 
-    public enum Ability { CLEAVER, NIGHT_VISION, DASH, WING_BURST, PHEROMONES, TENTACLE, DEVOUR, DEVOUR_STOP }
+    public enum Ability { CLEAVER, NIGHT_VISION, DASH, WING_BURST, PHEROMONES, TENTACLE, DEVOUR, DEVOUR_STOP, BURST, BURST_STOP }
 
     /** A key press. {@code forward} and {@code left} are the held movement keys and only matter for the dash. */
     public record AbilityRequest(Ability ability, byte forward, byte left) implements CustomPacketPayload {
@@ -113,6 +125,8 @@ public final class MutationNetwork {
                 context.enqueueWork(() -> showAppearance(context.player(), payload)));
         registrar.playToClient(TentacleShot.TYPE, TentacleShot.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> com.Harbinger.sporeaddon.client.mutation.TentacleRenderer.start(payload)));
+        registrar.playToClient(Burst.TYPE, Burst.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> com.Harbinger.sporeaddon.client.mutation.BurstClient.show(payload)));
         registrar.playToClient(com.Harbinger.sporeaddon.devourer.DevourerNetwork.Sync.TYPE,
                 com.Harbinger.sporeaddon.devourer.DevourerNetwork.Sync.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> com.Harbinger.sporeaddon.client.mutation.DevourerClient.sync(context.player(), payload)));

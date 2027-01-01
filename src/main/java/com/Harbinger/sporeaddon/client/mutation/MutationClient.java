@@ -53,6 +53,9 @@ public final class MutationClient {
     static final KeyMapping PHEROMONES = key("pheromones", GLFW.GLFW_KEY_B);
     static final KeyMapping DEVOUR = key("devour", GLFW.GLFW_KEY_G);
 
+    /** J is free in the game itself and in most packs. */
+    static final KeyMapping BURST = key("hunger_burst", GLFW.GLFW_KEY_J);
+
     private static boolean jumpHeld;
     private static boolean wasInAir;
 
@@ -70,7 +73,7 @@ public final class MutationClient {
     public static final class Setup {
         @SubscribeEvent
         public static void registerKeys(RegisterKeyMappingsEvent event) {
-            for (KeyMapping mapping : new KeyMapping[]{TREE, CLEAVER, NIGHT_VISION, DASH, PHEROMONES, DEVOUR}) event.register(mapping);
+            for (KeyMapping mapping : new KeyMapping[]{TREE, CLEAVER, NIGHT_VISION, DASH, PHEROMONES, DEVOUR, BURST}) event.register(mapping);
         }
 
         @SubscribeEvent
@@ -112,9 +115,17 @@ public final class MutationClient {
             while (DASH.consumeClick()) ask(Ability.DASH, player.input.forwardImpulse, player.input.leftImpulse);
             while (PHEROMONES.consumeClick()) ask(Ability.PHEROMONES, 0, 0);
             devour(player);
+            burst(player);
         }
 
-        private static boolean devouring;
+        private static boolean devouring, bursting;
+
+        /** The server counts how long the key is held. */
+        private static void burst(LocalPlayer player) {
+            boolean held = BURST.isDown() && Minecraft.getInstance().screen == null && Mutations.has(player, Mutation.HUNGER_BURST);
+            if (held != bursting) ask(held ? Ability.BURST : Ability.BURST_STOP, 0, 0);
+            bursting = held;
+        }
 
         /** Held, not pressed: letting go of the key lets go of the mob. */
         private static void devour(LocalPlayer player) {

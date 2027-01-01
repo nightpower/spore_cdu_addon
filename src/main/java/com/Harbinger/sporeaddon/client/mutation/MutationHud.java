@@ -14,7 +14,7 @@ import net.minecraft.client.player.LocalPlayer;
 /** Switches and cooldowns in the lower right corner. */
 final class MutationHud {
     private static final Mutation[] SHOWN = {Mutation.CLEAVER_ARM, Mutation.FACET_VISION, Mutation.SPORE_DASH, Mutation.WINGS,
-            Mutation.SPORE_SHIELD, Mutation.PHEROMONES, Mutation.TENTACLE};
+            Mutation.SPORE_SHIELD, Mutation.PHEROMONES, Mutation.TENTACLE, Mutation.CHITIN};
     private static final int STEP = 18;
 
     private MutationHud() {}
@@ -33,7 +33,9 @@ final class MutationHud {
         for (int i = SHOWN.length - 1; i >= 0; i--) {
             Mutation mutation = SHOWN[i];
             if (data.mutationLevel(mutation.id) <= 0) continue;
-            long wait = state.remaining(mutation.id, now);
+            // The armor is only of interest while it is growing back
+            if (mutation == Mutation.CHITIN && Mutations.shedFor(player) == 0) continue;
+            long wait = mutation == Mutation.CHITIN ? Mutations.shedFor(player) : state.remaining(mutation.id, now);
             boolean on = mutation == Mutation.CLEAVER_ARM ? Mutations.isCleaverOut(player) : Mutations.has(player, mutation) && wait == 0;
             if (mutation == Mutation.PHEROMONES && Mutations.isMasked(player)) {
                 on = true;

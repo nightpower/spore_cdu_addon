@@ -3,6 +3,7 @@ package com.Harbinger.sporeaddon.client.mutation;
 import com.Harbinger.sporeaddon.SporeAddon;
 import com.Harbinger.sporeaddon.devourer.DevourerConfig;
 import com.Harbinger.sporeaddon.devourer.Food;
+import com.Harbinger.sporeaddon.devourer.HungerBurst;
 import com.Harbinger.sporeaddon.mutation.Cleaver;
 import com.Harbinger.sporeaddon.mutation.Mutation;
 import com.Harbinger.sporeaddon.mutation.MutationConfig;
@@ -460,6 +461,8 @@ public final class MutationTreeScreen extends Screen {
             case ARMOR_REPAIR -> new Object[]{steps(level, value -> DevourerConfig.armorRepair(value) * 100)};
             case FURY -> new Object[]{percent(Food.HOSTILE.fury()), steps(level, value -> DevourerConfig.furyCap(value) * 100)};
             case DIVINE_HUNGER -> new Object[]{DevourerConfig.DIVINE_MINUTES.get()};
+            case HUNGER_BURST -> new Object[]{MutationClient.BURST.getTranslatedKeyMessage(), steps(level, HungerBurst::radius), steps(level, value -> value),
+                    DevourerConfig.BURST_SHED_SECONDS.get()};
             default -> new Object[0];
         };
         if (selected == Mutation.DIGESTION) {

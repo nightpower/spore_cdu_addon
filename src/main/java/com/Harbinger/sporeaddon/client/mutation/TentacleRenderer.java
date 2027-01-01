@@ -35,6 +35,8 @@ public final class TentacleRenderer {
 
     private static final class Shot {
         final int player, target, tentacles;
+        /** To all sides, not only out of the chest. */
+        final boolean burst;
         int hold, age;
         boolean released;
         /** Middle of the feet of the mob. Stays where it was last seen once the mob is gone. */
@@ -46,6 +48,7 @@ public final class TentacleRenderer {
             player = shot.player();
             target = shot.target();
             hold = shot.ticks();
+            burst = shot.burst();
             tentacles = Math.clamp(shot.tentacles(), 1, ORDER.length);
         }
 
@@ -94,6 +97,9 @@ public final class TentacleRenderer {
         var self = minecraft.player;
         TentacleCamera.tick(minecraft, self != null && self.isAlive() && SHOTS.stream().anyMatch(shot -> shot.player == self.getId()));
     }
+
+    /** The camera needs more room for it. */
+    static boolean isBursting(Player player) { return SHOTS.stream().anyMatch(shot -> shot.burst && shot.player == player.getId()); }
 
     /** Whether the player's tentacles are out, on their way back included. */
     static boolean isBusy(Player player) { return SHOTS.stream().anyMatch(shot -> shot.player == player.getId() && shot.age < shot.hold); }
@@ -166,6 +172,10 @@ public final class TentacleRenderer {
             boolean ownEyes = player == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
             float yaw = (ownEyes ? player.getViewYRot(partialTick) : Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot)) * Mth.DEG_TO_RAD;
             Vec3 forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+            if (shot.burst) {
+                Vec3 way = shot.feet.subtract(player.getPosition(partialTick)).multiply(1, 0, 1);
+                if (way.lengthSqr() > 0.01) forward = way.normalize();
+            }
             Vec3 chest = player.getPosition(partialTick).add(0, player.getBbHeight() * 0.62, 0).add(forward.scale(0.08));
             int light = LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(chest.add(forward.scale(0.3))));
             for (int i = 0; i < shot.tentacles; i++) {

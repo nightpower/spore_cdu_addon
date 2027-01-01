@@ -46,21 +46,24 @@ public final class Devourer {
         if (player.connection == null) return;
         DevourerState state = get(player);
         PacketDistributor.sendToPlayer(player, new DevourerNetwork.Sync((float) state.hunger(), (float) storedBonus(player),
-                isDivine(player) ? state.nextExpiry() : 0, isFedEnough(state)));
+                isDivine(player) ? state.nextExpiry() : 0, isFedEnough(state), (float) state.charge()));
     }
 
     // --- Hunger ---
 
-    /** Levels of the whole branch, the first one included. */
+    /** The burst lives on a charge of its own and does not make the player hungrier. */
+    private static boolean makesHungry(Mutation mutation) { return mutation.isDevourer() && mutation != Mutation.HUNGER_BURST; }
+
+    /** Levels of the whole branch, the first one included and the burst not. */
     public static int levels(SymbiosisData data) {
         int sum = 0;
-        for (Mutation mutation : Mutation.values()) if (mutation.isDevourer()) sum += data.mutationLevel(mutation.id);
+        for (Mutation mutation : Mutation.values()) if (makesHungry(mutation)) sum += data.mutationLevel(mutation.id);
         return sum;
     }
 
     private static int allLevels() {
         int sum = 0;
-        for (Mutation mutation : Mutation.values()) if (mutation.isDevourer()) sum += mutation.maxLevel;
+        for (Mutation mutation : Mutation.values()) if (makesHungry(mutation)) sum += mutation.maxLevel;
         return sum;
     }
 

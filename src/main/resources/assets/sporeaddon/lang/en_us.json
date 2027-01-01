@@ -395,5 +395,11 @@
     "gui.sporeaddon.settings.absorb_camera": "Side camera while absorbing",
     "gui.sporeaddon.settings.absorb_camera.desc": "While the tentacles hold a mob, you see yourself in third person and get your own view back after that. Turn it off to stay in first person",
     "gui.sporeaddon.settings.graph_motion": "Mutation tree motion",
-    "gui.sporeaddon.settings.graph_motion.desc": "The nodes of the mutation tree drift a little when nobody touches them"
+    "gui.sporeaddon.settings.graph_motion.desc": "The nodes of the mutation tree drift a little when nobody touches them",
+    "mutation.sporeaddon.hunger_burst": "Hunger Burst",
+    "mutation.sporeaddon.hunger_burst.desc": "Hold %s with a full bar. Drags in and eats mobs within %s blocks, effects on you: %s. Only infected Spore mobs fill the bar. The chitin is gone for %s s afterwards",
+    "key.sporeaddon.hunger_burst": "Hunger Burst (hold)",
+    "message.sporeaddon.burst.ready": "Hunger Burst is ready",
+    "message.sporeaddon.burst.empty": "Burst charge: %s%%. Absorb infected Spore mobs",
+    "message.sporeaddon.burst.shed": "The chitin is blown off. It grows back in %s s"
 }

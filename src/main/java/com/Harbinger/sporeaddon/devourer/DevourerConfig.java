@@ -21,6 +21,9 @@ public final class DevourerConfig {
     public static DoubleValue FURY_DECAY, DIVINE_CAP;
     public static IntValue DIVINE_MINUTES;
 
+    public static DoubleValue BURST_CHARGE, BURST_CHARGE_ELITE, BURST_RADIUS, BURST_RADIUS_PER_LEVEL, BURST_DAMAGE;
+    public static IntValue BURST_HOLD, BURST_MOBS, BURST_BUFF_SECONDS, BURST_SHED_SECONDS;
+
     public static DoubleValue SEED_CHANCE;
     public static IntValue STRAIN_COST;
     public static DoubleValue HOST_HEALTH, HOST_DAMAGE, HOST_MAX_FURY;
@@ -100,6 +103,19 @@ public final class DevourerConfig {
         DIVINE_CAP = builder.comment("Divine stage: highest total bonus, 0 for no limit").defineInRange("divineCap", 0.0, 0, 100_000);
         SEED_CHANCE = builder.comment("Chance that a mob of #sporeaddon:hunger_seed_bosses drops a Hunger Seed").defineInRange("seedChance", 1.0, 0, 1);
         STRAIN_COST = builder.comment("Absorption DNA that turns a Hunger Seed into a Devourer Strain").defineInRange("strainCost", 5, 0, 100_000);
+        builder.pop();
+
+        builder.push("burst");
+        BURST_CHARGE = builder.comment("Part of the burst charge one eaten infected mob gives").defineInRange("charge", 0.1, 0, 1);
+        BURST_CHARGE_ELITE = builder.comment("The same for strong ones").defineInRange("chargeElite", 0.25, 0, 1);
+        BURST_HOLD = builder.comment("Ticks the key has to be held").defineInRange("holdTime", 50, 1, 1200);
+        BURST_RADIUS = builder.comment("Reach at level 1 in blocks").defineInRange("radius", 10.0, 1, 64);
+        BURST_RADIUS_PER_LEVEL = builder.comment("Added with each further level").defineInRange("radiusPerLevel", 3.0, 0, 16);
+        BURST_MOBS = builder.comment("Mobs dragged in at once, the nearest first").defineInRange("maxMobs", 24, 1, 200);
+        BURST_DAMAGE = builder.comment("Damage of the blast. It never kills what the tentacles can eat").defineInRange("damage", 20.0, 0, 10_000);
+        BURST_BUFF_SECONDS = builder.comment("How long the effects last. Every level adds one: strength, regeneration, resistance, speed, absorption")
+                .defineInRange("buffSeconds", 30, 1, 3600);
+        BURST_SHED_SECONDS = builder.comment("The burst blows the player's chitin off for that long, 0 to keep it").defineInRange("chitinGoneSeconds", 120, 0, 36000);
         builder.pop();
 
         builder.push("host");

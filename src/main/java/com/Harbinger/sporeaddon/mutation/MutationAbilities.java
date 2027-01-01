@@ -1,5 +1,6 @@
 package com.Harbinger.sporeaddon.mutation;
 
+import com.Harbinger.sporeaddon.devourer.HungerBurst;
 import com.Harbinger.Spore.Sentities.BaseEntities.UtilityEntity;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,6 +16,9 @@ import net.minecraft.world.phys.Vec3;
 public final class MutationAbilities {
     public static final String PHEROMONES_ACTIVE = "pheromones_active";
 
+    /** Until then the chitin is gone, blown off by the hunger burst. */
+    public static final String CHITIN_SHED = "chitin_shed";
+
     private MutationAbilities() {}
 
     public static void use(ServerPlayer player, MutationNetwork.AbilityRequest request) {
@@ -26,7 +30,9 @@ public final class MutationAbilities {
             case WING_BURST -> wingBurst(player);
             case PHEROMONES -> pheromones(player);
             case TENTACLE -> Tentacle.grab(player);
-            case DEVOUR -> Tentacle.devour(player);
+            case DEVOUR -> { if (!HungerBurst.isShaking(player)) Tentacle.devour(player); }
+            case BURST -> HungerBurst.start(player);
+            case BURST_STOP -> HungerBurst.stop(player);
             case DEVOUR_STOP -> Tentacle.letGo(player);
         }
     }

@@ -3,6 +3,7 @@ package com.Harbinger.sporeaddon.mutation;
 import com.Harbinger.sporeaddon.devourer.Devourer;
 import com.Harbinger.sporeaddon.devourer.DevourerConfig;
 import com.Harbinger.sporeaddon.devourer.Food;
+import com.Harbinger.sporeaddon.devourer.HungerBurst;
 import com.Harbinger.sporeaddon.mutation.mixin.DeathLootInvoker;
 import com.Harbinger.sporeaddon.symbiosis.DnaBranch;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
@@ -51,6 +52,8 @@ public final class Tentacle {
         final boolean devour;
         /** The tick at which the mob tears itself free, 0 if it does not. */
         final int escapeAt;
+        /** Farther away than this from the player the tentacle tears, 0 for the usual reach. */
+        double tearsAt;
         int ticksLeft;
 
         Grab(Mob target, int ticks, boolean devour, int escapeAt) {
@@ -125,6 +128,28 @@ public final class Tentacle {
         return true;
     }
 
+    /** On the way into the mouth after a burst. */
+    static boolean isDraggedByBurst(LivingEntity mob) {
+        for (List<Grab> grabs : GRABS.values()) for (Grab grab : grabs) if (grab.target == mob && grab.tearsAt > 0) return true;
+        return false;
+    }
+
+    public static boolean isGrabbing(ServerPlayer player) { return GRABS.containsKey(player); }
+
+    /** Tentacles to all sides at once. The nearest mobs are eaten first, one after another. */
+    public static void burst(ServerPlayer player, List<Mob> prey, double radius) {
+        if (prey.isEmpty()) return;
+        List<Grab> grabs = new ArrayList<>();
+        for (Mob mob : prey) {
+            int ticks = DevourerConfig.PULL.get() + (int) mob.distanceTo(player) + grabs.size() / 2;
+            Grab grab = new Grab(mob, ticks, true, 0);
+            grab.tearsAt = radius * 2;
+            grabs.add(grab);
+            show(player, mob, ticks, prey.size() > 8 ? 1 : 2, true);
+        }
+        GRABS.put(player, grabs);
+    }
+
     private static void start(ServerPlayer player, List<Grab> grabs, int ticks, int tentacles) {
         GRABS.put(player, new ArrayList<>(grabs));
         for (Grab grab : grabs) show(player, grab.target, ticks, tentacles);
@@ -134,12 +159,13 @@ public final class Tentacle {
     /** The key was released before the mob was eaten. */
     public static void letGo(ServerPlayer player) {
         List<Grab> grabs = GRABS.get(player);
-        if (grabs == null || !grabs.getFirst().devour) return;
+        // A burst does not wait for a key
+        if (grabs == null || !grabs.getFirst().devour || grabs.getFirst().tearsAt > 0) return;
         GRABS.remove(player);
         for (Grab grab : grabs) show(player, grab.target, 0, 0);
     }
 
-    static void tick(ServerPlayer player) {
+    public static void tick(ServerPlayer player) {
         List<Grab> grabs = GRABS.get(player);
         if (grabs == null) return;
         boolean devour = grabs.getFirst().devour;
@@ -153,7 +179,7 @@ public final class Tentacle {
     /** False once the mob is eaten, lost or free. */
     private static boolean pull(ServerPlayer player, Grab grab) {
         Mob target = grab.target;
-        double limit = (grab.devour ? Devourer.range(player) : MutationConfig.TENTACLE_RANGE.get()) * 2;
+        double limit = grab.tearsAt > 0 ? grab.tearsAt : (grab.devour ? Devourer.range(player) : MutationConfig.TENTACLE_RANGE.get()) * 2;
         boolean free = grab.escapeAt > 0 && grab.ticksLeft <= grab.escapeAt;
         if (free || !target.isAlive() || !player.isAlive() || target.level() != player.level() || target.distanceToSqr(player) > limit * limit) {
             show(player, target, 0, 0);
@@ -174,15 +200,24 @@ public final class Tentacle {
             show(player, target, 0, 0);
             return false;
         }
-        if (grab.devour) swallow(player, target, player.getRandom());
-        else absorb(player, target, player.getRandom());
+        if (grab.devour) {
+            // A burst must not pay for the next one
+            if (grab.tearsAt == 0) HungerBurst.charge(player, target);
+            swallow(player, target, player.getRandom());
+        }
+        else {
+            HungerBurst.charge(player, target);
+            absorb(player, target, player.getRandom());
+        }
         return false;
     }
 
-    private static void show(ServerPlayer player, Mob target, int ticks, int tentacles) {
+    private static void show(ServerPlayer player, Mob target, int ticks, int tentacles) { show(player, target, ticks, tentacles, false); }
+
+    private static void show(ServerPlayer player, Mob target, int ticks, int tentacles, boolean burst) {
         if (player.connection == null) return;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
-                new MutationNetwork.TentacleShot(player.getId(), target.getId(), ticks, tentacles));
+                new MutationNetwork.TentacleShot(player.getId(), target.getId(), ticks, tentacles, burst));
     }
 
     static void forget(ServerPlayer player) { GRABS.remove(player); }

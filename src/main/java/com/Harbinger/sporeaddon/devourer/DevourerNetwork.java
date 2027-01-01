@@ -15,11 +15,12 @@ public final class DevourerNetwork {
      *
      * @param nextExpiry ticks until the next divine bonus runs out, 0 without one
      * @param active     whether hunger lets the bonus work
+     * @param charge     of the burst, 1 is full
      */
-    public record Sync(float hunger, float bonus, int nextExpiry, boolean active) implements CustomPacketPayload {
+    public record Sync(float hunger, float bonus, int nextExpiry, boolean active, float charge) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "devourer"));
         public static final StreamCodec<ByteBuf, Sync> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.FLOAT, Sync::hunger,
-                ByteBufCodecs.FLOAT, Sync::bonus, ByteBufCodecs.VAR_INT, Sync::nextExpiry, ByteBufCodecs.BOOL, Sync::active, Sync::new);
+                ByteBufCodecs.FLOAT, Sync::bonus, ByteBufCodecs.VAR_INT, Sync::nextExpiry, ByteBufCodecs.BOOL, Sync::active, ByteBufCodecs.FLOAT, Sync::charge, Sync::new);
 
         @Override
         public Type<Sync> type() { return TYPE; }

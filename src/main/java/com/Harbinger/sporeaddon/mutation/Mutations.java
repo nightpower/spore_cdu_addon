@@ -36,7 +36,13 @@ public final class Mutations {
         SymbiosisData data = Symbiosis.get(player);
         if (!data.symbiote()) return 0;
         int level = Math.min(data.mutationLevel(mutation.id), mutation.maxLevel);
-        return level > 0 && state(player).disabled().contains(mutation.id) ? 0 : level;
+        if (level <= 0 || state(player).disabled().contains(mutation.id)) return 0;
+        return mutation == Mutation.CHITIN && shedFor(player) > 0 ? 0 : level;
+    }
+
+    /** Ticks until the chitin that a hunger burst has blown off grows back. */
+    public static long shedFor(Player player) {
+        return state(player).remaining(MutationAbilities.CHITIN_SHED, player.level().getGameTime());
     }
 
     public static boolean has(Player player, Mutation mutation) {

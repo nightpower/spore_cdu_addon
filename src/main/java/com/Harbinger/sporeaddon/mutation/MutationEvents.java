@@ -70,11 +70,19 @@ public final class MutationEvents {
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public static void onAbsorbedLoot(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) { Tentacle.onDrops(event); }
 
+    /** The blast leaves its prey weak. Killed by an infected mob on the way, it would come back as one instead of being eaten. */
+    @SubscribeEvent
+    public static void onPreyHurt(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (!event.getEntity().level().isClientSide && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && Tentacle.isDraggedByBurst(event.getEntity())) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         refreshAttributes(player);
         Tentacle.tick(player);
+        com.Harbinger.sporeaddon.devourer.HungerBurst.tick(player);
 
         int phase = (player.tickCount + player.getId()) % SECOND;
         if (phase % 5 == 0) syncLook(player);
@@ -344,7 +352,9 @@ public final class MutationEvents {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) Tentacle.forget(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Tentacle.forget(player);
+        com.Harbinger.sporeaddon.devourer.HungerBurst.forget(player);
     }
 
     private static void resync(PlayerEvent event) {

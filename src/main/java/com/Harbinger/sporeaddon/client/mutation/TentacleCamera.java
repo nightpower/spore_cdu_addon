@@ -13,7 +13,7 @@ final class TentacleCamera {
     /** Straight from the front the mob would hide the player, so the camera stands to the side and far enough to show both. */
     private static final float TURN = -65;
     private static final float PITCH = 12;
-    private static final float DISTANCE = 6.5F;
+    private static final float DISTANCE = 6.5F, BURST_DISTANCE = 12;
 
     /** The view to give back. Null while the camera is the player's own. */
     @Nullable
@@ -41,7 +41,9 @@ final class TentacleCamera {
     }
 
     static void distance(CalculateDetachedCameraDistanceEvent event) {
-        if (before != null) event.setDistance(Math.max(event.getDistance(), DISTANCE));
+        if (before == null) return;
+        var player = Minecraft.getInstance().player;
+        event.setDistance(Math.max(event.getDistance(), player != null && TentacleRenderer.isBursting(player) ? BURST_DISTANCE : DISTANCE));
     }
 
     static void angles(ViewportEvent.ComputeCameraAngles event) {

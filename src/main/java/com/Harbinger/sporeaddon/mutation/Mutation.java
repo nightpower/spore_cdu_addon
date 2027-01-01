@@ -45,7 +45,9 @@ public enum Mutation {
     ARMOR_REPAIR("armor_repair", DnaBranch.ABSORPTION, 3, DEVOURER, 1, 3, 1, false),
     FURY("fury", DnaBranch.ABSORPTION, 3, DEVOURER, 1, 3, 2, false),
     FULL_RESTORATION("full_restoration", DnaBranch.ABSORPTION, 1, ARMOR_REPAIR, 3, 15, 0, false),
-    DIVINE_HUNGER("divine_hunger", DnaBranch.ABSORPTION, 1, FULL_RESTORATION, 1, 30, 0, false);
+    DIVINE_HUNGER("divine_hunger", DnaBranch.ABSORPTION, 1, FULL_RESTORATION, 1, 30, 0, false),
+    /** Needs the whole branch, because {@link #DIVINE_HUNGER} does. */
+    HUNGER_BURST("hunger_burst", DnaBranch.ABSORPTION, 5, DIVINE_HUNGER, 1, 5, 3, false);
 
     private static final Map<String, Mutation> BY_ID = new HashMap<>();
 

@@ -3,6 +3,7 @@ package com.Harbinger.sporeaddon.gametest;
 import com.Harbinger.Spore.Sitems.BaseWeapons.SporeArmorData;
 import com.Harbinger.sporeaddon.AddonItems;
 import com.Harbinger.sporeaddon.SporeAddon;
+import com.Harbinger.sporeaddon.devourer.HungerBurst;
 import com.Harbinger.sporeaddon.devourer.DevouredHost;
 import com.Harbinger.sporeaddon.devourer.Devourer;
 import com.Harbinger.sporeaddon.devourer.DevourerConfig;
@@ -359,4 +360,127 @@ public class DevourerGameTests {
     }
 
     private static int items(GameTestHelper helper) { return helper.getLevel().getEntitiesOfClass(ItemEntity.class, around(helper)).size(); }
+
+    /** With a full charge at this level of the burst. */
+    private static FakePlayer burster(GameTestHelper helper, int level) {
+        Map<Mutation, Integer> levels = all();
+        levels.put(Mutation.HUNGER_BURST, level);
+        FakePlayer player = devourer(helper, levels);
+        Devourer.set(player, Devourer.get(player).withCharge(1));
+        return player;
+    }
+
+    @GameTest(template = EMPTY)
+    public static void burstNeedsTheWholeBranch(GameTestHelper helper) {
+        Map<Mutation, Integer> levels = all();
+        levels.remove(Mutation.HUNGER_BURST);
+        levels.remove(Mutation.DIVINE_HUNGER);
+        FakePlayer player = devourer(helper, levels);
+        helper.assertTrue(Mutations.unlock(player, Mutation.HUNGER_BURST) == Mutations.Result.PARENT_LOCKED, "burst before the last stage");
+        helper.assertTrue(Mutations.unlock(player, Mutation.DIVINE_HUNGER) == Mutations.Result.OK, "no divine stage");
+        double speed = Devourer.hungerSpeed(Symbiosis.get(player));
+        for (int level = 1; level <= 5; level++) {
+            helper.assertTrue(Mutations.unlock(player, Mutation.HUNGER_BURST) == Mutations.Result.OK, "no level " + level);
+        }
+        near(helper, Devourer.hungerSpeed(Symbiosis.get(player)), speed, "the burst makes hungrier");
+        helper.assertTrue(HungerBurst.radius(5) > HungerBurst.radius(1), "the radius does not grow");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void onlyInfectedChargeTheBurst(GameTestHelper helper) {
+        FakePlayer player = burster(helper, 1);
+        Devourer.set(player, Devourer.get(player).withCharge(0));
+        Mob zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+        HungerBurst.charge(player, zombie);
+        near(helper, Devourer.get(player).charge(), 0, "zombie");
+        helper.assertTrue(!HungerBurst.start(player), "a burst without charge");
+        Mob infected = helper.spawnWithNoFreeWill(com.Harbinger.Spore.core.Sentities.INF_HUMAN.get(), new BlockPos(6, 2, 4));
+        HungerBurst.charge(player, infected);
+        near(helper, Devourer.get(player).charge(), DevourerConfig.BURST_CHARGE.get(), "infected");
+        for (int i = 0; i < 20; i++) HungerBurst.charge(player, infected);
+        near(helper, Devourer.get(player).charge(), 1, "full");
+        DevourerState saved = DevourerState.CODEC.encodeStart(NbtOps.INSTANCE, Devourer.get(player)).flatMap(tag -> DevourerState.CODEC.parse(NbtOps.INSTANCE, tag)).getOrThrow();
+        near(helper, saved.charge(), 1, "saved");
+
+        // Without the mutation nothing is collected
+        FakePlayer other = devourer(helper, Map.of());
+        HungerBurst.charge(other, infected);
+        near(helper, Devourer.get(other).charge(), 0, "without the burst");
+        helper.killAllEntities();
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "hunger_burst")
+    public static void releasedKeyKeepsTheCharge(GameTestHelper helper) {
+        FakePlayer player = burster(helper, 1);
+        helper.assertTrue(HungerBurst.start(player) && HungerBurst.isShaking(player), "does not start");
+        for (int i = 0; i < 10; i++) HungerBurst.tick(player);
+        HungerBurst.stop(player);
+        helper.assertTrue(!HungerBurst.isShaking(player), "still shaking");
+        near(helper, Devourer.get(player).charge(), 1, "charge after an early release");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "hunger_burst_blast", timeoutTicks = 100)
+    public static void burstDragsInAndEats(GameTestHelper helper) {
+        FakePlayer player = burster(helper, 3);
+        player.moveTo(helper.absolutePos(new BlockPos(4, 2, 4)).getBottomCenter());
+        // Nobody of the tests nearby gets eaten
+        double radius = DevourerConfig.BURST_RADIUS.get(), step = DevourerConfig.BURST_RADIUS_PER_LEVEL.get();
+        DevourerConfig.BURST_RADIUS.set(5.0);
+        DevourerConfig.BURST_RADIUS_PER_LEVEL.set(0.0);
+        // In front, behind and beside
+        java.util.List<Mob> prey = java.util.List.of(helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 2, 7)),
+                helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 1)),
+                helper.spawnWithNoFreeWill(com.Harbinger.Spore.core.Sentities.INF_HUMAN.get(), new BlockPos(7, 2, 4)));
+        int hold = DevourerConfig.BURST_HOLD.get();
+        try {
+            helper.assertTrue(HungerBurst.start(player), "does not start");
+            for (int i = 0; i < hold - 1; i++) HungerBurst.tick(player);
+            helper.assertTrue(HungerBurst.isShaking(player), "too early");
+            HungerBurst.tick(player);
+        } finally {
+            DevourerConfig.BURST_RADIUS.set(radius);
+            DevourerConfig.BURST_RADIUS_PER_LEVEL.set(step);
+        }
+        helper.assertTrue(prey.stream().allMatch(Mob::isAlive), "the blast killed what was to be eaten");
+        helper.assertTrue(HungerBurst.buffs(player) == 3 && player.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST)
+                && player.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE)
+                && !player.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED), "wrong effects for level 3");
+        for (Mob mob : prey) mob.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(prey.stream().allMatch(Mob::isAlive), "someone else killed the prey on the way");
+        // Letting go of the devour key must not end it
+        Tentacle.letGo(player);
+        for (int i = 0; i < 60; i++) Tentacle.tick(player);
+        helper.assertTrue(prey.stream().allMatch(Mob::isRemoved), "not everything was eaten");
+        near(helper, Devourer.get(player).charge(), 0, "a burst that pays for the next one");
+        helper.assertTrue(Devourer.storedBonus(player) > 0, "the meals gave no bonus");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "hunger_burst_shed")
+    public static void burstBlowsTheChitinOff(GameTestHelper helper) {
+        FakePlayer player = burster(helper, 1);
+        Symbiosis.set(player, Symbiosis.get(player).withMutation(Mutation.CHITIN.id, 3).withMutation(Mutation.SPINES.id, 1));
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        com.Harbinger.sporeaddon.mutation.MutationEvents.refreshAttributes(player);
+        double before = player.getAttributeValue(Attributes.ARMOR);
+        double radius = DevourerConfig.BURST_RADIUS.get();
+        DevourerConfig.BURST_RADIUS.set(1.0);
+        try {
+            HungerBurst.explode(player);
+        } finally {
+            DevourerConfig.BURST_RADIUS.set(radius);
+        }
+        near(helper, before - player.getAttributeValue(Attributes.ARMOR), 12, "armor lost");
+        helper.assertTrue(!Mutations.has(player, Mutation.CHITIN) && Mutations.has(player, Mutation.SPINES), "wrong part is gone");
+        helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "worn armor is gone");
+        helper.assertTrue(Mutations.shedFor(player) == 2400, "gone for " + Mutations.shedFor(player) + " ticks");
+        // Two minutes later
+        Mutations.setState(player, Mutations.state(player).withReadyAt(com.Harbinger.sporeaddon.mutation.MutationAbilities.CHITIN_SHED, helper.getLevel().getGameTime()));
+        com.Harbinger.sporeaddon.mutation.MutationEvents.refreshAttributes(player);
+        near(helper, player.getAttributeValue(Attributes.ARMOR), before, "armor grown back");
+        helper.succeed();
+    }
 }

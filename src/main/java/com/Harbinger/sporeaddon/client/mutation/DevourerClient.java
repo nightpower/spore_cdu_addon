@@ -28,7 +28,7 @@ import java.util.WeakHashMap;
 @EventBusSubscriber(modid = SporeAddon.MODID, value = Dist.CLIENT)
 public final class DevourerClient {
     private static final ResourceLocation BAR = ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "textures/gui/devourer_bar.png");
-    private static final DevourerNetwork.Sync FULL = new DevourerNetwork.Sync(1, 0, 0, true);
+    private static final DevourerNetwork.Sync FULL = new DevourerNetwork.Sync(1, 0, 0, true, 0);
     private static final int WIDTH = 81, HEIGHT = 9;
 
     private static DevourerNetwork.Sync self = FULL;
@@ -67,6 +67,8 @@ public final class DevourerClient {
         // The outermost two pixels on both sides are the frame
         int filled = self.hunger() <= 0 ? 0 : 2 + Mth.ceil(self.hunger() * (WIDTH - 4));
         graphics.blit(BAR, x, y, 0, HEIGHT, filled, HEIGHT, WIDTH, 3 * HEIGHT);
+
+        if (Mutations.has(player, Mutation.HUNGER_BURST)) BurstClient.renderBar(graphics, player, self.charge());
 
         if (self.bonus() < 0.005F) return;
         y = graphics.guiHeight() - minecraft.gui.leftHeight;
