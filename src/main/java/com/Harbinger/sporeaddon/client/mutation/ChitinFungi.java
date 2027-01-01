@@ -1,6 +1,7 @@
 package com.Harbinger.sporeaddon.client.mutation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -20,56 +21,33 @@ final class ChitinFungi {
     private static final float FRONT = 0, RIGHT = 90, BACK = 180, LEFT = -90;
     /** How far a mushroom leans out of a wall: it still wants to grow up. */
     private static final float OUT = 62, TOP = 8;
+    /** A pixel of the pictures of Spore in units of the player. */
+    private static final float PIXEL = 0.28F;
 
     /** @param level of the mutation from which on it is there; the place is on the skin in units of that part; {@code yaw} is the side it looks to */
     private record Fungus(On on, int level, String shape, float x, float y, float z, float yaw, float lean, float size) {}
 
     private static final Fungus[] ALL = {
-            // The front stays bare, they grow on the shoulders, the sides and the back
+            // Only here and there, and none in front
             new Fungus(On.RIGHT_ARM, 1, "mushroom", -2.4F, -2.3F, 0.8F, RIGHT, TOP + 14, 1.05F),
-            new Fungus(On.RIGHT_ARM, 1, "bulb", -0.6F, -2.3F, -1F, FRONT, TOP, 0.8F),
             new Fungus(On.BODY, 1, "bulb", -1.5F, 3F, 2.2F, BACK, OUT, 0.9F),
-            new Fungus(On.BODY, 2, "mushroom", 1.4F, 4.6F, 2.2F, BACK, OUT, 1),
-            new Fungus(On.BODY, 2, "bulb", 0.2F, 6.2F, 2.2F, BACK + 20, OUT + 10, 0.7F),
-            new Fungus(On.RIGHT_ARM, 2, "shelf", -3.2F, 5.6F, 0.4F, RIGHT, 0, 0.8F),
-            new Fungus(On.LEFT_ARM, 2, "shelf", 3.2F, 0.4F, 0, LEFT, 0, 0.9F),
-            new Fungus(On.LEFT_ARM, 2, "bulb", 1.8F, -2.3F, 0.6F, LEFT, TOP + 10, 0.75F),
             new Fungus(On.HEAD, 2, "mushroom", -2.6F, -8.5F, 1.6F, RIGHT, TOP + 6, 1),
-            new Fungus(On.HEAD, 2, "bulb", -1F, -8.5F, 2.9F, BACK, TOP + 10, 0.75F),
-            new Fungus(On.HEAD, 3, "shelf", -4.5F, -5.6F, 1.4F, RIGHT, 0, 0.85F),
-            new Fungus(On.HEAD, 3, "mushroom", 1.6F, -8.5F, 2.7F, BACK, TOP + 16, 0.7F),
-            new Fungus(On.BODY, 3, "shelf", -1.8F, 9.4F, 2.2F, BACK, 0, 0.8F),
-            new Fungus(On.LEFT_ARM, 3, "mushroom", 3.2F, 6.2F, 0.4F, LEFT, OUT, 0.75F),
-            new Fungus(On.RIGHT_ARM, 3, "bulb", -3.2F, 3.4F, -1F, RIGHT - 20, OUT, 0.7F),
-            new Fungus(On.RIGHT_LEG, 2, "shelf", -2.2F, 2.4F, -0.4F, RIGHT, 0, 0.8F),
+            new Fungus(On.LEFT_ARM, 2, "bulb", 1.8F, -2.3F, 0.6F, LEFT, TOP + 10, 0.75F),
+            new Fungus(On.BODY, 3, "shelf", -1.8F, 10F, 2.2F, BACK, 0, 0.8F),
             new Fungus(On.LEFT_LEG, 3, "bulb", 2.2F, 3.4F, 0.2F, LEFT, OUT, 0.8F),
     };
 
-    /** On the sleeve of the claws, in front there is only a small one: it would hide the view in first person. */
+    /** On the sleeve of the claws, none in front: it would hide the view in first person. */
     private static final Fungus[] ON_CLAWS = {
             new Fungus(On.CLAWS, 1, "mushroom", -3.3F, 4.4F, 1.1F, RIGHT, OUT, 0.95F),
-            new Fungus(On.CLAWS, 1, "shelf", -3.3F, 8.3F, -0.5F, RIGHT, 0, 0.9F),
-            new Fungus(On.CLAWS, 1, "bulb", -1.9F, 5.2F, 2.3F, BACK, OUT, 0.9F),
-            new Fungus(On.CLAWS, 10, "bulb", -3.3F, 6.3F, -1.3F, RIGHT - 20, OUT, 0.75F),
-            new Fungus(On.CLAWS, 20, "mushroom", -0.4F, 7.4F, 2.3F, BACK, OUT, 0.85F),
-            new Fungus(On.CLAWS, 30, "shelf", -1.8F, 9.1F, 2.3F, BACK, 0, 0.7F),
-            new Fungus(On.CLAWS, 40, "bulb", -2F, 8.6F, -2.3F, FRONT, OUT, 0.6F),
+            new Fungus(On.CLAWS, 20, "bulb", -1.5F, 7F, 2.3F, BACK, OUT, 0.8F),
     };
 
     /** On the upper edge and on the side that looks away from the body, the other one lies on the back when the wings are folded. */
     private static final Fungus[] ON_WINGS = {
             new Fungus(On.WING, 1, "mushroom", 3.2F, -0.8F, 0, BACK, TOP + 8, 1.05F),
-            new Fungus(On.WING, 1, "bulb", 5.4F, -0.8F, 0.2F, BACK, TOP + 14, 0.8F),
-            new Fungus(On.WING, 1, "mushroom", 5.2F, 4.2F, 0, BACK, OUT, 0.9F),
-            new Fungus(On.WING, 1, "shelf", 2.6F, 7.6F, 0, BACK, 0, 0.9F),
-            new Fungus(On.WING, 1, "bulb", 6.2F, 9.4F, 0, BACK, OUT, 0.8F),
-            new Fungus(On.OUTER_WING, 1, "bulb", 0.6F, -0.6F, 0, BACK, TOP, 1),
-            new Fungus(On.OUTER_WING, 1, "mushroom", 5, -0.6F, 0, BACK, TOP + 10, 0.85F),
-            new Fungus(On.OUTER_WING, 1, "bulb", 8.6F, -0.6F, 0.1F, BACK, TOP + 16, 0.65F),
-            new Fungus(On.OUTER_WING, 1, "shelf", 2.2F, 5.4F, 0, BACK, 0, 0.85F),
-            new Fungus(On.OUTER_WING, 1, "mushroom", 4.2F, 3, 0, BACK, OUT, 0.7F),
-            new Fungus(On.OUTER_WING, 1, "bulb", 8, 3.6F, 0, BACK, OUT, 0.7F),
-            new Fungus(On.OUTER_WING, 1, "shelf", 10.6F, 6, 0, BACK, 0, 0.65F),
+            new Fungus(On.WING, 1, "shelf", 5F, 7.6F, 0, BACK, 0, 0.9F),
+            new Fungus(On.OUTER_WING, 1, "bulb", 5, -0.6F, 0, BACK, TOP + 10, 0.85F),
     };
 
     private ChitinFungi() {}
@@ -158,11 +136,27 @@ final class ChitinFungi {
         // Out of the raised scutes, not out of the skin below them
         boolean wall = fungus.lean > 30 || fungus.shape.equals("shelf");
         pose.translate(0, wall ? 0 : -0.35F * out, wall ? -0.6F * out : 0);
-        pose.mulPose(Axis.XP.rotationDegrees(fungus.lean));
         // They breathe a little and jump with the heartbeat of the chitin
-        float size = fungus.size * (1 + 0.03F * Mth.sin(age * 0.09F + fungus.x * 3 + fungus.y) + 0.1F * MutationLayer.heartbeat(HeartPace.time(player, age) - 2));
+        float size = PIXEL * fungus.size * (1 + 0.03F * Mth.sin(age * 0.09F + fungus.x * 3 + fungus.y) + 0.1F * MutationLayer.heartbeat(HeartPace.time(player, age) - 2));
         pose.scale(size, size, size);
-        models.fungi.getChild(fungus.shape).render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MutationModels.FUNGI_TEXTURE)), light, overlay);
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(MutationModels.FUNGI_TEXTURE));
+        pose.pushPose();
+        if (wall) pose.mulPose(Axis.XP.rotationDegrees(90));
+        models.fungi.getChild("foot").render(pose, buffer, light, overlay);
+        pose.popPose();
+        if (wall && (fungus.on == On.CLAWS || fungus.on == On.WING || fungus.on == On.OUTER_WING)) {
+            // These are flat enough for threads
+            pose.pushPose();
+            pose.translate(0, 0, -0.4F / 16);
+            models.fungi.getChild("threads").render(pose, buffer, light, overlay);
+            pose.popPose();
+        }
+        pose.mulPose(Axis.XP.rotationDegrees(fungus.lean));
+        if (fungus.shape.equals("shelf")) {
+            models.shelf.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MutationModels.SHELF_TEXTURE)), light, overlay);
+        } else {
+            models.fungi.getChild(fungus.shape).render(pose, buffer, light, overlay);
+        }
         pose.popPose();
     }
 }

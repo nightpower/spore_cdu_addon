@@ -148,26 +148,43 @@ for lv,lim in((1,.55),(2,-.15),(3,-.55)):
     hm[...,0]=np.maximum(np.round(hv/step)*step*100,8); hm[...,3]=o[...,3]   # red: height in hundredths
     Image.fromarray(hm).save(T+f'chitin_height_{lv}.png')
     Image.fromarray(lit).save(T+f'chitin_glow_{lv}.png')
-# mushrooms, shelves and bulbs in the colours of Spore's own fungi, 32x16 units
-F=np.zeros((32,64,4),np.uint8)
-def box(u,v,w,h,d,top,side,under):
-    for f,fu,fv,fw,fh in faces(u,v,w,h,d):
-        for j in range(int(fh*K)):
-            for i in range(int(fw*K)):
-                col=(top if f=='up' else under if f=='down' else side)(i/(fw*K-1 or 1),j/(fh*K-1 or 1),f)
-                q=rng.rand(); F[int(fv*K)+j,int(fu*K)+i]=[*np.clip(np.array(col)*(.9+.2*q),0,255).astype(int),255]
-red=BL; pale=CH[2:6]; flesh2=CH[1:4]
-dist=lambda a,b:min(1,np.hypot(a-.5,b-.5)*2)
-box(0,0,1,2,1,lambda a,b,f:flesh2[1],lambda a,b,f:ramp(flesh2,1-b*.8),lambda a,b,f:flesh2[0])
-box(4,0,1,2,1,lambda a,b,f:pale[1],lambda a,b,f:ramp(pale,.9-b*.7),lambda a,b,f:pale[0])
-box(8,0,2,2,2,lambda a,b,f:ramp(red,.75-.3*a),lambda a,b,f:ramp(BL,.9-b*.8-.2*a),lambda a,b,f:BL[0])
-box(0,4,3,1,3,lambda a,b,f:ramp(red,1-.75*dist(a,b)),lambda a,b,f:ramp(red,.45-.4*b),lambda a,b,f:flesh2[2] if int(a*5)%2 else flesh2[0])
-box(12,4,2,1,2,lambda a,b,f:ramp(red,1-.3*a),lambda a,b,f:ramp(red,.75-.4*b),lambda a,b,f:flesh2[0])
-shelf=lambda a,b,f:pale[3] if b<.3 else ramp(red,.85) if b<.6 else ramp(red,.25)     # the outer edge is pale
-edge=lambda a,b,f:pale[3] if b<.5 else pale[1]
-gill=lambda a,b,f:pale[2] if int(a*7)%2 else pale[0]
-box(0,9,4,1,2,shelf,edge,gill); box(12,9,3,1,2,shelf,edge,gill)
-F=snap(F,'plate','blood')
+# the fleshy fungus and the growing mycelium of Spore turned into boxes, one unit is one pixel of its pictures, 64x128
+rng.rand(560)
+F=np.zeros((128,64,4),np.uint8); frng=np.random.RandomState(8)
+CAP,STALK,BULB,MYC,THREAD=(RAMPS[k] for k in('cap','stalk','bulb','mycelium','thread'))
+def block(u,v,w,h,d,colour):
+    """colour(x, y, z, face), all from -1 to 1, y grows down"""
+    at=lambda k,n:(k+.5)/n*2-1
+    def put_(x,y,col): F[y,x]=[*(int(round(q)) for q in col),255]
+    for i in range(w):
+        for k in range(d):
+            put_(u+d+i,v+k,colour(at(i,w),-1,-at(k,d),'up')); put_(u+d+w+i,v+k,colour(at(i,w),1,-at(k,d),'down'))
+    for y in range(h):
+        for k in range(d): put_(u+k,v+d+y,colour(-1,at(y,h),-at(k,d),'side')); put_(u+d+w+k,v+d+y,colour(1,at(y,h),at(k,d),'side'))
+        for i in range(w): put_(u+d+i,v+d+y,colour(at(i,w),at(y,h),-1,'side')); put_(u+2*d+w+i,v+d+y,colour(-at(i,w),at(y,h),1,'side'))
+# lit from the left like in Spore, the right half is in the shade
+def cap(x,y,z,f): return STALK[0] if f=='down' and max(abs(x),abs(z))<.75 else CAP[2] if x<-.05-.3*z*z and f!='down' else CAP[1] if x<.3 else CAP[0]
+def ring(x,y,z,f): return CAP[0] if f=='down' else CAP[2] if x<0 and (f=='up' or x>-.9) else CAP[1]
+def stem(x,y,z,f):
+    c=np.array(STALK[2] if x<0 else STALK[1],float); t=max(0,(y-.35)/.65)     # the foot takes on the colour of the chitin
+    return c*(1-t)+np.array(BL[0 if x>0 else 1])*t if y>.35 else c
+def ball(x,y,z): return BULB[int(np.clip(2.1-.75*x-.55*y-.3*z,0,3))]     # in pixels from its middle
+def stalk(x,y,z,f):
+    c=np.array(MYC[int(np.clip(2-1.5*x+frng.rand()*1.2,0,3))],float); t=max(0,(y-.2)/.8); return c*(1-t)+np.array(THREAD[0])*t
+block(0,0,2,12,2,stem); 
+# every layer of the cap is made of crossed boxes, so that it gets round
+for u,v,w,d in((0,64,10,6),(32,64,6,10),(0,28,8,8),(0,76,8,4),(24,76,4,8),(32,28,6,6),(0,86,6,4),(20,86,4,6)):
+    block(u,v,w,1,d,lambda x,y,z,f,w=w,d=d:cap(x*w/10,y,z*d/10,f))
+block(8,0,6,1,6,ring); block(32,0,4,1,4,ring); block(8,8,4,2,4,lambda x,y,z,f:ball(2*x,y,2*z)); block(24,8,2,4,2,lambda x,y,z,f:ball(x,2*y,z)); block(40,8,1,10,1,stalk); block(48,8,2,4,2,stalk)
+# what joins them to the chitin: a swelling and threads, mycelium in the middle that turns into the dark red flesh outside
+MELT=[BL[0],BL[1],THREAD[0],THREAD[1],THREAD[2],MYC[0],MYC[2]]
+def melt(t): return MELT[int(np.clip(t*6.99+(frng.rand()-.5)*1.3,0,6))]
+block(0,38,8,1,8,lambda x,y,z,f:melt(.5-.42*np.hypot(x,z))); block(32,38,6,1,6,lambda x,y,z,f:melt(.72-.4*np.hypot(x,z))); block(0,48,4,1,4,lambda x,y,z,f:melt(.95-.25*np.hypot(x,z)))
+for y in range(16):
+    for x in range(16):
+        d=np.hypot(x-7.5,y-7.5)/8; a=np.arctan2(y-7.5,x-7.5)
+        arm=abs(np.sin(a*3.5+d*2.2+np.sin(a*2)*.7))     # threads that run outwards and get thinner
+        if d<1 and (arm<.95-.85*d or frng.rand()<.55-.9*d): F[46+y,32+x]=[*melt(.9-.95*d),255]
 Image.fromarray(F).save(T+'fungi.png')
 m=field<8; field[m]=(field[m]-field[m].min())/(field[m].max()-field[m].min())
 def frame(i,mask):

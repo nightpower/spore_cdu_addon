@@ -10,8 +10,11 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+import java.util.EnumSet;
 
 /**
  * Shapes of the grown body parts, in the space of the player part they sit on. Arm parts are for the right arm,
@@ -39,6 +42,8 @@ public final class MutationModels {
     static final ResourceLocation[] CHITIN_GLOW_TEXTURES = {texture("chitin_glow_1"), texture("chitin_glow_2"), texture("chitin_glow_3")};
     static final ResourceLocation HEART_TEXTURE = texture("heart"), HEART_GLOW_TEXTURE = texture("heart_glow");
     static final ResourceLocation FUNGI_TEXTURE = texture("fungi");
+    /** Of Spore itself. */
+    static final ResourceLocation SHELF_TEXTURE = ResourceLocation.fromNamespaceAndPath("spore", "textures/block/wall_growths_big.png");
     public static final ResourceLocation BURST_TENTACLE_TEXTURE = texture("burst_tentacle");
     public static final ResourceLocation BURST_TENTACLE_GLOW_TEXTURE = texture("burst_tentacle_glow");
     /** The flesh of a hunger burst: frames 1 to 6 creep down a body part until it is covered, 7 to 11 leave it from the top. */
@@ -47,6 +52,7 @@ public final class MutationModels {
     private static final ModelLayerLocation CHITIN = layer("chitin_skin");
     private static final ModelLayerLocation HEART = layer("heart");
     private static final ModelLayerLocation FUNGI = layer("fungi");
+    private static final ModelLayerLocation SHELF = layer("shelf");
     private static final ModelLayerLocation FLESH = layer("burst_flesh");
     private static final ModelLayerLocation CLEAVER = layer("cleaver");
     private static final ModelLayerLocation CLAWS = layer("claws");
@@ -64,6 +70,7 @@ public final class MutationModels {
     final ScuteMesh[] scutes = new ScuteMesh[CHITIN_HEIGHTS.length];
     final ModelPart heart;
     final ModelPart fungi;
+    final ModelPart shelf;
     final ModelPart flesh;
     final ModelPart cleaver;
     final CleaverMesh blade;
@@ -78,6 +85,7 @@ public final class MutationModels {
         for (int i = 0; i < scutes.length; i++) scutes[i] = ScuteMesh.load(CHITIN_HEIGHTS[i], CHITIN_GLOW_TEXTURES[i]);
         heart = models.bakeLayer(HEART);
         fungi = models.bakeLayer(FUNGI);
+        shelf = models.bakeLayer(SHELF);
         flesh = models.bakeLayer(FLESH);
         cleaver = models.bakeLayer(CLEAVER);
         blade = CleaverMesh.load();
@@ -95,6 +103,7 @@ public final class MutationModels {
         event.registerLayerDefinition(CHITIN, () -> hull(0.29F, 0.56F));
         event.registerLayerDefinition(HEART, MutationModels::heart);
         event.registerLayerDefinition(FUNGI, MutationModels::fungi);
+        event.registerLayerDefinition(SHELF, MutationModels::shelf);
         event.registerLayerDefinition(FLESH, () -> hull(0.56F, 0.74F));
         event.registerLayerDefinition(CLEAVER, MutationModels::cleaver);
         event.registerLayerDefinition(CLAWS, MutationModels::claws);
@@ -165,21 +174,55 @@ public final class MutationModels {
         return LayerDefinition.create(mesh, 64, 16);
     }
 
-    /** The fungi on the chitin. They stand on the origin and grow up, the shelves grow out to the front. */
+    /**
+     * The fleshy fungus and the growing mycelium of Spore, one unit is one pixel of its pictures.
+     * They stand on the origin and grow up. The foot joins them to the chitin, the threads lie flat on a wall.
+     */
     public static LayerDefinition fungi() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         root.addOrReplaceChild("mushroom", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-0.5F, -2F, -0.5F, 1F, 2F, 1F)
-                .texOffs(0, 4).addBox(-1.5F, -2.7F, -1.5F, 3F, 1F, 3F)
-                .texOffs(12, 4).addBox(-1F, -3.3F, -1F, 2F, 1F, 2F), PartPose.ZERO);
-        root.addOrReplaceChild("bulb", CubeListBuilder.create()
-                .texOffs(4, 0).addBox(-0.5F, -2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(-0.1F, 0F, -0.1F))
-                .texOffs(8, 0).addBox(-1F, -3.4F, -1F, 2F, 2F, 2F, new CubeDeformation(-0.15F)), PartPose.ZERO);
-        root.addOrReplaceChild("shelf", CubeListBuilder.create()
-                .texOffs(0, 9).addBox(-2F, 0F, -2F, 4F, 1F, 2F, new CubeDeformation(0F, -0.2F, 0F))
-                .texOffs(12, 9).addBox(-1.9F, 1.5F, -1.6F, 3F, 1F, 2F, new CubeDeformation(0F, -0.25F, 0F)), PartPose.ZERO);
-        return LayerDefinition.create(mesh, 32, 16);
+                .texOffs(0, 0).addBox(-1F, -12F, -1F, 2F, 12F, 2F)
+                .texOffs(32, 0).addBox(-2F, -6F, -2F, 4F, 1F, 4F)
+                .texOffs(8, 0).addBox(-3F, -8F, -3F, 6F, 1F, 6F)
+                // Crossed boxes make the cap round, each a little lower than the other so that they do not flicker
+                .texOffs(0, 64).addBox(-5F, -12F, -3F, 10F, 1F, 6F)
+                .texOffs(32, 64).addBox(-3F, -12F, -5F, 6F, 1F, 10F, new CubeDeformation(0F, -0.03F, 0F))
+                .texOffs(0, 28).addBox(-4F, -12F, -4F, 8F, 1F, 8F, new CubeDeformation(0F, -0.06F, 0F))
+                .texOffs(0, 76).addBox(-4F, -13F, -2F, 8F, 1F, 4F)
+                .texOffs(24, 76).addBox(-2F, -13F, -4F, 4F, 1F, 8F, new CubeDeformation(0F, -0.03F, 0F))
+                .texOffs(32, 28).addBox(-3F, -13F, -3F, 6F, 1F, 6F, new CubeDeformation(0F, -0.06F, 0F))
+                .texOffs(0, 86).addBox(-3F, -14F, -2F, 6F, 1F, 4F)
+                .texOffs(20, 86).addBox(-2F, -14F, -3F, 4F, 1F, 6F, new CubeDeformation(0F, -0.03F, 0F)), PartPose.ZERO);
+        CubeListBuilder bulb = CubeListBuilder.create()
+                .texOffs(48, 8).addBox(-1F, -4F, -1F, 2F, 4F, 2F);
+        // Where the stalks stand and how high they are
+        for (float[] at : new float[][]{{0, 0, 10}, {-2.6F, 1, 6}, {2.4F, -1.4F, 7.5F}, {0.8F, 2.8F, 4}}) {
+            bulb.texOffs(40, 8).addBox(at[0] - 0.5F, -at[2], at[1] - 0.5F, 1F, at[2], 1F, new CubeDeformation(0.15F, 0F, 0.15F))
+                    .texOffs(8, 8).addBox(at[0] - 2F, -at[2] - 2F, at[1] - 2F, 4F, 2F, 4F, new CubeDeformation(-0.1F))
+                    .texOffs(24, 8).addBox(at[0] - 1F, -at[2] - 3F, at[1] - 1F, 2F, 4F, 2F);
+        }
+        root.addOrReplaceChild("bulb", bulb, PartPose.ZERO);
+        root.addOrReplaceChild("foot", CubeListBuilder.create()
+                .texOffs(0, 38).addBox(-4F, -0.6F, -4F, 8F, 1F, 8F)
+                .texOffs(32, 38).addBox(-3F, -1.3F, -3F, 6F, 1F, 6F)
+                .texOffs(0, 48).addBox(-2F, -2F, -2F, 4F, 1F, 4F), PartPose.ZERO);
+        root.addOrReplaceChild("threads", CubeListBuilder.create()
+                .texOffs(32, 46).addBox(-8F, -8F, 0F, 16F, 16F, 0F, EnumSet.of(Direction.NORTH)), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 128);
+    }
+
+    /** The big growths of Spore that hang on walls, for its own texture. They grow out to the front. Down is up in a model. */
+    public static LayerDefinition shelf() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        root.addOrReplaceChild("upper", CubeListBuilder.create()
+                .texOffs(-13, 0).addBox(-8F, 0F, -13F, 16F, 0F, 13F, EnumSet.of(Direction.DOWN)), PartPose.offsetAndRotation(0F, -1F, 0F, -0.3927F, 0F, 0F));
+        root.addOrReplaceChild("lower", CubeListBuilder.create()
+                .texOffs(3, 0).addBox(-8F, 0F, -13F, 16F, 0F, 13F, EnumSet.of(Direction.DOWN)), PartPose.offsetAndRotation(0F, 1F, 0F, 0.3927F, 0F, 0F));
+        root.addOrReplaceChild("threads", CubeListBuilder.create()
+                .texOffs(-12, 26).addBox(-5F, 0F, -12F, 10F, 0F, 12F, EnumSet.of(Direction.DOWN)), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 64);
     }
 
     public static LayerDefinition cleaver() {
@@ -265,10 +308,10 @@ public final class MutationModels {
         PartDefinition root = mesh.getRoot();
         PartDefinition wing = root.addOrReplaceChild("wing", CubeListBuilder.create()
                 .texOffs(40, 0).addBox(-0.8F, -0.8F, -0.8F, 9F, 1.6F, 1.6F)
-                .texOffs(0, 0).addBox(0F, 0.5F, 0F, 8F, 15F, 0F), PartPose.offset(1.6F, 2.2F, 2F));
+                .texOffs(0, 0).addBox(0F, 0.5F, 0F, 8F, 15F, 0F, EnumSet.of(Direction.SOUTH)), PartPose.offset(1.6F, 2.2F, 2F));
         PartDefinition outer = wing.addOrReplaceChild("outer", CubeListBuilder.create()
                 .texOffs(0, 15).addBox(-0.5F, -0.6F, -0.6F, 12F, 1.2F, 1.2F)
-                .texOffs(16, 0).addBox(0F, 0.5F, 0F, 12F, 15F, 0F), PartPose.offset(8F, 0F, 0F));
+                .texOffs(16, 0).addBox(0F, 0.5F, 0F, 12F, 15F, 0F, EnumSet.of(Direction.SOUTH)), PartPose.offset(8F, 0F, 0F));
         outer.addOrReplaceChild("hook", CubeListBuilder.create()
                 .texOffs(28, 15).addBox(0F, -0.4F, -0.4F, 3.2F, 0.8F, 0.8F), PartPose.offsetAndRotation(11.3F, 0F, 0F, 0F, 0F, 0.6109F));
         return LayerDefinition.create(mesh, 64, 32);
