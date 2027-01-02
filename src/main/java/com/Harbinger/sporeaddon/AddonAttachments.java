@@ -28,5 +28,16 @@ public final class AddonAttachments {
             () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.intRange(0, 100))
                     .sync(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
 
+    /** The mandara on the back of a player. Not saved: it is gone after leaving the world. */
+    public static final Supplier<AttachmentType<com.Harbinger.sporeaddon.mutation.skill.Bloom>> BLOOM = ATTACHMENTS.register("bloom",
+            () -> AttachmentType.builder(() -> new com.Harbinger.sporeaddon.mutation.skill.Bloom(0, 0, 0, 0, false))
+                    .sync(com.Harbinger.sporeaddon.mutation.skill.Bloom.STREAM_CODEC).build());
+
+    /** An infected mob that fights for a player because of the mandara. */
+    public static final Supplier<AttachmentType<com.Harbinger.sporeaddon.mutation.skill.Flowered>> FLOWERED = ATTACHMENTS.register("flowered",
+            () -> AttachmentType.builder(() -> com.Harbinger.sporeaddon.mutation.skill.Flowered.NONE)
+                    .serialize(com.Harbinger.sporeaddon.mutation.skill.Flowered.CODEC)
+                    .sync(com.Harbinger.sporeaddon.mutation.skill.Flowered.STREAM_CODEC).build());
+
     private AddonAttachments() {}
 }

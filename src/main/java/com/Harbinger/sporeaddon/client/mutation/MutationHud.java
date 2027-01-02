@@ -4,6 +4,7 @@ import com.Harbinger.sporeaddon.mutation.Mutation;
 import com.Harbinger.sporeaddon.mutation.MutationAbilities;
 import com.Harbinger.sporeaddon.mutation.MutationState;
 import com.Harbinger.sporeaddon.mutation.Mutations;
+import com.Harbinger.sporeaddon.mutation.skill.Mandara;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
 import net.minecraft.client.DeltaTracker;
@@ -18,10 +19,11 @@ import java.util.Set;
 final class MutationHud {
     private static final Mutation[] SHOWN = {Mutation.CLEAVER_ARM, Mutation.FACET_VISION, Mutation.SPORE_DASH, Mutation.WINGS,
             Mutation.SPORE_SHIELD, Mutation.PHEROMONES, Mutation.TENTACLE, Mutation.CHITIN,
-            Mutation.GROUND_SLAM, Mutation.COCOON, Mutation.HARPOON, Mutation.HEARTBEAT, Mutation.OFFSPRING, Mutation.FLESH_MEMORY};
+            Mutation.GROUND_SLAM, Mutation.COCOON, Mutation.HARPOON, Mutation.HEARTBEAT, Mutation.OFFSPRING, Mutation.FLESH_MEMORY,
+            Mutation.MANDARA};
     /** They have their place on the wheel, here they only show how long it still takes. */
     private static final Set<Mutation> ONLY_WAITING = EnumSet.of(Mutation.GROUND_SLAM, Mutation.COCOON, Mutation.HARPOON, Mutation.HEARTBEAT,
-            Mutation.OFFSPRING, Mutation.FLESH_MEMORY);
+            Mutation.OFFSPRING, Mutation.FLESH_MEMORY, Mutation.MANDARA);
     private static final int STEP = 18;
 
     private MutationHud() {}
@@ -51,6 +53,10 @@ final class MutationHud {
             if (mutation == Mutation.PHEROMONES && Mutations.isMasked(player)) {
                 on = true;
                 wait = state.remaining(MutationAbilities.PHEROMONES_ACTIVE, now);
+            }
+            if (mutation == Mutation.MANDARA && Mandara.isOpen(player)) {
+                on = true;
+                wait = Mandara.bloom(player).until() - now;
             }
             if (x < end && x < right) {
                 x = right;

@@ -76,6 +76,7 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
             wings(models, body, pose, buffers, light, overlay, player, GrowthAnimation.wings(player, partialTick), age);
         }
 
+        if (!SkillEffects.isInCocoon(player)) MandaraRenderer.render(body.body, pose, buffers, light, overlay, player, partialTick);
         TentacleRenderer.Maw maw = TentacleRenderer.maw(player, partialTick);
         // The maw opens in the same place and swallows the heart for that time
         if (maw == null && Mutations.has(player, Mutation.CHITIN)) heart(models, body, pose, buffers, light, overlay, player, age);

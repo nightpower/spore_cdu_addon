@@ -6,6 +6,7 @@ import com.Harbinger.sporeaddon.mutation.MutationEvents;
 import com.Harbinger.sporeaddon.mutation.MutationNetwork;
 import com.Harbinger.sporeaddon.mutation.Mutations;
 import com.Harbinger.sporeaddon.mutation.Tentacle;
+import com.Harbinger.sporeaddon.mutation.skill.Mandara;
 import com.Harbinger.sporeaddon.util.SporeMobs;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -56,7 +57,7 @@ public final class HungerBurst {
 
     /** Only infected mobs count, and only once the mutation is there. */
     public static void charge(ServerPlayer player, LivingEntity eaten) {
-        if (!Mutations.has(player, Mutation.HUNGER_BURST) || !SporeMobs.isSpore(eaten) || !(eaten instanceof Mob mob)) return;
+        if (!Mutations.has(player, Mutation.HUNGER_BURST) || !SporeMobs.isSpore(eaten) || Mandara.isFlowered(eaten) || !(eaten instanceof Mob mob)) return;
         DevourerState state = Devourer.get(player);
         if (isFull(state)) return;
         DevourerState charged = state.withCharge(state.charge()
@@ -126,7 +127,7 @@ public final class HungerBurst {
 
         List<Mob> caught = new ArrayList<>();
         List<Mob> near = new ArrayList<>(world.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(radius),
-                mob -> mob.isAlive() && mob.distanceToSqr(player) <= radius * radius && player.hasLineOfSight(mob)
+                mob -> mob.isAlive() && !Mandara.isFlowered(mob) && mob.distanceToSqr(player) <= radius * radius && player.hasLineOfSight(mob)
                         && !(mob instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerUUID() != null)));
         near.sort(Comparator.comparingDouble(player::distanceToSqr));
         for (Mob mob : near) {

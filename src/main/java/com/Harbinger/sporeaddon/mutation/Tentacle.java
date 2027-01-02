@@ -8,6 +8,7 @@ import com.Harbinger.sporeaddon.mutation.mixin.DeathLootInvoker;
 import com.Harbinger.sporeaddon.symbiosis.DnaBranch;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
+import com.Harbinger.sporeaddon.mutation.skill.Mandara;
 import com.Harbinger.sporeaddon.util.SporeMobs;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -88,7 +89,7 @@ public final class Tentacle {
     public static boolean canAbsorb(Player player, Mob mob) {
         if (!mob.isAlive() || mob.isInvulnerable() || mob.getHealth() > MutationConfig.TENTACLE_MAX_HEALTH.get()) return false;
         if (SporeMobs.isBoss(mob) || mob.getType().is(Tags.EntityTypes.BOSSES)) return false;
-        if (mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null) return false;
+        if (mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null || Mandara.isFlowered(mob)) return false;
         return mob instanceof Enemy || SporeMobs.isSpore(mob) || player.isShiftKeyDown() || !MutationConfig.TENTACLE_SNEAK_FOR_PEACEFUL.get();
     }
 
@@ -267,7 +268,13 @@ public final class Tentacle {
 
     /** A meal of a devourer: it feeds and may give DNA, but the mob is gone with everything it had. */
     public static void swallow(ServerPlayer player, Mob target, RandomSource random) {
+        // Grown on the player's own flower, there is nothing new to learn from it
+        boolean flowered = Mandara.isFlowered(target);
         Devourer.eat(player, target);
+        if (flowered) {
+            remove(player, target);
+            return;
+        }
         com.Harbinger.sporeaddon.mutation.skill.FleshMemory.remember(player, target);
         remove(player, target);
         double luck = Mutations.level(player, Mutation.DIGESTION) >= 3 ? DevourerConfig.DNA_BONUS.get() : 1;

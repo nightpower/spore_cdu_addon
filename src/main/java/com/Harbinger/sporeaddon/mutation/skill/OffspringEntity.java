@@ -135,14 +135,14 @@ public class OffspringEntity extends PathfinderMob implements OwnableEntity {
     }
 
     /** What it attacks without being told. Creepers would only blow up next to the owner. */
-    private static boolean isDanger(Mob mob, LivingEntity master) {
+    static boolean isDanger(Mob mob, LivingEntity master) {
         if (mob.getTarget() == master) return true;
         if (mob instanceof Creeper || mob instanceof NeutralMob neutral && !neutral.isAngry()) return false;
         return mob instanceof Enemy || SporeMobs.isSpore(mob);
     }
 
     private boolean mayFight(LivingEntity target) {
-        return target != this && target instanceof Mob && target.isAlive() && target.level() == level() && !target.isInvulnerable()
+        return target != this && target instanceof Mob && target.isAlive() && target.level() == level() && !target.isInvulnerable() && !Mandara.isFlowered(target)
                 && !(target instanceof OwnableEntity pet && pet.getOwnerUUID() != null);
     }
 

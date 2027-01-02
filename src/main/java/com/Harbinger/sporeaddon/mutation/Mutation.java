@@ -42,6 +42,9 @@ public enum Mutation {
 
     HEARTBEAT("heartbeat", DnaBranch.PERCEPTION, 3, ECHOLOCATION, 1, 15, 5, false),
 
+    /** A flower whose spores turn infected mobs to the side of the player. */
+    MANDARA("mandara", DnaBranch.PERCEPTION, 3, PHEROMONES, 1, 30, 10, false),
+
     // The first level is free, the other nine take DNA that only comes from absorbing mobs
     TENTACLE("tentacle", DnaBranch.ABSORPTION, 10, null, 1, 0, 0.1, true),
     ABSORPTION_CONTROL("absorption_control", DnaBranch.ABSORPTION, 1, TENTACLE, 10, 1, 0, false),

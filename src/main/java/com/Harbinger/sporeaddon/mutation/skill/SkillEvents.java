@@ -16,12 +16,14 @@ public final class SkillEvents {
         Harpoon.tick(player);
         Cocoon.tick(player);
         GroundSlam.tick(player);
+        Mandara.tick(player);
     }
 
     public static void forget(ServerPlayer player) {
         Harpoon.forget(player);
         Cocoon.forget(player);
         GroundSlam.forget(player);
+        Mandara.forget(player);
     }
 
     /** After everyone who lowers or cancels it. */

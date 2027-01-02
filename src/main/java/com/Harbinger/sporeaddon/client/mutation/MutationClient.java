@@ -69,6 +69,9 @@ public final class MutationClient {
     static final KeyMapping MEMORY = key("flesh_memory", GLFW.GLFW_KEY_UNKNOWN);
     static final KeyMapping OFFSPRING = key("offspring", GLFW.GLFW_KEY_UNKNOWN);
 
+    /** Held until the flower is open. H and P already open screens in many packs. */
+    static final KeyMapping MANDARA = key("mandara", GLFW.GLFW_KEY_O);
+
     private static boolean jumpHeld, sneakHeld;
     private static boolean wasInAir;
 
@@ -87,7 +90,7 @@ public final class MutationClient {
         @SubscribeEvent
         public static void registerKeys(RegisterKeyMappingsEvent event) {
             for (KeyMapping mapping : new KeyMapping[]{TREE, CLEAVER, NIGHT_VISION, DASH, PHEROMONES, DEVOUR, BURST, WHEEL,
-                    HARPOON, COCOON, HEARTBEAT, GROUND_SLAM, MEMORY, OFFSPRING}) event.register(mapping);
+                    HARPOON, COCOON, HEARTBEAT, GROUND_SLAM, MEMORY, OFFSPRING, MANDARA}) event.register(mapping);
         }
 
         @SubscribeEvent
@@ -141,9 +144,10 @@ public final class MutationClient {
             devour(player);
             burst(player);
             cocoon(player);
+            mandara(player);
         }
 
-        private static boolean devouring, bursting, inCocoon;
+        private static boolean devouring, bursting, inCocoon, blooming;
 
         /** The server counts how long the key is held. */
         private static void burst(LocalPlayer player) {
@@ -156,6 +160,12 @@ public final class MutationClient {
             boolean held = COCOON.isDown() && Minecraft.getInstance().screen == null && Mutations.has(player, Mutation.COCOON);
             if (held != inCocoon) ask(held ? Ability.COCOON : Ability.COCOON_STOP, 0, 0);
             inCocoon = held;
+        }
+
+        private static void mandara(LocalPlayer player) {
+            boolean held = MANDARA.isDown() && Minecraft.getInstance().screen == null && Mutations.has(player, Mutation.MANDARA);
+            if (held != blooming) ask(held ? Ability.MANDARA : Ability.MANDARA_STOP, 0, 0);
+            blooming = held;
         }
 
         /** Held, not pressed: letting go of the key lets go of the mob. */

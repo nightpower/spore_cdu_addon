@@ -43,6 +43,8 @@ public class SporeAddon {
         modEventBus.addListener(com.Harbinger.sporeaddon.mutation.MutationNetwork::register);
         NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.mutation.MutationEvents.class);
         NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.mutation.skill.SkillEvents.class);
+        NeoForge.EVENT_BUS.register(com.Harbinger.sporeaddon.mutation.skill.Mandara.class);
+        AddonParticles.PARTICLES.register(modEventBus);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             modContainer.registerConfig(ModConfig.Type.CLIENT, com.Harbinger.sporeaddon.client.mutation.MutationClientConfig.SPEC);
             com.Harbinger.sporeaddon.client.AddonSettingsScreen.register(modContainer);

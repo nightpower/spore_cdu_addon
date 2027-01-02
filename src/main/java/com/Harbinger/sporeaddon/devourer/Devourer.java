@@ -4,6 +4,8 @@ import com.Harbinger.Spore.Sentities.BaseEntities.Calamity;
 import com.Harbinger.sporeaddon.AddonAttachments;
 import com.Harbinger.sporeaddon.SporeAddon;
 import com.Harbinger.sporeaddon.mutation.Mutation;
+import com.Harbinger.sporeaddon.mutation.skill.Mandara;
+import com.Harbinger.sporeaddon.mutation.skill.SkillConfig;
 import com.Harbinger.sporeaddon.mutation.Mutations;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
@@ -123,6 +125,7 @@ public final class Devourer {
     }
 
     public static boolean isWeakEnough(Player player, Mob mob) {
+        if (Mandara.isOwnedBy(mob, player)) return true;
         if (!Food.isHostile(mob) && mob.getMaxHealth() <= DevourerConfig.STRONG_PEACEFUL_HEALTH.get()) return true;
         return mob.getHealth() < mob.getMaxHealth() * DevourerConfig.threshold(Mutations.level(player, Mutation.GRIP));
     }
@@ -133,9 +136,10 @@ public final class Devourer {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         return player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(range),
-                        mob -> isEdible(mob) && mob.getBoundingBox().distanceToSqr(eye) <= range * range
+                        mob -> isEdible(mob) && (!Mandara.isFlowered(mob) || Mandara.isOwnedBy(mob, player)) && mob.getBoundingBox().distanceToSqr(eye) <= range * range
                                 && aim(eye, look, mob) > AIM && player.hasLineOfSight(mob))
-                .stream().sorted(Comparator.comparingDouble(mob -> -aim(eye, look, mob))).toList();
+                // The player's own fighters only if there is nothing else
+                .stream().sorted(Comparator.<Mob, Boolean>comparing(Mandara::isFlowered).thenComparingDouble(mob -> -aim(eye, look, mob))).toList();
     }
 
     private static double aim(Vec3 eye, Vec3 look, Mob mob) {
@@ -151,7 +155,8 @@ public final class Devourer {
         Food food = Food.of(mob);
         int digestion = Mutations.level(player, Mutation.DIGESTION);
         DevourerState state = get(player);
-        state = state.withHunger(state.hunger() + food.satiety() * (digestion >= 2 ? 1 + DevourerConfig.DIGESTION_SATIETY.get() : 1));
+        double share = Mandara.isFlowered(mob) ? SkillConfig.MANDARA_SATIETY.get() : 1;
+        state = state.withHunger(state.hunger() + share * food.satiety() * (digestion >= 2 ? 1 + DevourerConfig.DIGESTION_SATIETY.get() : 1));
         if (isDivine(player)) {
             state = state.withStack(food.fury(), DevourerConfig.DIVINE_MINUTES.get() * 60 * SECOND);
         } else if (Mutations.has(player, Mutation.FURY)) {

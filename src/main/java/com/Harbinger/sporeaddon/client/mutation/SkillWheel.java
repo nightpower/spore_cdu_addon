@@ -6,6 +6,8 @@ import com.Harbinger.sporeaddon.mutation.MutationAbilities;
 import com.Harbinger.sporeaddon.mutation.MutationNetwork.Ability;
 import com.Harbinger.sporeaddon.mutation.MutationState;
 import com.Harbinger.sporeaddon.mutation.Mutations;
+import com.Harbinger.sporeaddon.mutation.skill.Bloom;
+import com.Harbinger.sporeaddon.mutation.skill.Mandara;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -39,6 +41,7 @@ final class SkillWheel {
             new Skill(Mutation.HEARTBEAT, Ability.HEARTBEAT, MutationClient.HEARTBEAT),
             new Skill(Mutation.FACET_VISION, Ability.NIGHT_VISION, MutationClient.NIGHT_VISION),
             new Skill(Mutation.PHEROMONES, Ability.PHEROMONES, MutationClient.PHEROMONES),
+            new Skill(Mutation.MANDARA, Ability.MANDARA, MutationClient.MANDARA),
             new Skill(Mutation.FLESH_MEMORY, Ability.MEMORY, MutationClient.MEMORY),
             new Skill(Mutation.OFFSPRING, Ability.OFFSPRING, MutationClient.OFFSPRING),
             new Skill(Mutation.HUNGER_BURST, Ability.BURST, MutationClient.BURST),
@@ -100,10 +103,15 @@ final class SkillWheel {
         MutationClient.ask(skill.ability, player.input.forwardImpulse, player.input.leftImpulse);
     }
 
-    /** Ends the cocoon, or the burst that was started here. Returns false if there is nothing to end. */
+    /** Ends the cocoon, a flower that is still opening, or the burst that was started here. Returns false if there is nothing to end. */
     static boolean stop(LocalPlayer player) {
         if (SkillEffects.isInCocoon(player)) {
             MutationClient.ask(Ability.COCOON_STOP, 0, 0);
+            return true;
+        }
+        Bloom bloom = Mandara.bloom(player);
+        if (bloom != null && !bloom.open() && !bloom.isOver(player.level().getGameTime())) {
+            MutationClient.ask(Ability.MANDARA_STOP, 0, 0);
             return true;
         }
         long since = player.level().getGameTime() - burstSince;
@@ -208,7 +216,11 @@ final class SkillWheel {
         graphics.fill(x - 1, y - 1, x + 1, y + 1, 0xFFFFE6CF);
     }
 
-    private static long wait(LocalPlayer player, MutationState state, Skill skill) { return state.remaining(skill.mutation.id, player.level().getGameTime()); }
+    private static long wait(LocalPlayer player, MutationState state, Skill skill) {
+        // An open flower takes orders
+        if (skill.mutation == Mutation.MANDARA && Mandara.isOpen(player)) return 0;
+        return state.remaining(skill.mutation.id, player.level().getGameTime());
+    }
 
     private static String seconds(long ticks) { return String.valueOf((ticks + 19) / 20); }
 
@@ -234,6 +246,9 @@ final class SkillWheel {
     }
 
     private static Component hint(LocalPlayer player, MutationState state, Skill skill) {
+        if (skill.mutation == Mutation.MANDARA && Mandara.isOpen(player)) {
+            return Component.translatable("gui.sporeaddon.wheel.order", seconds(Mandara.bloom(player).until() - player.level().getGameTime()));
+        }
         long wait = wait(player, state, skill);
         if (wait > 0) return Component.translatable("gui.sporeaddon.wheel.cooldown", seconds(wait));
         String missing = missing(player, state, skill);
@@ -243,7 +258,7 @@ final class SkillWheel {
             case FACET_VISION -> onOff(Mutations.has(player, Mutation.FACET_VISION));
             case PHEROMONES -> Mutations.isMasked(player) ? Component.translatable("gui.sporeaddon.wheel.active",
                     seconds(state.remaining(MutationAbilities.PHEROMONES_ACTIVE, player.level().getGameTime()))) : Component.translatable("gui.sporeaddon.wheel.ready");
-            case COCOON, HUNGER_BURST -> Component.translatable("gui.sporeaddon.wheel.stop", MutationClient.WHEEL.getTranslatedKeyMessage());
+            case COCOON, HUNGER_BURST, MANDARA -> Component.translatable("gui.sporeaddon.wheel.stop", MutationClient.WHEEL.getTranslatedKeyMessage());
             default -> Component.translatable("gui.sporeaddon.wheel.ready");
         };
     }

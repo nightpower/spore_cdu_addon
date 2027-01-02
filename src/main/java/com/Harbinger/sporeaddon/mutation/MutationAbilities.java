@@ -6,6 +6,7 @@ import com.Harbinger.sporeaddon.mutation.skill.FleshMemory;
 import com.Harbinger.sporeaddon.mutation.skill.GroundSlam;
 import com.Harbinger.sporeaddon.mutation.skill.Harpoon;
 import com.Harbinger.sporeaddon.mutation.skill.Heartbeat;
+import com.Harbinger.sporeaddon.mutation.skill.Mandara;
 import com.Harbinger.sporeaddon.mutation.skill.Offspring;
 import com.Harbinger.Spore.Sentities.BaseEntities.UtilityEntity;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
@@ -49,6 +50,11 @@ public final class MutationAbilities {
             case SLAM -> GroundSlam.slam(player);
             case MEMORY -> FleshMemory.use(player);
             case OFFSPRING -> Offspring.use(player);
+            case MANDARA -> {
+                if (Mandara.isOpen(player)) Mandara.command(player);
+                else Mandara.start(player);
+            }
+            case MANDARA_STOP -> Mandara.stop(player);
             case DEVOUR_STOP -> Tentacle.letGo(player);
         }
     }
