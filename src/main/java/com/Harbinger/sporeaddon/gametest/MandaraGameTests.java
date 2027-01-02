@@ -105,6 +105,16 @@ public class MandaraGameTests {
         });
     }
 
+    @GameTest(template = EMPTY, batch = "mandara10")
+    public static void everyLevelAddsAMinuteAndABlock(GameTestHelper helper) {
+        helper.assertTrue(Mutation.MANDARA.maxLevel == 5, "not five levels");
+        for (int level = 1; level <= 5; level++) {
+            helper.assertTrue(Mandara.ticks(level) == level * 1200, "wrong time at level " + level);
+            helper.assertTrue(Mandara.radius(level) == 5 + level, "wrong radius at level " + level);
+        }
+        helper.succeed();
+    }
+
     /** With its own will: it lets go of the player and turns against its like. */
     @GameTest(template = EMPTY, batch = "mandara3", timeoutTicks = 400)
     public static void floweredMobsFightForThePlayer(GameTestHelper helper) {
@@ -195,6 +205,8 @@ public class MandaraGameTests {
         helper.runAfterDelay(opened() + 80, () -> {
             helper.assertTrue(!Mandara.isOpen(player) && Mandara.bloom(player) == null || Mandara.bloom(player).isOver(helper.getLevel().getGameTime()), "still open");
             helper.assertTrue(mob.isRemoved(), "outlives the flower");
+            long wait = Mutations.state(player).remaining(Mutation.MANDARA.id, helper.getLevel().getGameTime());
+            helper.assertTrue(wait > SkillConfig.MANDARA_COOLDOWN.get() - 40 && wait <= SkillConfig.MANDARA_COOLDOWN.get(), "wrong cooldown: " + wait);
             helper.succeed();
         });
     }

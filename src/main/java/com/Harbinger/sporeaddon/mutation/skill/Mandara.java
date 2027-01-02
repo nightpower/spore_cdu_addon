@@ -123,6 +123,8 @@ public final class Mandara {
         forget(player);
         Bloom bloom = bloom(player);
         long now = player.level().getGameTime();
+        // It may end early, then the rest of its time does not count
+        if (bloom != null && bloom.open()) MutationAbilities.startCooldown(player, Mutation.MANDARA, SkillConfig.MANDARA_COOLDOWN.get());
         if (bloom != null && !bloom.isOver(now)) player.setData(AddonAttachments.BLOOM.get(), bloom.endingAt(now));
         player.level().playSound(null, player.blockPosition(), SoundEvents.SPORE_BLOSSOM_BREAK, SoundSource.PLAYERS, 1, 0.6F);
     }
@@ -214,7 +216,7 @@ public final class Mandara {
 
     private static void open(ServerPlayer player, Bloom bloom) {
         player.setData(AddonAttachments.BLOOM.get(), bloom.opened());
-        MutationAbilities.spend(player, Mutation.MANDARA, Math.max(ticks(bloom.level()), SkillConfig.MANDARA_COOLDOWN.get()));
+        MutationAbilities.spend(player, Mutation.MANDARA, ticks(bloom.level()) + SkillConfig.MANDARA_COOLDOWN.get());
         player.serverLevel().sendParticles(AddonParticles.MANDARA.get(), player.getX(), player.getY(0.75), player.getZ(), 80, 0.3, 0.3, 0.3, 0.25);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PUFFER_FISH_BLOW_OUT, SoundSource.PLAYERS, 1.5F, 0.5F);
         player.level().playSound(null, player.blockPosition(), SoundEvents.FLOWERING_AZALEA_BREAK, SoundSource.PLAYERS, 1.5F, 0.6F);

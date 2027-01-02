@@ -95,15 +95,15 @@ public final class SkillConfig {
         builder.push("mandara");
         MANDARA_OPENING = builder.comment("How long the key has to be held until the flower is open").defineInRange("opening", 40, 1, 1200);
         MANDARA_RADIUS = builder.comment("Reach of the spores at level 1 in blocks").defineInRange("radius", 6.0, 1, 32);
-        MANDARA_RADIUS_PER_LEVEL = builder.defineInRange("radiusPerLevel", 2.0, 0, 16);
-        MANDARA_TIME = builder.comment("How long the flower and the mobs live at level 1").defineInRange("time", 600, 20, 72000);
-        MANDARA_TIME_PER_LEVEL = builder.defineInRange("timePerLevel", 300, 0, 72000);
+        MANDARA_RADIUS_PER_LEVEL = builder.defineInRange("radiusPerLevel", 1.0, 0, 16);
+        MANDARA_TIME = builder.comment("How long the flower and the mobs live at level 1").defineInRange("time", 1200, 20, 72000);
+        MANDARA_TIME_PER_LEVEL = builder.defineInRange("timePerLevel", 1200, 0, 72000);
         MANDARA_MOBS = builder.comment("How many mobs may have a flower at once at level 1").defineInRange("mobs", 4, 1, 100);
         MANDARA_MOBS_PER_LEVEL = builder.defineInRange("mobsPerLevel", 3, 0, 100);
         MANDARA_PAUSE = builder.comment("Time between one mob and the next").defineInRange("pause", 10, 1, 1200);
         MANDARA_SPREAD = builder.comment("Chance that the flower of a killed mob takes over another one near it").defineInRange("spreadChance", 0.5, 0, 1);
         MANDARA_SATIETY = builder.comment("Part of the usual satiety such a mob gives a devourer").defineInRange("satiety", 0.5, 0, 1);
-        MANDARA_COOLDOWN = builder.comment("Counted from the moment the flower is open").defineInRange("cooldown", 2400, 0, 72000);
+        MANDARA_COOLDOWN = builder.comment("Counted from the moment the flower withers").defineInRange("cooldown", 2400, 0, 72000);
         builder.pop();
 
         builder.pop();
