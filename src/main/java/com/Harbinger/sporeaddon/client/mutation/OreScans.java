@@ -13,12 +13,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -39,8 +42,16 @@ final class OreScans {
     /** A growth on the side of a block. {@code delay}: ticks until the threads have got there. */
     record Bud(BlockPos wall, BlockState state, float delay, float size, float yaw, float x, float z) {}
 
-    /** A writhing tentacle, its root relative to the touched side. */
-    record Root(float x, float z, float delay, float length, float turn, float phase) {}
+    /** A tentacle that crawls over the wall. Its way starts at the touched side, up is away from the wall. */
+    record Root(List<Vec3> way, float phase) {}
+
+    private static final int TENTACLES = 11;
+    private static final float STEP = 0.25F, LIES = 0.035F;
+    /** Ticks the tentacles need for a block. The growths come out behind their tips. */
+    static final float PACE = 2.2F;
+
+    /** How much of the tentacle is out after that time. */
+    static float reach(Root root, float since) { return Mth.clamp(since / PACE / STEP / (root.way.size() - 1), 0, 1); }
 
     record Ore(BlockPos pos, int from) {}
 
@@ -95,7 +106,7 @@ final class OreScans {
             while (!open.isEmpty()) {
                 BlockPos wall = open.poll();
                 float distance = (float) Math.sqrt(wall.distSqr(at));
-                float delay = distance * 2.2F + random.nextFloat() * 3, thin = 1 - Mth.square(distance / (radius + 1));
+                float delay = 1 + distance * PACE + random.nextFloat() * 3, thin = 1 - Mth.square(distance / (radius + 1));
                 if (random.nextFloat() < 0.25F + thin) {
                     buds.add(new Bud(wall, block("mycelium_veins"), delay, 1, random.nextInt(4) * 90, 0, 0));
                 }
@@ -114,15 +125,39 @@ final class OreScans {
                     }
                 }
             }
-            for (int i = 0; i < 9; i++) {
-                float turn = i * 2.4F + random.nextFloat() * 0.6F, away = 0.15F + 0.28F * i * random.nextFloat();
-                roots.add(new Root(Mth.cos(turn) * away, Mth.sin(turn) * away, random.nextFloat() * 8, 0.45F + 0.5F * random.nextFloat(), turn,
-                        random.nextFloat() * Mth.TWO_PI));
+            for (int i = 0; i < TENTACLES; i++) crawl(level, random, (i + 0.7F * random.nextFloat()) * Mth.TWO_PI / TENTACLES, radius);
+        }
+
+        /** One tentacle away from the hand, flat on the wall, up and down its steps and as far as the wall goes. */
+        private void crawl(ClientLevel level, RandomSource random, float turn, int radius) {
+            List<Vec3> points = new ArrayList<>();
+            float x = 0, z = 0, bend = (random.nextFloat() - 0.5F) * 0.12F, phase = random.nextFloat() * Mth.TWO_PI;
+            int height = 0;
+            double length = radius * (0.6 + 0.4 * random.nextFloat());
+            for (int i = 0; i * STEP <= length; i++) {
+                Vector3f way = face.getRotation().transform(new Vector3f(x, 0, z));
+                BlockPos below = BlockPos.containing(Vec3.atCenterOf(at).add(way.x, way.y, way.z));
+                boolean found = false;
+                for (int step : new int[]{0, 1, -1}) {
+                    if (!isSurface(level, below.relative(face, height + step), face)) continue;
+                    height += step;
+                    found = true;
+                    break;
+                }
+                if (!found) break;
+                points.add(new Vec3(x, height + LIES, z));
+                turn += bend + 0.22F * Mth.sin(i * 0.55F + phase);
+                x += Mth.cos(turn) * STEP;
+                z += Mth.sin(turn) * STEP;
             }
+            if (points.size() > 2) roots.add(new Root(points, phase));
         }
 
         private void tick(ClientLevel level) {
             age++;
+            if (wave == null && age == end() - 34) {
+                level.playLocalSound(at, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.PLAYERS, 1, 0.45F, false);
+            }
             glows.removeIf(glow -> age - glow.from > GLOW);
             if (wave != null && !wave.isOver()) {
                 for (BlockPos pos : wave.front()) {
@@ -143,8 +178,19 @@ final class OreScans {
             }
         }
 
-        /** 1, and down to 0 at the very end. */
-        float left(float partialTick) { return Mth.clamp((end() - age - partialTick) / GONE, 0, 1); }
+        /**
+         * Ticks since something that comes out after {@code delay} has come out. On a wall everything is drawn back in at the end the way
+         * it came, the last first, so this runs backwards then.
+         */
+        float since(float delay, float partialTick) {
+            float time = age + partialTick;
+            return (wave == null ? Math.min(time, end() - time) : time) - delay;
+        }
+
+        boolean isDrawnIn() { return wave == null && age > end() / 2; }
+
+        /** For the infected ground: 1, and down to 0 at the very end. */
+        float left(float partialTick) { return wave == null ? 1 : Mth.clamp((end() - age - partialTick) / GONE, 0, 1); }
 
         private int end() { return Math.max(Math.max(doneAt, lastFound), age < doneAt || doneAt < 0 ? age : 0) + ticks; }
 

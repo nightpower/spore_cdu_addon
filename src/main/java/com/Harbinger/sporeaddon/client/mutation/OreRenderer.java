@@ -77,12 +77,18 @@ final class OreRenderer {
         float time = scan.age + partialTick, left = scan.left(partialTick);
         if (left <= 0 || Vec3.atCenterOf(scan.at).distanceToSqr(camera) > 64 * 64) return;
         for (OreScans.Bud bud : scan.buds) {
-            float since = time - bud.delay();
+            float since = scan.since(bud.delay(), partialTick);
             if (since <= 0 || !OreScans.isSurface(level, bud.wall(), scan.face)) continue;
             float out = Math.min(1, since / 7);
             // Springs up too far, then breathes
             float size = bud.size() * left * out * (1 + 0.35F * Mth.sin(out * Mth.PI) + 0.05F * Mth.sin(time * 0.15F + bud.yaw()));
             pose.pushPose();
+            if (out < 1 && scan.isDrawnIn()) {
+                // Dragged along towards the place the hand has touched
+                Vec3 way = Vec3.atLowerCornerOf(scan.at.subtract(bud.wall()));
+                way = way.scale((1 - out) * Math.min(1, 1.2 / Math.max(0.01, way.length())));
+                pose.translate(way.x, way.y, way.z);
+            }
             onto(pose, bud.wall(), scan.face, camera);
             pose.translate(bud.x(), 0, bud.z());
             pose.mulPose(Axis.YP.rotationDegrees(bud.yaw()));
@@ -97,17 +103,16 @@ final class OreRenderer {
         onto(pose, scan.at, scan.face, camera);
         VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(MutationModels.BURST_TENTACLE_TEXTURE));
         for (OreScans.Root root : scan.roots) {
-            float reach = Math.min(1, (time - root.delay()) / 10) * left;
-            if (reach <= 0.03F) continue;
-            Vec3 at = new Vec3(root.x(), -0.05, root.z()), away = new Vec3(Mth.cos(root.turn()), 0, Mth.sin(root.turn()));
-            List<Vec3> points = new ArrayList<>();
-            points.add(at);
-            for (int i = 0; i < JOINTS; i++) {
-                float share = (float) i / JOINTS, bend = 0.2F + 1.9F * share + 0.45F * share * Mth.sin(time * 0.2F + root.phase() - share * 3);
-                at = at.add(new Vec3(0, Mth.cos(bend), 0).add(away.scale(Mth.sin(bend))).scale(root.length() / JOINTS));
-                points.add(at);
+            float since = scan.since(0, partialTick), reach = OreScans.reach(root, since) * left;
+            if (reach <= 0.01F) continue;
+            List<Vec3> way = root.way(), points = new ArrayList<>(way.size());
+            for (int i = 0; i < way.size(); i++) {
+                Vec3 at = way.get(i), along = way.get(Math.min(i + 1, way.size() - 1)).subtract(way.get(Math.max(i - 1, 0)));
+                // Winds from side to side without ever leaving the wall
+                Vec3 beside = new Vec3(-along.z, 0, along.x).normalize();
+                points.add(at.add(beside.scale(0.07 * Math.min(1, i / 4.0) * Mth.sin(time * 0.16F + root.phase() - i * 0.6F))));
             }
-            TentacleRenderer.draw(MutationModels.baked, points, reach, pose, Vec3.ZERO, buffer, light(level, scan.at.relative(scan.face), time), 0.42F);
+            TentacleRenderer.draw(MutationModels.baked, points, reach, pose, Vec3.ZERO, buffer, light(level, scan.at.relative(scan.face), since), 0.5F);
         }
         pose.popPose();
     }
@@ -163,8 +168,8 @@ final class OreRenderer {
             for (OreScans.Ore ore : ores) {
                 BlockState state = level.getBlockState(ore.pos());
                 // Mined meanwhile
-                if (!OreSense.isOre(state)) continue;
-                float in = Math.min(1, (time - ore.from()) / 6), beat = MutationLayer.heartbeat(time - ore.from());
+                if (!OreSense.isOre(state) || scan.since(ore.from(), partialTick) <= 0) continue;
+                float in = Mth.clamp(scan.since(ore.from(), partialTick) / 6, 0, 1), beat = MutationLayer.heartbeat(time - ore.from());
                 float size = in * (1 + 0.4F * Mth.sin(in * Mth.PI)) * (0.9F + 0.06F * beat);
                 float alpha = left * in * (pass == 0 ? 0.72F + 0.28F * beat : 0.9F);
                 pose.pushPose();
