@@ -232,6 +232,9 @@ public final class SkillEffects {
                 }
             }
             case SLAM -> ROWS.add(new Row(effect));
+            case ORE_TOUCH, ORE_WAVE -> {
+                if (level.getEntity(id) instanceof Player player) OreScans.start(level, player, effect, effect.kind() == SkillEffect.Kind.ORE_WAVE);
+            }
         }
     }
 
@@ -258,6 +261,7 @@ public final class SkillEffects {
         SPIKES.clear();
         ROWS.clear();
         PULSES.clear();
+        OreScans.SCANS.clear();
         HeartPace.clear();
     }
 
@@ -292,6 +296,7 @@ public final class SkillEffects {
         SPIKES.forEach(spike -> spike.age++);
         SPIKES.removeIf(spike -> spike.age > Spike.RISE + Spike.STAND + Spike.SINK);
 
+        OreScans.tick(level);
         PULSES.forEach(pulse -> pulse.tick(level));
         PULSES.removeIf(pulse -> pulse.age > pulse.ticks && !pulse.isRunning());
     }
@@ -461,6 +466,7 @@ public final class SkillEffects {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || level == null || MutationModels.baked == null) return;
         SkillRenderer.render(event, level);
         CocoonRenderer.render(event, level);
+        OreRenderer.render(event, level);
     }
 
     // ---- The wave of the heart ----

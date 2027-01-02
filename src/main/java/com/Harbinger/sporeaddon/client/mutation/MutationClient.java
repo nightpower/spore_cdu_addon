@@ -8,6 +8,7 @@ import com.Harbinger.sporeaddon.mutation.MutationNetwork.Ability;
 import com.Harbinger.sporeaddon.mutation.MutationNetwork.AbilityRequest;
 import com.Harbinger.sporeaddon.mutation.Mutations;
 import com.Harbinger.sporeaddon.mutation.Tentacle;
+import com.Harbinger.sporeaddon.mutation.skill.OreSense;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -20,6 +21,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -72,6 +75,9 @@ public final class MutationClient {
     /** Held until the flower is open. H and P already open screens in many packs. */
     static final KeyMapping MANDARA = key("mandara", GLFW.GLFW_KEY_O);
 
+    /** Brings the hand of roots out. It works with the button that uses blocks. */
+    static final KeyMapping ORE_HAND = key("ore_sense", GLFW.GLFW_KEY_SEMICOLON);
+
     private static boolean jumpHeld, sneakHeld;
     private static boolean wasInAir;
 
@@ -90,7 +96,7 @@ public final class MutationClient {
         @SubscribeEvent
         public static void registerKeys(RegisterKeyMappingsEvent event) {
             for (KeyMapping mapping : new KeyMapping[]{TREE, CLEAVER, NIGHT_VISION, DASH, PHEROMONES, DEVOUR, BURST, WHEEL,
-                    HARPOON, COCOON, HEARTBEAT, GROUND_SLAM, MEMORY, OFFSPRING, MANDARA}) event.register(mapping);
+                    HARPOON, COCOON, HEARTBEAT, GROUND_SLAM, MEMORY, OFFSPRING, MANDARA, ORE_HAND}) event.register(mapping);
         }
 
         @SubscribeEvent
@@ -140,6 +146,7 @@ public final class MutationClient {
             while (GROUND_SLAM.consumeClick()) ask(Ability.SLAM, 0, 0);
             while (MEMORY.consumeClick()) ask(Ability.MEMORY, 0, 0);
             while (OFFSPRING.consumeClick()) ask(Ability.OFFSPRING, 0, 0);
+            while (ORE_HAND.consumeClick()) ask(Ability.ORE_HAND, 0, 0);
             SkillWheel.tick(minecraft, player);
             devour(player);
             burst(player);
@@ -204,6 +211,15 @@ public final class MutationClient {
             // The mouse belongs to the wheel, and a click ends what runs on by itself
             if (SkillWheel.isOpen() || player != null && event.isUseItem() && SkillWheel.stop(player)) {
                 event.setSwingHand(false);
+                event.setCanceled(true);
+                return;
+            }
+            // Sneaking uses the block as always
+            if (player != null && event.isUseItem() && event.getHand() == InteractionHand.MAIN_HAND && OreSense.isOut(player) && !player.isShiftKeyDown()
+                    && Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+                boolean ready = Mutations.state(player).remaining(Mutation.ORE_SENSE.id, player.level().getGameTime()) == 0;
+                if (ready) ask(Ability.ORE_TOUCH, 0, 0);
+                event.setSwingHand(ready);
                 event.setCanceled(true);
                 return;
             }

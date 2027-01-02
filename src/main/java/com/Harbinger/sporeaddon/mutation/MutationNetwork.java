@@ -101,7 +101,7 @@ public final class MutationNetwork {
     }
 
     public enum Ability { CLEAVER, NIGHT_VISION, DASH, WING_BURST, PHEROMONES, TENTACLE, DEVOUR, DEVOUR_STOP, BURST, BURST_STOP,
-        HARPOON, HARPOON_STOP, COCOON, COCOON_STOP, HEARTBEAT, SLAM, MEMORY, OFFSPRING, MANDARA, MANDARA_STOP }
+        HARPOON, HARPOON_STOP, COCOON, COCOON_STOP, HEARTBEAT, SLAM, MEMORY, OFFSPRING, MANDARA, MANDARA_STOP, ORE_HAND, ORE_TOUCH }
 
     /** A key press. {@code forward} and {@code left} are the held movement keys and only matter for the dash. */
     public record AbilityRequest(Ability ability, byte forward, byte left) implements CustomPacketPayload {

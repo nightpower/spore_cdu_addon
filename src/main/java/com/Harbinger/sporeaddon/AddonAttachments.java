@@ -33,6 +33,10 @@ public final class AddonAttachments {
             () -> AttachmentType.builder(() -> new com.Harbinger.sporeaddon.mutation.skill.Bloom(0, 0, 0, 0, false))
                     .sync(com.Harbinger.sporeaddon.mutation.skill.Bloom.STREAM_CODEC).build());
 
+    /** The hand that feels for ore is out. Not saved, like the mandara. */
+    public static final Supplier<AttachmentType<Boolean>> ORE_HAND = ATTACHMENTS.register("ore_hand",
+            () -> AttachmentType.builder(() -> false).sync(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
+
     /** An infected mob that fights for a player because of the mandara. */
     public static final Supplier<AttachmentType<com.Harbinger.sporeaddon.mutation.skill.Flowered>> FLOWERED = ATTACHMENTS.register("flowered",
             () -> AttachmentType.builder(() -> com.Harbinger.sporeaddon.mutation.skill.Flowered.NONE)

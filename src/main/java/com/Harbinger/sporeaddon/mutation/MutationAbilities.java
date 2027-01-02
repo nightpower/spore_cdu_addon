@@ -8,6 +8,7 @@ import com.Harbinger.sporeaddon.mutation.skill.Harpoon;
 import com.Harbinger.sporeaddon.mutation.skill.Heartbeat;
 import com.Harbinger.sporeaddon.mutation.skill.Mandara;
 import com.Harbinger.sporeaddon.mutation.skill.Offspring;
+import com.Harbinger.sporeaddon.mutation.skill.OreSense;
 import com.Harbinger.Spore.Sentities.BaseEntities.UtilityEntity;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import net.minecraft.core.particles.ParticleTypes;
@@ -55,6 +56,8 @@ public final class MutationAbilities {
                 else Mandara.start(player);
             }
             case MANDARA_STOP -> Mandara.stop(player);
+            case ORE_HAND -> OreSense.toggle(player);
+            case ORE_TOUCH -> OreSense.touch(player);
             case DEVOUR_STOP -> Tentacle.letGo(player);
         }
     }

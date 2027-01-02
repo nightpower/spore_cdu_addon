@@ -8,6 +8,7 @@ import com.Harbinger.sporeaddon.mutation.MutationState;
 import com.Harbinger.sporeaddon.mutation.Mutations;
 import com.Harbinger.sporeaddon.mutation.skill.Bloom;
 import com.Harbinger.sporeaddon.mutation.skill.Mandara;
+import com.Harbinger.sporeaddon.mutation.skill.OreSense;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -39,6 +40,7 @@ final class SkillWheel {
             new Skill(Mutation.HARPOON, Ability.HARPOON, MutationClient.HARPOON),
             new Skill(Mutation.SPORE_DASH, Ability.DASH, MutationClient.DASH),
             new Skill(Mutation.HEARTBEAT, Ability.HEARTBEAT, MutationClient.HEARTBEAT),
+            new Skill(Mutation.ORE_SENSE, Ability.ORE_HAND, MutationClient.ORE_HAND),
             new Skill(Mutation.FACET_VISION, Ability.NIGHT_VISION, MutationClient.NIGHT_VISION),
             new Skill(Mutation.PHEROMONES, Ability.PHEROMONES, MutationClient.PHEROMONES),
             new Skill(Mutation.MANDARA, Ability.MANDARA, MutationClient.MANDARA),
@@ -219,6 +221,8 @@ final class SkillWheel {
     private static long wait(LocalPlayer player, MutationState state, Skill skill) {
         // An open flower takes orders
         if (skill.mutation == Mutation.MANDARA && Mandara.isOpen(player)) return 0;
+        // Only the touch has to wait, not the hand
+        if (skill.mutation == Mutation.ORE_SENSE) return 0;
         return state.remaining(skill.mutation.id, player.level().getGameTime());
     }
 
@@ -255,6 +259,7 @@ final class SkillWheel {
         if (missing != null) return Component.translatable(missing);
         return switch (skill.mutation) {
             case CLEAVER_ARM -> onOff(Mutations.isCleaverOut(player));
+            case ORE_SENSE -> onOff(OreSense.isOut(player));
             case FACET_VISION -> onOff(Mutations.has(player, Mutation.FACET_VISION));
             case PHEROMONES -> Mutations.isMasked(player) ? Component.translatable("gui.sporeaddon.wheel.active",
                     seconds(state.remaining(MutationAbilities.PHEROMONES_ACTIVE, player.level().getGameTime()))) : Component.translatable("gui.sporeaddon.wheel.ready");

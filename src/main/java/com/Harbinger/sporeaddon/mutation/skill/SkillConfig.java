@@ -27,6 +27,9 @@ public final class SkillConfig {
     public static DoubleValue MANDARA_RADIUS, MANDARA_RADIUS_PER_LEVEL, MANDARA_SPREAD, MANDARA_SATIETY;
     public static IntValue MANDARA_OPENING, MANDARA_TIME, MANDARA_TIME_PER_LEVEL, MANDARA_MOBS, MANDARA_MOBS_PER_LEVEL, MANDARA_PAUSE, MANDARA_COOLDOWN;
 
+    public static DoubleValue ORE_RANGE, ORE_RANGE_FACTOR, ORE_EXHAUSTION;
+    public static IntValue ORE_SIDE, ORE_WAVE_RANGE, ORE_WAVE_RANGE_PER_LEVEL, ORE_WAVE_REACH, ORE_TIME, ORE_TIME_PER_LEVEL, ORE_COOLDOWN;
+
     private SkillConfig() {}
 
     public static void define(ModConfigSpec.Builder builder) {
@@ -104,6 +107,19 @@ public final class SkillConfig {
         MANDARA_SPREAD = builder.comment("Chance that the flower of a killed mob takes over another one near it").defineInRange("spreadChance", 0.5, 0, 1);
         MANDARA_SATIETY = builder.comment("Part of the usual satiety such a mob gives a devourer").defineInRange("satiety", 0.5, 0, 1);
         MANDARA_COOLDOWN = builder.comment("Counted from the moment the flower withers").defineInRange("cooldown", 2400, 0, 72000);
+        builder.pop();
+
+        builder.push("oreSense");
+        ORE_RANGE = builder.comment("How deep behind a wall ore is felt at level 1 in blocks").defineInRange("range", 5.0, 1, 64);
+        ORE_RANGE_FACTOR = builder.comment("Every level multiplies the depth by this").defineInRange("rangeFactor", 2.0, 1, 4);
+        ORE_SIDE = builder.comment("Blocks to each side of the touched one at level 1, one more with each further level").defineInRange("side", 3, 0, 16);
+        ORE_WAVE_RANGE = builder.comment("How far the impulse runs through infected blocks at level 1").defineInRange("waveRange", 32, 1, 128);
+        ORE_WAVE_RANGE_PER_LEVEL = builder.defineInRange("waveRangePerLevel", 16, 0, 64);
+        ORE_WAVE_REACH = builder.comment("How far from an infected block ore is still felt").defineInRange("waveReach", 3, 1, 8);
+        ORE_TIME = builder.comment("How long ore stays visible at level 1").defineInRange("time", 200, 20, 12000);
+        ORE_TIME_PER_LEVEL = builder.defineInRange("timePerLevel", 100, 0, 12000);
+        ORE_EXHAUSTION = builder.defineInRange("exhaustion", 2.0, 0, 40);
+        ORE_COOLDOWN = builder.defineInRange("cooldown", 80, 0, 72000);
         builder.pop();
 
         builder.pop();

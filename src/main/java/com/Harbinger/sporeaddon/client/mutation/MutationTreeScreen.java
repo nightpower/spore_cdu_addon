@@ -17,6 +17,7 @@ import com.Harbinger.sporeaddon.mutation.skill.GroundSlam;
 import com.Harbinger.sporeaddon.mutation.skill.Harpoon;
 import com.Harbinger.sporeaddon.mutation.skill.Heartbeat;
 import com.Harbinger.sporeaddon.mutation.skill.Mandara;
+import com.Harbinger.sporeaddon.mutation.skill.OreSense;
 import com.Harbinger.sporeaddon.mutation.skill.SkillConfig;
 import com.Harbinger.sporeaddon.symbiosis.DnaBranch;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
@@ -139,7 +140,7 @@ public final class MutationTreeScreen extends Screen {
     /** The tracks of the devourer fan out below the core. */
     private static float spread(Mutation mutation) {
         return switch (mutation) {
-            case OFFSPRING -> 60;
+            case OFFSPRING -> 50;
             case GRIP -> 40;
             case ARMOR_REPAIR -> 18;
             case WEAPON_REPAIR -> -8;
@@ -490,6 +491,7 @@ public final class MutationTreeScreen extends Screen {
                     steps(level, Heartbeat::radius)};
             case MANDARA -> new Object[]{skillKey(MutationClient.MANDARA), steps(level, Mandara::radius), steps(level, Mandara::limit),
                     steps(level, value -> Mandara.ticks(value) / 20.0), seconds(SkillConfig.MANDARA_COOLDOWN.get())};
+            case ORE_SENSE -> new Object[]{skillKey(MutationClient.ORE_HAND), steps(level, OreSense::range), steps(level, OreSense::waveRange)};
             case FLESH_MEMORY -> new Object[]{skillKey(MutationClient.MEMORY), steps(level, value -> value)};
             case OFFSPRING -> new Object[]{skillKey(MutationClient.OFFSPRING), percent(SkillConfig.OFFSPRING_COST.get()),
                     seconds(SkillConfig.OFFSPRING_TIME.get()),

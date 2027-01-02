@@ -5,6 +5,7 @@ import com.Harbinger.sporeaddon.mutation.MutationAbilities;
 import com.Harbinger.sporeaddon.mutation.MutationState;
 import com.Harbinger.sporeaddon.mutation.Mutations;
 import com.Harbinger.sporeaddon.mutation.skill.Mandara;
+import com.Harbinger.sporeaddon.mutation.skill.OreSense;
 import com.Harbinger.sporeaddon.symbiosis.Symbiosis;
 import com.Harbinger.sporeaddon.symbiosis.SymbiosisData;
 import net.minecraft.client.DeltaTracker;
@@ -17,7 +18,7 @@ import java.util.Set;
 
 /** Switches and cooldowns in the lower right corner. */
 final class MutationHud {
-    private static final Mutation[] SHOWN = {Mutation.CLEAVER_ARM, Mutation.FACET_VISION, Mutation.SPORE_DASH, Mutation.WINGS,
+    private static final Mutation[] SHOWN = {Mutation.CLEAVER_ARM, Mutation.ORE_SENSE, Mutation.FACET_VISION, Mutation.SPORE_DASH, Mutation.WINGS,
             Mutation.SPORE_SHIELD, Mutation.PHEROMONES, Mutation.TENTACLE, Mutation.CHITIN,
             Mutation.GROUND_SLAM, Mutation.COCOON, Mutation.HARPOON, Mutation.HEARTBEAT, Mutation.OFFSPRING, Mutation.FLESH_MEMORY,
             Mutation.MANDARA};
@@ -49,7 +50,7 @@ final class MutationHud {
             long wait = mutation == Mutation.CHITIN ? Mutations.shedFor(player) : state.remaining(mutation.id, now);
             boolean remembers = mutation == Mutation.FLESH_MEMORY && !state.memories().isEmpty();
             if (wait == 0 && !remembers && ONLY_WAITING.contains(mutation)) continue;
-            boolean on = mutation == Mutation.CLEAVER_ARM ? Mutations.isCleaverOut(player) : Mutations.has(player, mutation) && wait == 0;
+            boolean on = mutation == Mutation.CLEAVER_ARM ? Mutations.isCleaverOut(player) : mutation == Mutation.ORE_SENSE ? OreSense.isOut(player) : Mutations.has(player, mutation) && wait == 0;
             if (mutation == Mutation.PHEROMONES && Mutations.isMasked(player)) {
                 on = true;
                 wait = state.remaining(MutationAbilities.PHEROMONES_ACTIVE, now);

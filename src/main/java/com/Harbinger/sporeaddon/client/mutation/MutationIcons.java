@@ -52,6 +52,7 @@ final class MutationIcons {
             Map.entry(Mutation.HEARTBEAT.id, "spore:milky_sack"),
             Map.entry(Mutation.FLESH_MEMORY.id, "spore:fleshy_bone"),
             Map.entry(Mutation.OFFSPRING.id, "spore:tumor"),
+            Map.entry(Mutation.ORE_SENSE.id, "spore:hand"),
             // What the flesh remembers, drawn small on top of its icon
             Map.entry(MEMORY + "web", "minecraft:cobweb"),
             Map.entry(MEMORY + "bones", "minecraft:bone"),

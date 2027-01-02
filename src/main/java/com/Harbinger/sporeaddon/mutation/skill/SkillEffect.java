@@ -29,7 +29,9 @@ public record SkillEffect(Kind kind, int player, int target, Vec3 pos, int value
         /** Value: how long the mobs stay visible. */
         HEARTBEAT,
         /** Value: direction in tenths of a degree. Target: length in tenths of a block. */
-        SLAM
+        SLAM,
+        /** Pos: middle of the touched block. Target: its side. Value: how long the ore stays visible. */
+        ORE_TOUCH, ORE_WAVE
     }
 
     public static final Type<SkillEffect> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(SporeAddon.MODID, "skill_effect"));

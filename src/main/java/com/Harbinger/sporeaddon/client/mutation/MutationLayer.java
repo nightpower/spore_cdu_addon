@@ -98,9 +98,12 @@ public final class MutationLayer extends RenderLayer<AbstractClientPlayer, Playe
     private static void arm(MutationModels models, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                             Player player, boolean right, float grown, Vector3f bladePose) {
         if (!player.getMainHandItem().isEmpty()) return;
+        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true), feeler = GrowthAnimation.feeler(player, partialTick);
         pose.pushPose();
         if (!right) pose.scale(-1, 1, 1);
-        if (grown > 0) {
+        if (feeler > 0 && grown <= 0) {
+            OreRenderer.hand(models, pose, buffers, light, overlay, player, feeler, partialTick);
+        } else if (grown > 0) {
             ModelPart blade = models.cleaver.getChild("arm").getChild("blade");
             blade.setRotation(bladePose.x, bladePose.y, bladePose.z);
             // Shoots out in length first and thickens after that

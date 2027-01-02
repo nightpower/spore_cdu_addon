@@ -91,6 +91,7 @@ public final class Mutations {
         if (!has(player, Mutation.CLEAVER_ARM)) return;
         MutationState state = state(player);
         setState(player, state.withCleaver(!state.cleaver()));
+        if (!state.cleaver()) com.Harbinger.sporeaddon.mutation.skill.OreSense.putAway(player);
         player.level().playSound(null, player.blockPosition(),
                 state.cleaver() ? SoundEvents.SLIME_SQUISH : SoundEvents.BONE_BLOCK_BREAK, SoundSource.PLAYERS, 1, 0.6F);
         if (!state.cleaver() && !player.getMainHandItem().isEmpty()) {
