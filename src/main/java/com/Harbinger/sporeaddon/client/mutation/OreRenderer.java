@@ -227,7 +227,7 @@ final class OreRenderer {
         }
         // Spore's own growths on the back of the hand and the forearm: x, y, z, turn around the arm, size
         float[][] spots = {{-3.3F, 5, 0.6F, 90, 0.34F}, {-3.3F, 8, -0.9F, 90, 0.26F}, {-1.4F, 4, -2.3F, 0, 0.3F}, {-0.2F, 7, -2.3F, 0, 0.24F}, {-1.2F, 6.5F, 2.3F, 180, 0.3F}};
-        String[] names = {"growths_small", "growth_mycelium", "growth_mycelium", "growths_small", "growths_big"};
+        String[] names = {"growths_big", "growth_mycelium", "growth_mycelium", "growths_big", "growth_mycelium"};
         for (int i = 0; i < spots.length; i++) {
             float[] spot = spots[i];
             float size = spot[4] * grown * (1 + 0.06F * Mth.sin(age * 0.12F + i * 2) + 0.35F * pressed);

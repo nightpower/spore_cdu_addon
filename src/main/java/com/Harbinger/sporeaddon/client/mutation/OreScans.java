@@ -36,8 +36,8 @@ final class OreScans {
     static final List<Scan> SCANS = new ArrayList<>();
     private static final int MOST_ORES = 1500, GONE = 14;
 
-    private static final String[] GROWTHS = {"growths_big", "growths_small", "growths_small", "growth_mycelium", "growth_mycelium", "blomfung", "bloomfung2",
-            "fungal_stem_sapling"};
+    /** Only stalks and threads. Everything of Spore that looks like a blossom was not wanted here. */
+    private static final String[] GROWTHS = {"growths_big", "growth_mycelium", "growth_mycelium"};
 
     /** A growth on the side of a block. {@code delay}: ticks until the threads have got there. */
     record Bud(BlockPos wall, BlockState state, float delay, float size, float yaw, float x, float z) {}
@@ -140,6 +140,11 @@ final class OreScans {
                 boolean found = false;
                 for (int step : new int[]{0, 1, -1}) {
                     if (!isSurface(level, below.relative(face, height + step), face)) continue;
+                    // Along the edge, not through the block: up before it, down behind it
+                    if (step != 0 && !points.isEmpty()) {
+                        Vec3 edge = step > 0 ? points.getLast() : new Vec3(x, height + LIES, z);
+                        for (int part = step > 0 ? 1 : 0; part < 4; part++) points.add(new Vec3(edge.x, height + LIES + step * part / 4F, edge.z));
+                    }
                     height += step;
                     found = true;
                     break;
